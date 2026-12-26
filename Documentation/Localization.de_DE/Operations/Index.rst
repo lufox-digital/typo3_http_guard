@@ -29,21 +29,32 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - Befehl
       - Ergebnis
     * - :literal:`config-check`
-      - Schema, Modus, Policyrevision, Anzahl der Endpoint- und
-        Verbindungsprofile und Review-/TLS-Warnungen.
+      - Schema, Modus, Stelle und Revision der Policy, Fingerabdruck des
+        :ref:`Keys für Hosts <configuration-logging>`, Anzahl der Endpunkt- und
+        Verbindungsprofile und :ref:`Warnungen <operations-warnings>`; bei einer
+        ungültigen Policy jeder Fehler.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
-        deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
-        Enforce-Modus ohne Proxykonflikt und nur, wenn die Client-Factory von
-        TYPO3 Clients erzeugt, die die Handler des Guards enthalten. Nach einem
-        Update von 0.2.0 oder früher gilt es erst, wenn die Caches geleert sind;
-        siehe :ref:`installation-update`.
+        deklarierte Abdeckung, dieselben Warnungen und eine Prüfung der
+        :ref:`HTTP-Einstellungen von TYPO3 <operations-http-settings>`.
+        :literal:`protected` gilt nur im unterstützten Enforce-Modus und nur,
+        wenn kein Proxy und keine Einstellung jede Anfrage scheitern lässt. Die
+        Clients der Client-Factory von TYPO3 müssen außerdem die Handler des
+        Guards enthalten, und TYPO3 muss seinen Service-Container aus den
+        aktuellen Dateien gebaut haben; siehe :ref:`installation-update`.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.
     * - :literal:`policy-check <url>`
       - Aktuelle diagnostische Bewertung als GET, optional mit benanntem
-        Profil. Keine übertragbare Grant-/Transportberechtigung.
+        Profil. Keine übertragbare Grant-/Transportberechtigung. Die
+        HTTP-Einstellung :literal:`force_ip_resolve` von TYPO3 gilt wie für jede
+        Anfrage.
+        :literal:`decision` ist :literal:`allow`, :literal:`deny`, im
+        Beobachtungsmodus :literal:`would_deny` oder :literal:`unverifiable`,
+        wenn sich die Adressen oder der Transport nicht überprüfen lassen. Ein
+        fehlendes Profil ist in jedem Modus :literal:`deny`, weil kein Modus
+        einen Client dafür erzeugt.
 
 .. list-table:: Verwendete Exitcodes
     :header-rows: 1
@@ -54,18 +65,211 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Erfolgreiche Prüfung beziehungsweise erlaubte Policyentscheidung.
         :literal:`config-check` allein sagt nichts über geschützten Versand.
     * - 2
-      - Policyablehnung, nicht verifizierbare Beobachtung oder bei
-        :literal:`doctor` ausdrücklich ungeschützter Modus.
+      - Ablehnung durch die Policy, auch in einem Modus, der sie nur meldet,
+        oder bei :literal:`doctor` ausdrücklich ungeschützter Modus.
     * - 3
-      - Ungültige Konfiguration/Registry oder nicht unterstützter
-        Transport/Proxy. Die Policy wird nicht stillschweigend abgeschaltet.
+      - Ungültige Konfiguration/Registry, nicht unterstützter Transport/Proxy
+        oder, bei :literal:`doctor`, HTTP-Einstellungen, mit denen jede Anfrage
+        scheitert. Die Policy wird nicht stillschweigend abgeschaltet.
     * - 4
       - Auflösung nicht überprüfbar, beispielsweise ein DNS-Host ohne
         statischen Eintrag bei :literal:`policy-check --no-dns`.
+    * - 5
+      - :literal:`config-check` und :literal:`doctor` mit
+        :literal:`--fail-on-warning`: Die Prüfung war erfolgreich, aber es gibt
+        eine Warnung.
 
 Die genaue JSON-Nutzlast bleibt maßgeblich: :literal:`httpSent=false`
 bedeutet, dass der Diagnosebefehl kein Ziel-HTTP gesendet hat, nicht dass
 eine Anwendung später automatisch geschützt ist.
+
+.. _operations-warnings:
+
+Eine Policy vor dem Deployment prüfen
+-------------------------------------
+
+Bei einer gültigen Policy geben :literal:`config-check` und :literal:`doctor`
+:literal:`warnings` aus. Jede davon ist eine Liste der betroffenen Einträge oder
+:literal:`true` oder :literal:`false`. Endpunktprofile und
+:ref:`Verbindungsprofile <connections-configuration>` haben getrennte Listen:
+
+.. list-table:: Namen der Warnungen
+    :header-rows: 1
+
+    * - Name
+      - Bedeutung
+    * - :literal:`expiredEndpoints`, :literal:`expiredConnections`
+      - Profile, deren :literal:`expiresAt` vorbei ist. Im Modus
+        :literal:`enforce` werden alle Anfragen und Verbindungen ihrer Clients
+        abgelehnt.
+    * - :literal:`expiringEndpoints`, :literal:`expiringConnections`
+      - Profile, die in den nächsten 30 Tagen ablaufen.
+    * - :literal:`overdueEndpointReviews`, :literal:`overdueConnectionReviews`
+      - Profile, deren :literal:`reviewAfter` vorbei ist. Sie bleiben gültig.
+    * - :literal:`ineffectiveEndpoints`, :literal:`ineffectiveConnections`
+      - Widersprüche in einem Profil, jeweils mit der Option und dem Grund. Das
+        Profil kann nichts senden, weil seine Netze abgelehnt werden oder die
+        Adresse seines Hosts nicht enthalten, oder es läuft vor der Warnung zu
+        seiner Prüfung ab. Ein Name, den nur DNS auflöst, wird nicht geprüft.
+    * - :literal:`misplacedPolicies`
+      - Stellen unter :php:`$GLOBALS['TYPO3_CONF_VARS']`, die HTTP Guard nicht
+        liest, obwohl dort Optionen einer Policy unter dem Namen der Extension
+        oder einem ähnlichen stehen.
+    * - :literal:`refusedHttpSettings`
+      - Nur bei :literal:`doctor`: HTTP-Einstellungen von TYPO3, mit denen im
+        Modus :literal:`enforce` jede Anfrage scheitert, siehe
+        :ref:`operations-http-settings`.
+    * - :literal:`tlsVerificationPolicyNotRequired`
+      - :literal:`tls.requireVerification` ist :literal:`false`, das ist die
+        Voreinstellung.
+
+Mit der Option :literal:`--fail-on-warning` enden beide Befehle mit Exitcode 5
+statt 0, wenn es eine Warnung gibt. Der Name einer Warnung beschränkt die Option
+auf diese, und die Option lässt sich wiederholen. Andere Exitcodes bleiben, wie
+sie sind.
+
+.. code-block:: bash
+    :caption: Bei jeder Warnung anhalten oder nur bei ablaufenden Profilen
+
+    vendor/bin/typo3 http-guard:config-check --fail-on-warning
+    vendor/bin/typo3 http-guard:config-check \
+        --fail-on-warning=expiredEndpoints --fail-on-warning=expiringEndpoints
+
+.. _operations-http-settings:
+
+Die HTTP-Einstellungen von TYPO3 prüfen
+---------------------------------------
+
+TYPO3 wendet die Einstellungen in :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']` auf
+jede Anfrage an. Einige davon lehnt HTTP Guard oder Guzzle ab, zum Beispiel
+:literal:`debug`, :literal:`stream`, einen Proxy, eine unbekannte Option oder
+einen Wert von :literal:`allow_redirects.max` über :literal:`redirects.max` der
+Policy. Die Liste steht unter :ref:`api-refused-options`. Jede Anfrage, die eine
+solche Einstellung nicht überschreibt, scheitert.
+
+:literal:`doctor` lässt die Einstellungen dieselben Prüfungen durchlaufen wie
+eine Anfrage, sendet aber nichts. Im Modus :literal:`enforce` endet der Befehl
+mit Exitcode 3, wenn eine Einstellung abgelehnt wird. :literal:`reasonCode` ist
+der Grund, aus dem HTTP Guard die Anfragen ablehnt, und :literal:`message` nennt
+die Einstellungen und was erwartet wird:
+
+.. code-block:: text
+    :caption: Meldung zur Einstellung debug, in der Ausgabe ohne Zeilenumbrüche
+
+    No request can pass with these HTTP settings of TYPO3: HTTP.debug must be
+    false. They are in $GLOBALS['TYPO3_CONF_VARS']['HTTP'], usually in
+    config/system/settings.php or config/system/additional.php.
+
+Lehnt Guzzle eine Einstellung vor HTTP Guard ab, scheitern die Anfragen
+stattdessen mit einer Exception von Guzzle.
+
+In den Modi :literal:`observe` und :literal:`disabled` hält HTTP Guard diese
+Anfragen nicht auf. Dort nennt nur die Warnung :literal:`refusedHttpSettings`
+die Einstellungen, damit sie korrigiert werden können, bevor der Modus zu
+:literal:`enforce` wechselt. Ein Proxy führt in jedem Modus zu Exitcode 3,
+ebenso eine Einstellung, mit der Guzzle gar keinen Client erzeugt, zum Beispiel
+eine fehlerhafte :literal:`base_uri`.
+
+Der Befehl liest Dateien wie die in :literal:`HTTP.verify` als Benutzer der
+Kommandozeile. PHP-FPM kann andere Rechte haben. Nennt die Umgebung des Befehls
+einen Proxy, werden die Einstellungen nicht geprüft, und
+:literal:`refusedHttpSettings` ist :literal:`null`.
+
+.. _operations-invalid-configuration:
+
+Die Ursache von configuration_invalid finden
+--------------------------------------------
+
+Eine ungültige Policy oder Registrierung stoppt TYPO3 mit einer Exception. Ihre
+Meldung nennt die Ursache und was erwartet wird. Sie steht im TYPO3-Log, und die
+Befehle von oben und :ref:`http-guard:connection-check
+<connections-operations-diagnostics>` geben sie als :literal:`message` aus:
+
+.. code-block:: text
+    :caption: Meldung bei falschem Modus, in der Ausgabe ohne Zeilenumbrüche
+
+    The policy of HTTP Guard is invalid: mode must be enforce, observe or
+    disabled. The policy is in
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in
+    config/system/additional.php.
+
+Auf Deutsch: Die Policy von HTTP Guard ist ungültig: mode muss enforce, observe
+oder disabled sein. Die Policy steht in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, meist in
+:file:`config/system/additional.php`.
+
+Die Meldung nennt bis zu drei Fehler einer Policy. Alle diese Befehle außer
+:literal:`legacy-report` geben zusätzlich :literal:`problems` aus, eine Liste
+aller Fehler:
+
+.. code-block:: json
+    :caption: problems bei falschem Modus und zwei falschen Profilfeldern
+
+    [
+        "mode must be enforce, observe or disabled",
+        "endpoints.erp-orders.allowedCidrs#2 must be /24 or narrower for IPv4 and /64 or narrower for IPv6",
+        "endpoints.erp-orders.owner is missing and must be a text of 1 to 120 characters in UTF-8 without line breaks or other control characters"
+    ]
+
+Ist die Liste leer, ist die Policy gültig. Dann nennt :literal:`message`, was
+sonst falsch ist, zum Beispiel einen Handler in :literal:`HTTP.handler`, der
+nicht aufrufbar ist, oder die Klasse oder den Service einer anderen Extension,
+die an die Stelle der Request-Factory von TYPO3 treten.
+
+:literal:`allowedCidrs#2` ist der zweite Eintrag der Liste. Auch statische
+Hosts, Profile mit ungültiger ID und unbekannte Schlüssel, die nicht wie der
+Name einer Option aussehen, werden mit ihrer Position genannt, weil sie einen
+Wert enthalten könnten. Außer den Namen von Optionen, Profilen, Handlern,
+Klassen und Services wiederholen die Texte nichts aus der Konfiguration.
+
+Clients von Endpunktprofilen und von Public Fetch prüfen außerdem die
+Reihenfolge ihrer Handler, wenn sie erzeugt werden. Zählt eine Meldung diese
+Handler auf, steht einer davon an einer falschen Stelle, zum Beispiel weil eine
+andere Extension den Service :php:`GuzzleClientFactory` von TYPO3 dekoriert und
+am Ende einen Handler anfügt. Die Befehle erzeugen keinen Client und zeigen das
+nicht.
+
+.. _operations-recovery:
+
+TYPO3 startet nach einer Policy-Änderung nicht
+----------------------------------------------
+
+Bei einer ungültigen Policy oder Registrierung enden das Frontend, das Backend
+und die meisten Befehle mit einem Fehler. Der Browser zeigt "Oops, an error
+occurred!", die Kommandozeile die Meldung der Exception. Die Diagnosebefehle von
+HTTP Guard und :literal:`cache:flush` starten trotzdem, auch unter einem
+abgekürzten Namen wie :literal:`http-guard:doc`. Dort wird jede Anfrage der
+Clients von TYPO3 und jede Anfrage und Verbindung der Clients von HTTP Guard mit
+:literal:`configuration_invalid` abgelehnt.
+
+1. :literal:`http-guard:config-check` ausführen. Der Eintrag
+   :literal:`message` nennt die Ursache, siehe
+   :ref:`operations-invalid-configuration`.
+2. Die Ursache beheben und den Befehl wiederholen, bis er mit Exitcode 0 endet.
+3. :literal:`cache:flush` ausführen. Vor der Korrektur leert der Befehl die
+   Caches ebenfalls, endet dann aber mit Exitcode 1 und der Meldung, damit ein
+   Deployment anhält.
+
+Ohne Kommandozeile die Meldung im TYPO3-Log lesen und die Datei mit der Policy
+ersetzen, zum Beispiel per SFTP oder mit einem neuen Deployment. Das
+Installationstool zeigt und ändert die Policy nicht. Es öffnet sich, aber seine
+Funktionen, die die Extensions laden, wie das Leeren der Caches, enden mit
+demselben Fehler.
+
+Lässt sich die Policy nicht sofort korrigieren, ersetzt eine leere Policy am
+Ende von :file:`config/system/additional.php` die ganze Policy. Dann gelten die
+Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschützt:
+
+.. code-block:: php
+    :caption: Notfall-Policy ohne jede Option
+
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
+
+Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
+aber nichts. Keine der beiden enthält ein Profil, deshalb scheitert jeder
+Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft, wenn die
+Meldung einen Handler oder eine Klasse einer anderen Extension nennt, denn
+diese stoppen TYPO3 in jedem Modus.
 
 .. _operations-rollout:
 
@@ -122,7 +326,12 @@ mit Zeitpunkt, Modus, Entscheidung, festem Reason-Code, Profil-ID,
 Policyrevision, Adressklasse, Scheme, Port, Resolverquelle und einer
 intern erzeugten Korrelations-ID. Ein Host kann gemäß
 :ref:`configuration-logging` fehlen, als HMAC erscheinen oder ausdrücklich
-im Klartext stehen.
+im Klartext stehen. Die Profil-ID steht auch dann dort, wenn das Profil
+abgelaufen ist.
+
+Scheme, Host und Port nennen den Server der Anfrage; bei einem abgelehnten
+Redirect ist das der Server, der ihn gesendet hat. Sie fehlen, wenn der Guard
+die URL nicht lesen kann.
 
 Bodies, Headers, Cookies, Zugangsdaten, Querys, vollständige URLs,
 Zertifikat-/Key-Pfade und Requestobjekte gehören nicht zum Ereignisformat.

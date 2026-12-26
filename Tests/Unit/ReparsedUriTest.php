@@ -126,8 +126,12 @@ final class ReparsedUriTest extends TestCase
         $decisions = $this->decisions();
         self::assertSame($parsed && self::parsesTwice() ? [$port] : [], $contacts);
         self::assertNotContains('allow', array_column($decisions, 0));
-        $judged = array_values(array_filter($decisions, static fn (array $decision): bool => $decision[2] !== null));
-        self::assertSame(array_map(static fn (int $contact): array => ['127.0.0.1', $contact], $contacts), array_map(static fn (array $decision): array => [$decision[2], $decision[3]], $judged));
+        // An option that the guard does not know has an event of its own, which names the same server.
+        $judged = array_filter($decisions, static fn (array $decision): bool => $decision[2] !== null);
+        self::assertSame(
+            array_map(static fn (int $contact): string => '127.0.0.1:' . $contact, $contacts),
+            array_values(array_unique(array_map(static fn (array $decision): string => $decision[2] . ':' . $decision[3], $judged))),
+        );
     }
 
     /** The last value tells whether Guzzle gets a string or a base URI. It does not parse the URI of a request object again. */
@@ -172,8 +176,8 @@ final class ReparsedUriTest extends TestCase
     private function containerClient(array $options): Client
     {
         $GLOBALS['TYPO3_CONF_VARS']['HTTP'] = array_replace($GLOBALS['TYPO3_CONF_VARS']['HTTP'], $options);
-        $factory                            = new ContainerClientFactory($this->fixture->boot, $this->fixture->library, $this->fixture->clock, fn () => $this->fixture->engine, fn () => $this->fixture->policy);
-        $client                             = $factory->create(new GuzzleClientFactory());
+        $services                           = [fn (): PolicyEngine => $this->fixture->engine, fn (): PolicyRegistry => $this->fixture->policy];
+        $client                             = (new ContainerClientFactory($this->fixture->boot, $this->fixture->library, $this->fixture->clock, ...$services))->create(new GuzzleClientFactory());
         self::assertInstanceOf(ClientInterface::class, $client);
         self::assertInstanceOf(Client::class, $client);
 

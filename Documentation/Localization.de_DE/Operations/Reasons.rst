@@ -43,7 +43,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Servicebindung, Zielport und Methode abgleichen.
     * - :literal:`grant_invalid`
       - Unbekannte, fremde oder abgelaufene Bindung.
-      - Profilgültigkeit prüfen und Client korrekt neu erzeugen.
+      - Die Meldung lesen, sie nennt ein fehlendes oder abgelaufenes Profil. Das
+        Profil prüfen und den Client korrekt neu erzeugen.
     * - :literal:`transport_unsupported`
       - Fehlendes cURL/cURL-multi, nicht unterstützte Hauptversion oder
         Untergrenze, inkompatible Core-/SDK-API, ein Host nur mit IPv6-Adressen
@@ -56,20 +57,24 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Deployment-Umgebung und Proxyanforderung mit Betreiber klären.
     * - :literal:`option_forbidden`
       - Unbekannte oder unkontrollierte SDK-/Transportoption.
-      - RequestFactory-Defaults und Requestoptionen prüfen.
+      - RequestFactory-Defaults und Requestoptionen prüfen. Scheitert jede
+        Anfrage, nennt :literal:`doctor` die Einstellung von TYPO3, siehe
+        :ref:`operations-http-settings`.
     * - :literal:`redirect_forbidden`
       - Verbotene Redirect-Origin, Downgrade oder ungültige Redirectoption.
-      - Tatsächliche Location und Profilregeln untersuchen.
+      - Tatsächliche Location und Profilregeln untersuchen. Scheitert jede
+        Anfrage, nennt :literal:`doctor` die Einstellung von TYPO3, siehe
+        :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - Schemafehler, widersprüchliche Registry oder Middlewareposition, eine
         Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
         erzeugt hat, oder ein Request der RequestFactory oder des HTTP-Clients
-        im Container, bevor der Guard registriert ist. Bei
-        :literal:`http-guard:doctor` auch ein Service-Container aus den Dateien
-        von 0.2.0 oder früher nach einem Update.
-      - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
-        prüfen; fehlerhaften Deploymentstand beheben. Nach einem Update zuerst
-        die Schritte unter :ref:`installation-update` ausführen. Scheitert nur
+        im Container, bevor der Guard registriert ist. Nur von
+        :literal:`doctor`: Die Client-Factory im Container erzeugt Clients ohne
+        die Handler des Guards oder gar keine, oder der Service-Container stammt
+        noch aus den Dateien von 0.2.0 oder früher.
+      - Die Meldung lesen, sie nennt die Ursache, siehe
+        :ref:`operations-invalid-configuration`. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine
         :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen, zum
         Beispiel weil sie das ganze Array :literal:`HTTP.handler` zuweist,

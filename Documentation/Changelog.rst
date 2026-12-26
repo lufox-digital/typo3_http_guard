@@ -94,8 +94,9 @@ call. Every event had an ID of its own, so nobody could tell that an
 
 :php:`PolicyEngine::hostAllowed()`,
 :php:`OutboundPolicyEvaluatorInterface` and
-:php:`GuardedClientFactory::publicClient()` are removed. Nothing used them, and
-no page of this manual named them.
+:php:`GuardedClientFactory::publicClient()` are removed. Nothing in this package
+used them, and no page of this manual named them. The historical reference patch
+for nr-vault calls the first; see :ref:`api-vault`.
 
 Observe mode reports every request that enforce mode refuses because of a
 middleware between the two handlers of the guard: another host, port or scheme
@@ -126,6 +127,120 @@ guard permits one attempt for each decision, so in enforce mode it failed with
 fails with an exception of Guzzle that names this cause, as it does with a newer
 Guzzle, and is still sent once. In observe and disabled mode, Guzzle repeats it
 as before.
+
+The diagnostic commands start with an invalid policy although another extension
+needs the :literal:`RequestFactory`,
+:literal:`EndpointClientFactoryInterface`,
+:literal:`ConnectionClientFactoryInterface` or
+:literal:`PublicFetchClientInterface` while TYPO3 boots, for example in a
+listener for :literal:`BootCompletedEvent`. The container could not build the
+service of that extension, so :literal:`http-guard:doctor` and
+:literal:`http-guard:config-check` ended with exit code 1 and plain text
+instead of exit code 3 and JSON. These services are now also built with an
+invalid policy, and they refuse every request and connection with
+:literal:`configuration_invalid`.
+
+When HTTP Guard stops TYPO3 with :literal:`configuration_invalid`, the message
+of the exception says what is wrong. It names the option of the policy and
+what is expected there, and where the policy is. For an invalid registration
+it names the handler in :literal:`HTTP.handler` by its key, the class that
+replaces the request factory in :literal:`SYS.Objects`, or the service that
+another extension defines or decorates. The diagnostic commands output the
+same text as :literal:`message` and, except for
+:literal:`http-guard:legacy-report`, every mistake of the policy as
+:literal:`problems`. Until now every one of these causes had the same message.
+Apart from names of options, profiles, handlers, classes and services, no text
+repeats anything from the configuration. See
+:ref:`operations-invalid-configuration`.
+
+A request that an extension sends in its :file:`ext_localconf.php` with the
+:php:`RequestFactory` of TYPO3 no longer fixes the policy, nor the log writers
+for the decisions of the guard, until the process ends. Settings that a later
+file made had no effect, and nothing said so. When an extension uses a service of
+HTTP Guard that early, such as a connection client, and the policy changes
+afterwards, TYPO3 stops with :literal:`configuration_invalid`. **This is a
+breaking change:** the decisions followed the policy from before the change. See
+:ref:`configuration`.
+
+Observe mode reports a request that an extension sends before the guard is
+registered, for example in its :file:`ext_localconf.php`, as
+:literal:`would_deny` with :literal:`configuration_invalid`. Enforce mode
+refuses such a request of the :php:`RequestFactory` or of the HTTP client of the
+container, and nothing in observe mode announced that. See
+:ref:`security-coverage`.
+
+The command :literal:`cache:flush` starts with an invalid policy or
+registration, so that a correction can be put into effect. It stopped after it
+had removed only a part of the caches. It now flushes all of them, refuses
+every outbound request, and still ends with exit code 1 and the reason, so
+that a deployment stops. With an invalid configuration, all other commands
+still stop, except the diagnostic commands. See
+:ref:`operations-recovery`.
+
+The diagnostic commands start with an invalid policy also under an abbreviated
+name that the console accepts, such as :literal:`http-guard:doc`, and after
+:literal:`help`. They ended with exit code 1 and the exception instead of the
+JSON report.
+
+:literal:`http-guard:policy-check` prints the decision of the mode for every
+refusal: :literal:`would_deny` in observe mode and :literal:`unverifiable` for a
+host name with :literal:`--no-dns`, always with mode, profile and policy
+revision. A refusal before the evaluation, for example of the URL, was printed
+as :literal:`deny` without them. A missing profile stays :literal:`deny` in
+every mode, because no mode creates a client for it, and :literal:`message` says
+that it is missing. With :literal:`--no-dns`, a missing or expired profile now
+leads to :literal:`grant_invalid` and exit code 2 also if only DNS can resolve
+the host; that was :literal:`resolution_unverified` with exit code 4.
+
+:literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn about
+endpoint and connection profiles: profiles that have expired or expire within
+the next 30 days, and contradictions, such as an address outside the networks of
+its profile or a review date after the end of the profile. With
+:literal:`--fail-on-warning`, for all or for named warnings, both commands end
+with exit code 5 instead of 0 if there is a warning, so that a deployment can
+stop. See :ref:`operations-warnings`.
+
+When a client of a missing or expired endpoint or connection profile is refused
+with :literal:`grant_invalid`, the message of the exception names the profile.
+The log entry of an expired endpoint profile names it as well; it had no profile
+ID. :ref:`api-endpoint` now shows how to create a bound client only for its
+first request, so that a missing or expired profile stops only the request and
+not every page that TYPO3 creates the service for.
+
+The event of every HTTP request names scheme, host and port if the guard can
+read the URL. They were missing when the guard refused a redirect, an option, a
+request that a middleware had changed, an expired endpoint profile, a connection
+to an address that was not checked or the request factory of TYPO3. The event of
+a refused redirect names the server that sent it. See :ref:`operations-logging`.
+
+:literal:`http-guard:config-check` prints in :literal:`policySource` where the
+policy comes from. This command and :literal:`http-guard:doctor` warn about a
+policy in a place that HTTP Guard does not read, for example
+:literal:`EXTENSIONS.nr_http_guard` or a key with a typing error. Such a policy
+had no effect, and nothing said so.
+
+:literal:`http-guard:config-check` prints a fingerprint of the key for hosts as
+:literal:`hostKeyFingerprint`, never the key itself. Servers with different keys
+log different pseudonyms for the same host, and no command showed it. All
+servers of a website need the same key, see :ref:`configuration-logging`.
+
+:literal:`http-guard:doctor` passes the HTTP settings of TYPO3 through the same
+checks as a request. In :literal:`enforce` mode, the command ends with exit code
+3 and names the settings with which every request fails, for example
+:literal:`HTTP.debug`, :literal:`HTTP.stream`, an unreadable file in
+:literal:`HTTP.verify` or a value of :literal:`HTTP.allow_redirects.max` above
+the limit of the policy. In the other modes it warns about them. The command
+reported protected requests instead, also with :literal:`HTTP.proxy` set to
+:literal:`false`, which Guzzle 8 or HTTP Guard refuses for every request; this
+value now leads to exit code 3 in every mode. See
+:ref:`operations-http-settings`.
+
+When HTTP Guard refuses with :literal:`configuration_invalid` to create the
+client of an endpoint profile or of Public Fetch because of the order of its
+handlers, the message of the exception lists these handlers. This happens, for
+example, if another extension decorates the service
+:literal:`GuzzleClientFactory` of TYPO3 and adds a handler at the end. The
+message only had the reason code.
 
 Downloads and directory lists over :literal:`ftps` work with libcurl before
 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with

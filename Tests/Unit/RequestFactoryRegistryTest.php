@@ -17,7 +17,6 @@ use GuzzleHttp\Psr7\Response;
 use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -36,7 +35,7 @@ final class RequestFactoryRegistryTest extends TestCase
 
     private int $sent = 0;
 
-    /** @var list<array{string, string|null}> */
+    /** @var list<array{string, string|null, string}> the decision, its reason and the server */
     private array $events = [];
 
     protected function tearDown(): void
@@ -67,7 +66,7 @@ final class RequestFactoryRegistryTest extends TestCase
         };
         self::assertSame('configuration_invalid', $this->refusal($fixture));
         self::assertSame(0, $this->sent);
-        self::assertSame([['deny', 'configuration_invalid']], $this->events);
+        self::assertSame([['deny', 'configuration_invalid', 'http://127.0.0.1:7001']], $this->events);
         // The factory notices it by itself, without the help of a remaining handler.
         $this->expectException(PolicyException::class);
         MiddlewareRegistry::guardLayers();
@@ -93,7 +92,7 @@ final class RequestFactoryRegistryTest extends TestCase
     /**
      * Enforce mode refuses a request that no handler of the guard judges, so observe mode has to report it.
      *
-     * @param list<array{string,string}> $events
+     * @param list<array{string,string,string}> $events
      */
     #[DataProvider('unprotectedModes')]
     public function testAModeWithoutProtectionSendsARequestThatNothingJudges(string $mode, array $events): void
@@ -111,10 +110,10 @@ final class RequestFactoryRegistryTest extends TestCase
         }
     }
 
-    /** @return iterable<string,array{string,list<array{string,string}>}> */
+    /** @return iterable<string,array{string,list<array{string,string,string}>}> */
     public static function unprotectedModes(): iterable
     {
-        yield 'observe' => ['observe', [['would_deny', 'configuration_invalid']]];
+        yield 'observe' => ['observe', [['would_deny', 'configuration_invalid', 'http://127.0.0.1:7001']]];
         yield 'disabled' => ['disabled', []];
     }
 
@@ -143,7 +142,7 @@ final class RequestFactoryRegistryTest extends TestCase
             unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
             self::assertSame('configuration_invalid', $this->refusal($fixture), $mode);
             self::assertSame(0, $this->sent, $mode);
-            self::assertSame([['deny', 'configuration_invalid']], $this->events, $mode);
+            self::assertSame([['deny', 'configuration_invalid', 'http://127.0.0.1:7001']], $this->events, $mode);
             $fixture->restore();
         }
     }
@@ -176,14 +175,14 @@ final class RequestFactoryRegistryTest extends TestCase
                     'after the terminal'  => $handlers + ['mine' => $passing],
                 };
                 self::assertSame('configuration_invalid', $this->refusal($fixture), $mode . ', ' . $change);
-                self::assertSame([['deny', 'configuration_invalid']], $this->events, $mode . ', ' . $change);
+                self::assertSame([['deny', 'configuration_invalid', 'http://127.0.0.1:7001']], $this->events, $mode . ', ' . $change);
                 $fixture->restore();
             }
         }
     }
 
-    /** An entry would create the log writers before every extension could set its own. */
-    public function testObserveModeReportsNothingWhileTypo3IsBooting(): void
+    /** The services of the guard would keep the log writers of this moment, before every extension could set its own. */
+    public function testAReportWhileTypo3IsBootingDoesNotUseTheServicesOfTheGuard(): void
     {
         $fixture = $this->fixture = new AdapterRuntimeFixture(['mode' => 'observe'], ['handler' => ['mine' => $this->network()]], register: false, reporter: $this->reporter());
         self::assertSame(204, $fixture->guarded->request(self::FORBIDDEN)->getStatusCode());
@@ -203,7 +202,7 @@ final class RequestFactoryRegistryTest extends TestCase
         // Core activates an extension with a second container. Its factory finds the handlers of
         // the first one, which stay responsible.
         $fixture = $this->fixture = new AdapterRuntimeFixture(register: false);
-        $booted  = new MiddlewareRegistry($fixture->factory, $fixture->config, new GlobalHttpDefaults(), $fixture->registration);
+        $booted  = $fixture->anotherRegistry();
         $booted->register();
         self::assertSame('address_forbidden', $this->refusal($fixture));
         $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['mine' => $this->network()];
@@ -214,7 +213,7 @@ final class RequestFactoryRegistryTest extends TestCase
     private function reporter(): DecisionReporterInterface
     {
         return new class (function (DecisionEvent $event): void {
-            $this->events[] = [$event->decision, $event->reasonCode];
+            $this->events[] = [$event->decision, $event->reasonCode, $event->scheme . '://' . $event->host . ':' . $event->port];
         }) implements DecisionReporterInterface {
             /** @param Closure(DecisionEvent): void $record */
             public function __construct(private readonly Closure $record) {}

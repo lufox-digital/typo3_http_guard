@@ -133,8 +133,8 @@ command does not check whether libcurl can use an approved IPv6 address.
         enforce it.
     * - 2
       - Refusal: :literal:`deny`, or :literal:`would_deny` in
-        :literal:`observe` mode. This includes an unknown ID and an expired
-        profile.
+        :literal:`observe` mode. This includes an expired profile. An unknown
+        ID is :literal:`deny` in every mode, and :literal:`message` names it.
     * - 3
       - Invalid configuration, a missing runtime capability
         (:literal:`transport_unsupported`) or a proxy variable in the
@@ -205,7 +205,8 @@ table lists what triggers them for connection profiles.
       - Unknown or removed profile ID, the ID of an HTTP endpoint profile,
         or an expired profile. An unknown or removed ID is refused without
         an event.
-      - Check the ID and :literal:`expiresAt`.
+      - Check the ID and :literal:`expiresAt`. The message of the exception
+        names the profile.
     * - :literal:`endpoint_mismatch`
       - A resolved address lies outside :literal:`allowedCidrs`, the profile
         belongs to the other client type, or the passive reply of an FTP
@@ -256,7 +257,7 @@ table lists what triggers them for connection profiles.
         are not supported.
     * - :literal:`configuration_invalid`
       - The configuration, including a connection profile, is invalid.
-      - Run :literal:`http-guard:config-check`.
+      - Run :literal:`http-guard:config-check`, which names every mistake.
 
 .. _connections-operations-failures:
 

@@ -168,6 +168,8 @@ Fields
     in :literal:`disabled` mode the date has no effect. To revoke a
     connection in every mode, remove the profile; see
     :ref:`connections-operations-changes`.
+    :literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn
+    30 days before, see :ref:`operations-warnings`.
 
 .. _connections-configuration-validation:
 
@@ -177,11 +179,19 @@ Validation
 The configuration is validated as a whole when it is loaded. An unknown
 field, a wrong type, an unsupported scheme, a missing port for
 :literal:`tcp` or :literal:`tls`, an invalid network, a missing or malformed
-host key, an ID that PHP turns into an integer or an ID shared with an endpoint profile
-produces :literal:`configuration_invalid`. As for the HTTP options, an
-invalid configuration is not replaced by a weaker one:
-:literal:`http-guard:config-check` reports it, and guarded clients are not
-available until it is corrected.
+host key, an ID that PHP turns into an integer or an ID shared with an endpoint
+profile produces :literal:`configuration_invalid`. As for the HTTP options, an
+invalid configuration is not replaced by a weaker one: TYPO3 stops until it is
+corrected. :literal:`http-guard:config-check` still starts and names every
+mistake with its field, for example
+:literal:`connections.erp-files.allowedCidrs#2`; see
+:ref:`operations-invalid-configuration`.
+
+A valid profile can still be useless, for example because its networks do not
+contain the address of its host. :literal:`http-guard:config-check` and
+:literal:`http-guard:doctor` name such a profile under
+:literal:`ineffectiveConnections`, as far as the configuration alone shows it;
+see :ref:`operations-warnings`.
 
 Credentials are not part of a profile. Code passes them to the client at
 run time; see :ref:`connections-usage-credentials`.

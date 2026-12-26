@@ -16,10 +16,11 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 final readonly class RawRequestFactoryRegistration
 {
     /**
-     * @param Closure(): mixed $factory
-     * @param Closure(): mixed $psrFactory
+     * @param Closure(): mixed  $factory
+     * @param Closure(): mixed  $psrFactory
+     * @param ActivePolicy|null $policy     for the request factory; missing in a container of a former release, see RawRequestGuardTrait
      */
-    public function __construct(private Closure $factory, private Closure $psrFactory) {}
+    public function __construct(private Closure $factory, private Closure $psrFactory, public ?ActivePolicy $policy = null) {}
 
     public function assertValid(): void
     {
@@ -27,16 +28,16 @@ final readonly class RawRequestFactoryRegistration
         $expected = RequestFactoryCompatibility::replacementClass();
         $mapping  = $this->objectMapping(RequestFactory::class);
         if (!is_array($mapping) || ($mapping['className'] ?? null) !== $expected) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::replacement($mapping, $expected));
         }
         $factory = ($this->factory)();
         if (!is_object($factory) || $factory::class !== $expected) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::factory($factory, $expected));
         }
         // A PSR-17 factory of another package may take the interface over: it only creates request objects.
         $psrFactory = ($this->psrFactory)();
         if ($psrFactory instanceof RequestFactory && $psrFactory !== $factory) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::psrFactory($psrFactory));
         }
     }
 
@@ -50,15 +51,15 @@ final readonly class RawRequestFactoryRegistration
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         if (!is_array($configuration)) {
-            throw new PolicyException('configuration_invalid');
+            return null;
         }
         $system = $configuration['SYS'] ?? null;
         if (!is_array($system)) {
-            throw new PolicyException('configuration_invalid');
+            return null;
         }
         $objects = $system['Objects'] ?? null;
         if (!is_array($objects)) {
-            throw new PolicyException('configuration_invalid');
+            return null;
         }
 
         return $objects[$class] ?? null;

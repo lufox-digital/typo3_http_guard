@@ -15,12 +15,22 @@ Die Beispiele gehören in die Projektkonfiguration, etwa
 Projektlayout in :file:`typo3conf/AdditionalConfiguration.php`.
 HTTP Guard bietet keinen Backend-Editor für Sicherheitsfreigaben.
 
-Der Guard liest die Policy einmal je Prozess, sobald etwas einen seiner Services
-braucht. Das kann geschehen, während TYPO3 noch die Dateien
-:file:`ext_localconf.php` lädt, zum Beispiel wenn eine Extension dort einen
-Request sendet. Eine Policy aus der :file:`ext_localconf.php` einer Extension
-oder die Log-Writer für die Entscheidungen des Guards können dann zu spät
-kommen. Beides gehört in die Projektkonfiguration.
+:literal:`http-guard:config-check` nennt in :literal:`policySource`, woher die
+Policy stammt: :literal:`EXTCONF.nr_http_guard` oder :literal:`default`, wenn es
+dieses Array nicht gibt. Eine Policy an einer anderen Stelle, zum Beispiel
+:literal:`EXTENSIONS.nr_http_guard`, oder unter einem Schlüssel mit Tippfehler
+wirkt nicht. Ohne Policy an der richtigen Stelle verwendet HTTP Guard die
+Standardpolicy. :literal:`config-check` und :literal:`doctor` nennen die falsche
+Stelle in der Warnung :literal:`misplacedPolicies`.
+
+Bis zum Ende des Prozesses gilt die Policy, die feststeht, wenn TYPO3 alle
+Dateien :file:`ext_localconf.php` geladen hat. Der Guard behält die Policy schon
+früher bei, wenn eine Extension dort einen seiner Services benutzt, zum Beispiel
+einen Verbindungsclient. Ändert danach eine andere Datei die Policy, stoppt HTTP
+Guard TYPO3 mit :literal:`configuration_invalid`, weil seine Entscheidungen
+sonst der Policy vor der Änderung folgen würden. TYPO3 lädt die
+Projektkonfiguration vor diesen Dateien; dorthin gehören die Policy und die
+Log-Writer für die Entscheidungen des Guards.
 
 .. _configuration-example:
 
@@ -46,7 +56,9 @@ Schema und Validierung
 ======================
 
 Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs führen
-zu :literal:`configuration_invalid`. Zeichenketten wie :literal:`"5"` oder
+zu :literal:`configuration_invalid`. Die Meldung nennt die
+Option und was erwartet wird, siehe
+:ref:`operations-invalid-configuration`. Zeichenketten wie :literal:`"5"` oder
 :literal:`"true"` ersetzen keine Integer oder Boolean. :literal:`CONNECT`
 ist als Endpoint-Methode verboten. Profil-IDs bestehen aus höchstens 64
 ASCII-Zeichen; erlaubt sind Buchstaben, Ziffern, Punkt, Unterstrich und

@@ -19,7 +19,7 @@ final class InvocationRegistry
     /** @var WeakMap<RequestEnvelope,array{token:InvocationToken,context:RequestPolicyContext}> */
     private WeakMap $live;
 
-    /** @var WeakMap<RequestEnvelope,string> Reason codes only: an exception leads back to its request, and PHP 8.2 would never free the entry. */
+    /** @var WeakMap<RequestEnvelope,array{string,string}> Texts only: an exception leads back to its request, and PHP 8.2 would never free the entry. */
     private WeakMap $refused;
 
     public function __construct()
@@ -69,13 +69,15 @@ final class InvocationRegistry
     public function refuse(RequestEnvelope $envelope, PolicyException $refusal): void
     {
         $this->close($envelope);
-        $this->refused[$envelope] = $refusal->reasonCode();
+        $this->refused[$envelope] = [$refusal->reasonCode(), $refusal->explanation];
     }
 
-    /** The reason for which the guard has refused this request before, null for a request that it has not refused. */
-    public function refusal(mixed $envelope): ?string
+    /** The refusal of a request that the guard has refused before, null for any other request. */
+    public function refusal(mixed $envelope): ?PolicyException
     {
-        return $envelope instanceof RequestEnvelope ? $this->refused[$envelope] ?? null : null;
+        $refused = $envelope instanceof RequestEnvelope ? $this->refused[$envelope] ?? null : null;
+
+        return $refused === null ? null : new PolicyException(...$refused);
     }
 
     public function activeCount(): int

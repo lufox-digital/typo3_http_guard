@@ -15,12 +15,22 @@ Add the examples to the project configuration, for example
 layout, :file:`typo3conf/AdditionalConfiguration.php`. HTTP Guard does
 not provide a backend editor for security permissions.
 
-The guard reads the policy once per process, as soon as something needs one of
-its services. This can happen while TYPO3 still loads the
-:file:`ext_localconf.php` files, for example when an extension sends a request
-there. A policy that the :file:`ext_localconf.php` of an extension sets, or the
-log writers for the decisions of the guard, may then come too late. Set both in
-the project configuration.
+:literal:`http-guard:config-check` names in :literal:`policySource` where the
+policy comes from: :literal:`EXTCONF.nr_http_guard`, or :literal:`default` if
+this array does not exist. A policy in another place, for example
+:literal:`EXTENSIONS.nr_http_guard`, or under a key with a typing error has no
+effect. Without a policy in the right place, HTTP Guard uses the default policy.
+:literal:`config-check` and :literal:`doctor` name the wrong place in the
+warning :literal:`misplacedPolicies`.
+
+The policy that stands when TYPO3 has loaded all :file:`ext_localconf.php` files
+applies until the process ends. The guard keeps the policy earlier if an
+extension already uses one of its services there, such as a connection client.
+If another file then changes the policy, HTTP Guard stops TYPO3 with
+:literal:`configuration_invalid`, because its decisions would follow the policy
+from before the change. TYPO3 loads the project configuration before these
+files, so set the policy there, and also the log writers for the decisions of
+the guard.
 
 .. _configuration-example:
 
@@ -46,7 +56,9 @@ Schema and validation
 =====================
 
 Unknown fields, incorrect types, invalid origins and invalid CIDRs
-produce :literal:`configuration_invalid`. Strings such as
+produce :literal:`configuration_invalid`. The message
+names the option and what is expected, see
+:ref:`operations-invalid-configuration`. Strings such as
 :literal:`"5"` or :literal:`"true"` do not substitute for integers or
 booleans. :literal:`CONNECT` is forbidden as an endpoint method.
 Profile IDs contain at most 64 ASCII characters: letters, digits,

@@ -210,6 +210,8 @@ Felder
     Modus :literal:`disabled` hat das Datum keine Wirkung. Um eine
     Verbindung in jedem Modus zu widerrufen, das Profil entfernen; siehe
     :ref:`connections-operations-changes`.
+    :literal:`http-guard:config-check` und :literal:`http-guard:doctor` warnen
+    30 Tage vorher, siehe :ref:`operations-warnings`.
 
 .. _connections-configuration-validation:
 
@@ -219,11 +221,20 @@ Validierung
 Die Konfiguration wird beim Laden als Ganzes geprüft. Ein unbekanntes Feld,
 ein falscher Typ, ein nicht unterstütztes Scheme, ein fehlender Port bei
 :literal:`tcp` oder :literal:`tls`, ein ungültiges Netz, ein fehlender oder
-fehlerhafter Host-Schlüssel, eine ID, die PHP in eine Ganzzahl umwandelt, oder eine ID, die auch
-ein Endpoint-Profil trägt, führt zu :literal:`configuration_invalid`. Wie bei
-den HTTP-Optionen wird eine ungültige Konfiguration nicht durch eine
-schwächere ersetzt: :literal:`http-guard:config-check` meldet sie, und
-geschützte Clients stehen erst nach der Korrektur zur Verfügung.
+fehlerhafter Host-Schlüssel, eine ID, die PHP in eine Ganzzahl umwandelt, oder
+eine ID, die auch ein Endpunktprofil trägt, führt zu
+:literal:`configuration_invalid`. Wie bei den HTTP-Optionen wird eine ungültige
+Konfiguration nicht durch eine schwächere ersetzt: TYPO3 startet erst wieder,
+wenn sie korrigiert ist. :literal:`http-guard:config-check` startet trotzdem und
+nennt jeden Fehler mit seinem Feld, zum Beispiel
+:literal:`connections.erp-files.allowedCidrs#2`; siehe
+:ref:`operations-invalid-configuration`.
+
+Auch ein gültiges Profil kann nutzlos sein, zum Beispiel weil seine Netze die
+Adresse seines Hosts nicht enthalten. :literal:`http-guard:config-check` und
+:literal:`http-guard:doctor` nennen ein solches Profil unter
+:literal:`ineffectiveConnections`, soweit es allein an der Konfiguration zu
+erkennen ist; siehe :ref:`operations-warnings`.
 
 Zugangsdaten gehören nicht in ein Profil. Der Code übergibt sie dem Client
 zur Laufzeit; siehe :ref:`connections-usage-credentials`.

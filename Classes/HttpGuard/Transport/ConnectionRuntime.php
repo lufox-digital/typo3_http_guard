@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Transport;
 
+use Netresearch\HttpGuard\Cidr;
 use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\PolicyException;
 
@@ -455,10 +456,6 @@ final class ConnectionRuntime
     {
         $binary = NativeOperation::attempt(static fn () => inet_pton($address));
 
-        if (!is_string($binary)) {
-            return null;
-        }
-
-        return strlen($binary) === 16 && substr($binary, 0, 12) === str_repeat("\x00", 10) . "\xff\xff" ? substr($binary, 12) : $binary;
+        return is_string($binary) ? Cidr::unmapped($binary) : null;
     }
 }

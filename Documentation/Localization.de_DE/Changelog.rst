@@ -104,8 +104,10 @@ spätere Ablehnung des Redirects zu einer Anfrage gehören. Siehe
 
 :php:`PolicyEngine::hostAllowed()`,
 :php:`OutboundPolicyEvaluatorInterface` und
-:php:`GuardedClientFactory::publicClient()` sind entfernt. Nichts verwendete sie,
-und keine Seite dieses Handbuchs nannte sie.
+:php:`GuardedClientFactory::publicClient()` sind entfernt. In diesem Paket
+verwendete sie nichts, und keine Seite dieses Handbuchs nannte sie. Der
+historische Referenzpatch für nr-vault ruft die erste auf; siehe
+:ref:`api-vault`.
 
 Der Modus observe meldet jede Anfrage, die der Modus enforce wegen einer
 Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer Host,
@@ -138,6 +140,123 @@ im Modus enforce mit :literal:`transport_unsupported`, obwohl die Policy den
 Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, die diese
 Ursache nennt, wie mit einem neueren Guzzle, und wird weiterhin einmal gesendet.
 In den Modi observe und disabled wiederholt Guzzle ihn wie bisher.
+
+Die Diagnosebefehle starten bei einer ungültigen Policy auch dann, wenn eine
+andere Extension während des Starts von TYPO3 die :literal:`RequestFactory`,
+:literal:`EndpointClientFactoryInterface`,
+:literal:`ConnectionClientFactoryInterface` oder
+:literal:`PublicFetchClientInterface` braucht, zum Beispiel in einem Listener
+für :literal:`BootCompletedEvent`. Der Container konnte den Service dieser
+Extension nicht bauen, deshalb endeten :literal:`http-guard:doctor` und
+:literal:`http-guard:config-check` mit Exitcode 1 und einfachem Text statt mit
+Exitcode 3 und JSON. Diese Services entstehen jetzt auch bei einer
+ungültigen Policy und lehnen jede Anfrage und jede Verbindung mit
+:literal:`configuration_invalid` ab.
+
+Wenn HTTP Guard TYPO3 mit :literal:`configuration_invalid` stoppt, sagt die
+Meldung der Exception, was falsch ist. Sie nennt die Option der Policy und was
+dort erwartet wird, und sie sagt, wo die Policy steht. Bei einer ungültigen
+Registrierung nennt sie den Handler in :literal:`HTTP.handler` mit seinem
+Schlüssel, die Klasse, die in :literal:`SYS.Objects` die Request-Factory
+ersetzt, oder den Service, den eine andere Extension definiert oder dekoriert.
+Die Diagnosebefehle geben denselben Text als :literal:`message` aus und, außer
+:literal:`http-guard:legacy-report`, jeden Fehler der Policy als
+:literal:`problems`. Bisher hatten alle diese Ursachen dieselbe Meldung. Außer
+den Namen von Optionen, Profilen, Handlern, Klassen und Services wiederholt kein
+Text etwas aus der Konfiguration. Siehe :ref:`operations-invalid-configuration`.
+
+Ein Request, den eine Extension in ihrer :file:`ext_localconf.php` mit der
+:php:`RequestFactory` von TYPO3 sendet, legt die Policy und die Log-Writer für die
+Entscheidungen des Guards nicht mehr bis zum Ende des Prozesses fest.
+Einstellungen aus einer später geladenen Datei wirkten nicht, und nichts wies
+darauf hin. Benutzt eine Extension so früh einen Service von HTTP Guard, etwa
+einen Verbindungsclient, und ändert sich die Policy danach, stoppt TYPO3 mit
+:literal:`configuration_invalid`. **Das ist eine inkompatible Änderung:** Die
+Entscheidungen folgten der Policy vor der Änderung. Siehe :ref:`configuration`.
+
+Der Modus observe meldet einen Request, den eine Extension vor der Registrierung
+des Guards sendet, etwa in ihrer :file:`ext_localconf.php`, als
+:literal:`would_deny` mit :literal:`configuration_invalid`. Der Modus enforce
+lehnt einen solchen Request der :php:`RequestFactory` oder des HTTP-Clients aus
+dem Container ab, und im Modus observe wies nichts darauf hin. Siehe
+:ref:`security-coverage`.
+
+Der Befehl :literal:`cache:flush` startet mit einer ungültigen Policy oder
+Registrierung, damit eine Korrektur wirksam werden kann. Er hielt an, nachdem
+er nur einen Teil der Caches entfernt hatte. Jetzt leert er alle, lehnt jede
+ausgehende Anfrage ab und endet weiterhin mit Exitcode 1 und dem Grund, damit
+ein Deployment anhält. Bei einer ungültigen Konfiguration halten alle anderen
+Befehle weiterhin an, außer den Diagnosebefehlen. Siehe
+:ref:`operations-recovery`.
+
+Die Diagnosebefehle starten bei einer ungültigen Policy auch unter einem
+abgekürzten Namen, den die Konsole annimmt, wie :literal:`http-guard:doc`, und
+nach :literal:`help`. Sie endeten mit Exitcode 1 und der Exception statt mit dem
+JSON-Bericht.
+
+:literal:`http-guard:policy-check` gibt bei jeder Ablehnung die Entscheidung des
+Modus aus: :literal:`would_deny` im Beobachtungsmodus und
+:literal:`unverifiable` bei einem Hostnamen mit :literal:`--no-dns`, immer mit
+Modus, Profil und Policyrevision. Eine Ablehnung vor der Bewertung, zum Beispiel
+der URL, erschien ohne diese Angaben als :literal:`deny`. Ein fehlendes Profil
+bleibt in jedem Modus :literal:`deny`, weil kein Modus einen Client dafür
+erzeugt, und :literal:`message` sagt, dass es fehlt. Mit :literal:`--no-dns`
+führt ein fehlendes oder abgelaufenes Profil jetzt auch dann zu
+:literal:`grant_invalid` und Exitcode 2, wenn nur DNS den Host auflösen kann;
+bisher war es :literal:`resolution_unverified` mit Exitcode 4.
+
+:literal:`http-guard:config-check` und :literal:`http-guard:doctor` warnen vor
+Problemen mit Endpunkt- und Verbindungsprofilen: Profile, die abgelaufen sind
+oder in den nächsten 30 Tagen ablaufen, und Widersprüche, zum Beispiel eine
+Adresse außerhalb der Netze ihres Profils oder ein Prüfdatum nach dem Ablauf des
+Profils. Mit :literal:`--fail-on-warning`, für alle oder für genannte Warnungen,
+enden beide Befehle mit Exitcode 5 statt 0, wenn es eine Warnung gibt, damit ein
+Deployment anhalten kann. Siehe :ref:`operations-warnings`.
+
+Wird ein Client eines fehlenden oder abgelaufenen Endpunkt- oder
+Verbindungsprofils mit :literal:`grant_invalid` abgelehnt, nennt die Meldung der
+Exception das Profil. Auch der Logeintrag eines abgelaufenen Endpunktprofils
+nennt es; bisher hatte er keine Profil-ID.
+:ref:`api-endpoint` zeigt jetzt, wie ein gebundener Client erst für seine erste
+Anfrage erzeugt wird, damit ein fehlendes oder abgelaufenes Profil nur die
+Anfrage stoppt und nicht jede Seite, für die TYPO3 den Service erzeugt.
+
+Das Ereignis jeder HTTP-Anfrage nennt Schema, Host und Port, sofern der Guard
+die URL lesen kann. Bisher fehlten sie, wenn der Guard einen Redirect, eine
+Option, eine von einer Middleware geänderte Anfrage, ein abgelaufenes
+Endpunktprofil, eine Verbindung zu einer ungeprüften Adresse oder die
+RequestFactory von TYPO3 ablehnte. Das Ereignis eines abgelehnten Redirects
+nennt den Server, der ihn gesendet hat. Siehe :ref:`operations-logging`.
+
+:literal:`http-guard:config-check` gibt in :literal:`policySource` aus, woher
+die Policy stammt. Dieser Befehl und :literal:`http-guard:doctor` warnen vor
+einer Policy an einer Stelle, die HTTP Guard nicht liest, zum Beispiel
+:literal:`EXTENSIONS.nr_http_guard` oder ein Schlüssel mit Tippfehler. Eine
+solche Policy blieb wirkungslos, ohne dass etwas darauf hinwies.
+
+:literal:`http-guard:config-check` gibt als :literal:`hostKeyFingerprint` einen
+Fingerabdruck des Keys für Hosts aus, nie den Key selbst. Server mit
+verschiedenen Keys protokollieren verschiedene Pseudonyme für denselben Host,
+und kein Befehl zeigte das. Alle Server einer Website brauchen denselben Key,
+siehe :ref:`configuration-logging`.
+
+:literal:`http-guard:doctor` lässt die HTTP-Einstellungen von TYPO3 dieselben
+Prüfungen durchlaufen wie eine Anfrage. Im Modus :literal:`enforce` endet der
+Befehl mit Exitcode 3 und nennt die Einstellungen, mit denen jede Anfrage
+scheitert, zum Beispiel :literal:`HTTP.debug`, :literal:`HTTP.stream`, eine
+unlesbare Datei in :literal:`HTTP.verify` oder einen Wert von
+:literal:`HTTP.allow_redirects.max` über dem Limit der Policy. In den anderen
+Modi warnt er davor. Bisher meldete der Befehl geschützte Anfragen, auch mit
+:literal:`HTTP.proxy` auf :literal:`false`, was Guzzle 8 oder HTTP Guard bei
+jeder Anfrage ablehnt; dieser Wert führt jetzt in jedem Modus zu Exitcode 3.
+Siehe :ref:`operations-http-settings`.
+
+Wenn HTTP Guard es mit :literal:`configuration_invalid` ablehnt, den Client
+eines Endpunktprofils oder von Public Fetch zu erzeugen, weil seine Handler in
+einer falschen Reihenfolge stehen, zählt die Meldung der Exception diese Handler
+auf. Das geschieht zum Beispiel, wenn eine andere Extension den Service
+:literal:`GuzzleClientFactory` von TYPO3 dekoriert und am Ende einen Handler
+anfügt. Bisher enthielt die Meldung nur den Ursachencode.
 
 Downloads und Verzeichnislisten über :literal:`ftps` funktionieren auch mit
 libcurl vor 7.63.0, zum Beispiel unter RHEL 8. In 0.2.0 endete jede dieser

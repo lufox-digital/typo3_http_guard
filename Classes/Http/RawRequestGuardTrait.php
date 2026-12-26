@@ -9,13 +9,14 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Http;
 
+use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Psr\Http\Message\ResponseInterface;
+use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -23,10 +24,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /** Preserve the Core send signature and validate strings before PSR-7 parsing. */
 trait RawRequestGuardTrait
 {
-    private readonly ConfigurationLoader $configuration;
+    private readonly ActivePolicy $policy;
     private readonly RawRequestFactoryRegistration $registration;
-    private readonly PolicyEngine $policyEngine;
-    private readonly PolicyRegistry $policyRegistry;
     private readonly RequestFactory $originalFactory;
     private readonly string $clientFactoryClass;
     private readonly bool $foreignClientFactory;
@@ -38,36 +37,43 @@ trait RawRequestGuardTrait
      * client factory that it got.
      *
      * The arguments and their order are those of release 0.1.5. Without Composer, TYPO3 creates the
-     * services with the container that it cached with that release until somebody flushes the caches.
+     * services with the container that it cached with the former release until somebody flushes the caches.
+     *
+     * Only such a container passes the engine and the registry. They are declared as objects, so that Symfony does not
+     * create them for the present one: an invalid policy refuses the requests of this object, not its construction. A
+     * service that needs it would otherwise keep the diagnostic commands from starting.
+     *
+     * @param PolicyEngine|null   $policyEngine
+     * @param PolicyRegistry|null $policyRegistry
      */
     public function __construct(
         GuzzleClientFactory $guzzleFactory,
         ?ConfigurationLoader $configuration = null,
         ?RawRequestFactoryRegistration $registration = null,
-        ?PolicyEngine $policyEngine = null,
-        ?PolicyRegistry $policyRegistry = null,
+        ?object $policyEngine = null,
+        ?object $policyRegistry = null,
         ?RequestFactory $originalFactory = null,
     ) {
+        $policy = $registration->policy ?? null;
+        if (!$policy instanceof ActivePolicy && isset($configuration, $policyEngine, $policyRegistry)) {
+            $policy = ActivePolicy::ofFormerContainer($policyEngine, $policyRegistry);
+        }
         $foreign = false;
-        if (!isset($configuration, $registration, $policyEngine, $policyRegistry, $originalFactory)) {
+        if (!isset($policy, $registration, $originalFactory)) {
             $service = GeneralUtility::getContainer()->get(RequestFactory::class);
             if (!$service instanceof self) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::factory($service, self::class));
             }
-            $configuration   = $service->configuration;
+            $policy          = $service->policy;
             $registration    = $service->registration;
-            $policyEngine    = $service->policyEngine;
-            $policyRegistry  = $service->policyRegistry;
             $originalFactory = new RequestFactory($guzzleFactory);
             $foreign         = !in_array($guzzleFactory::class, [GuzzleClientFactory::class, $service->clientFactoryClass], true);
         }
         if ($originalFactory::class !== RequestFactory::class) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::original($originalFactory));
         }
-        $this->configuration        = $configuration;
+        $this->policy               = $policy;
         $this->registration         = $registration;
-        $this->policyEngine         = $policyEngine;
-        $this->policyRegistry       = $policyRegistry;
         $this->originalFactory      = $originalFactory;
         $this->clientFactoryClass   = $guzzleFactory::class;
         $this->foreignClientFactory = $foreign;
@@ -84,30 +90,26 @@ trait RawRequestGuardTrait
         try {
             $this->registration->assertValid();
         } catch (PolicyException $error) {
-            $mode = $this->configuration->load()->mode;
-            if ($mode !== 'enforce' && $this->registration->outstanding()) {
-                // Another extension sends it while TYPO3 loads the ext_localconf.php files. Once TYPO3 has booted, the handlers refuse it.
-                if ($mode === 'observe' && DiagnosticBootState::$registeredInProcess && ($this->foreignClientFactory || MiddlewareRegistry::guardIsMissing())) {
-                    // No handler is there to refuse it.
-                    $this->policyEngine->reportDiagnostic($this->policyRegistry->newContext(), 'would_deny', $error->reasonCode());
+            $mode = $this->registration->outstanding() ? $this->policy->load()->mode : 'enforce';
+            if ($mode !== 'enforce') {
+                // Another extension sends it while TYPO3 loads the ext_localconf.php files. Once TYPO3 has booted, the handlers refuse and report it.
+                if ($mode === 'observe' && ($this->foreignClientFactory || MiddlewareRegistry::guardIsMissing())) {
+                    // No handler is there to do so.
+                    $this->report('would_deny', $error, $uri);
                 }
 
                 return $this->originalFactory->request($uri, $method, $options, $context);
             }
-            $this->policyEngine->reportDiagnostic($this->policyRegistry->newContext(), 'deny', $error->reasonCode());
+            $this->report('deny', $error, $uri);
             throw $error;
         }
-        $mode = $this->configuration->load()->mode;
+        $mode = $this->policy->load()->mode;
         if ($mode !== 'disabled') {
             $target = TargetNormalizer::withoutFragment($uri);
             try {
                 $this->judge($target, $mode);
             } catch (PolicyException $error) {
-                $this->policyEngine->reportDiagnostic(
-                    $this->policyRegistry->newContext(),
-                    $mode === 'observe' ? 'would_deny' : 'deny',
-                    $error->reasonCode(),
-                );
+                $this->report($mode === 'observe' ? 'would_deny' : 'deny', $error, $uri);
                 if ($mode === 'enforce') {
                     throw $error;
                 }
@@ -120,15 +122,30 @@ trait RawRequestGuardTrait
         return $this->originalFactory->request($uri, $method, $options, $context);
     }
 
+    /** The event names the server, unless the guard cannot read the URL. */
+    private function report(string $decision, PolicyException $error, string $uri): void
+    {
+        $target = null;
+        try {
+            $url        = TargetNormalizer::withoutFragment($uri);
+            $normalizer = new TargetNormalizer();
+            $normalizer->assertRawUri($url);
+            $target = $normalizer->named(new Request('GET', $url));
+        } catch (Throwable) {
+            // The refusal itself says what is wrong.
+        }
+        $this->policy->report($decision, $error, $target);
+    }
+
     private function judge(string $uri, string $mode): void
     {
         if ($this->foreignClientFactory) {
             // Another client factory can leave out the handlers of the guard, and nothing would judge the request.
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::clientFactory($this->clientFactoryClass));
         }
         (new TargetNormalizer())->assertRawUri($uri);
-        // An extension can replace the handlers after booting, so that nothing would judge the request.
-        if ($mode === 'enforce' || DiagnosticBootState::$registeredInProcess && MiddlewareRegistry::guardIsMissing()) {
+        // Before the registration, or after an extension has replaced the handlers, nothing would judge the request.
+        if ($mode === 'enforce' || MiddlewareRegistry::guardIsMissing()) {
             MiddlewareRegistry::guardLayers();
         }
     }

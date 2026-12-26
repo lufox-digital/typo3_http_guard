@@ -63,6 +63,11 @@ services:
     arguments:
       $globalFactory: '@nr_http_guard.global_factory'
 
+  Netresearch\NrHttpGuard\Http\ActivePolicy:
+    arguments:
+      $policyEngine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
+      $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
+
   Netresearch\NrHttpGuard\Http\ContainerClientFactory:
     arguments:
       $policyEngine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
@@ -83,6 +88,11 @@ services:
     tags:
       - name: event.listener
         identifier: nr-http-guard/register
+
+  Netresearch\NrHttpGuard\EventListener\CacheFlushListener:
+    tags:
+      - name: event.listener
+        identifier: nr-http-guard/cache-flush
 
   Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService:
     arguments:
@@ -110,6 +120,8 @@ services:
 
   Netresearch\NrHttpGuard\Client\ConnectionClientFactory:
     public: true
+    arguments:
+      $factory: !service_closure '@Netresearch\HttpGuard\Client\GuardedConnectionFactory'
 
   Netresearch\HttpGuard\ConnectionClientFactoryInterface:
     alias: Netresearch\NrHttpGuard\Client\ConnectionClientFactory

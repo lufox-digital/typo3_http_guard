@@ -15,6 +15,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -26,15 +27,18 @@ use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\SystemClock;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
+use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ClientLogWriter;
 use PhpToken;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Client\ClientInterface;
@@ -76,6 +80,9 @@ final class ContainerClientTest extends TestCase
     private ?AdapterRuntimeFixture $fixture = null;
 
     private int $sent = 0;
+
+    /** Whether a request passes the handler that stands for the network */
+    private bool $online = false;
 
     private int $tokens = 0;
 
@@ -213,7 +220,9 @@ final class ContainerClientTest extends TestCase
      * As a handler that adds an access token and fetches it itself. TYPO3 creates the handler in an
      * ext_localconf.php, with the client of that time, which does not have the handler.
      */
-    #[DataProvider('modes')]
+    #[TestWith(['enforce'])]
+    #[TestWith(['observe'])]
+    #[TestWith(['disabled'])]
     public function testAHandlerMaySendItsOwnRequestWithTheClient(string $mode): void
     {
         $container = $this->container($mode, ['network' => $this->network()]);
@@ -286,16 +295,49 @@ final class ContainerClientTest extends TestCase
         self::assertSame(2, $this->sent);
     }
 
-    /** TYPO3 may load an ext_localconf.php that sets the policy after the one that sends the request. */
-    #[DataProvider('modes')]
-    public function testAnEarlyRequestDoesNotFixThePolicyOfTheProcess(string $mode): void
+    /**
+     * TYPO3 may load an ext_localconf.php that sets the policy, or the log writers, after the one that sends the request.
+     *
+     * @param class-string $service
+     */
+    #[DataProvider('earlyRequests')]
+    public function testAnEarlyRequestFixesNeitherThePolicyNorTheLogWriters(string $service, string $mode, bool $guardLoaded): void
     {
         $container = $this->container($mode, ['network' => $this->network()]);
-        self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $this->refusal($container->get(ClientInterface::class)));
-        $later = $mode === 'enforce' ? 'observe' : 'enforce';
-        $this->configurePolicy(['mode' => $later]);
+        $objects   = $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'];
+        if (!$guardLoaded) {
+            $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'] = [];
+        }
+        $reasons = $mode === 'disabled' ? [] : ['configuration_invalid'];
+        self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $this->refusal($container->get($service)));
+        self::assertSame($reasons, ClientLogWriter::$reasons);
+        self::assertSame($mode === 'disabled' ? [] : [7001], ClientLogWriter::$ports);
+
+        $this->configurePolicy(['deniedCidrs' => ['8.8.4.4/32']]);
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']                                         = $objects;
+        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [];
         $this->boot($container);
-        self::assertSame($later, $container->get(PolicyRegistry::class)->newContext()->mode);
+        $this->online = true;
+        self::assertSame((new ConfigurationLoader())->load()->revision, $container->get(PolicyRegistry::class)->newContext()->policyRevision);
+        self::assertSame('address_forbidden', $this->refusal($container->get($service)));
+        self::assertSame($reasons, ClientLogWriter::$reasons);
+    }
+
+    public static function earlyRequests(): iterable
+    {
+        foreach ([ClientInterface::class => 'client', RequestFactory::class => 'request factory'] as $service => $name) {
+            foreach (['enforce', 'observe', 'disabled'] as $mode) {
+                yield $name . ', ' . $mode . ', before ext_localconf.php of the guard' => [$service, $mode, false];
+                yield $name . ', ' . $mode . ', after it' => [$service, $mode, true];
+            }
+        }
+    }
+
+    public static function modes(): iterable
+    {
+        yield 'enforce' => ['enforce'];
+        yield 'observe' => ['observe'];
+        yield 'disabled' => ['disabled'];
     }
 
     #[DataProvider('unprotectedModes')]
@@ -309,24 +351,6 @@ final class ContainerClientTest extends TestCase
         $this->configurePolicy(['mode' => 'enforce']);
         $this->boot($container);
         self::assertSame('address_forbidden', $this->refusal($client));
-    }
-
-    public static function modes(): iterable
-    {
-        yield 'enforce' => ['enforce'];
-        yield 'observe' => ['observe'];
-        yield 'disabled' => ['disabled'];
-    }
-
-    public function testAnEarlyRefusalDoesNotFixTheLogWriters(): void
-    {
-        $container = $this->container('enforce');
-        $client    = $container->get(ClientInterface::class);
-        self::assertSame('configuration_invalid', $this->refusal($client));
-        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [];
-        $this->boot($container);
-        self::assertSame('address_forbidden', $this->refusal($client));
-        self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
     }
 
     public function testTheRateLimitOfTheLogAppliesToEarlyRequests(): void
@@ -485,33 +509,45 @@ final class ContainerClientTest extends TestCase
 
     /** The guard trusts the class that a project puts in place of the client factory, so the diagnosis has to look at its clients. */
     #[DataProvider('clientFactories')]
-    public function testTheDoctorLooksAtTheClientsOfTheClientFactory(string $method, bool $protected): void
+    public function testTheDoctorLooksAtTheClientsOfTheClientFactory(string $method, ?string $message): void
     {
-        $container = $this->container('enforce', project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(GuzzleClientFactory::class)->setFactory([self::class, $method]));
-        $this->boot($container);
-        $result = $container->get(DiagnosticsService::class)->doctor();
-        self::assertSame([$protected, $protected ? null : 'configuration_invalid'], [$result->payload['protected'], $result->payload['reasonCode']]);
-        self::assertSame($protected ? 0 : 3, $result->exitCode);
+        foreach (['enforce' => 0, 'observe' => 2, 'disabled' => 2] as $mode => $exitCode) {
+            $container = $this->container($mode, project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(GuzzleClientFactory::class)->setFactory([self::class, $method]));
+            $this->boot($container);
+            $result = $container->get(DiagnosticsService::class)->doctor();
+            self::assertSame($message === null ? $exitCode : 3, $result->exitCode, $mode);
+            self::assertSame($exitCode === 0 && $message === null, $result->payload['protected'], $mode);
+            self::assertSame($message === null ? null : 'configuration_invalid', $result->payload['reasonCode'], $mode);
+            self::assertSame($message === null, !isset($result->payload['message']), $mode);
+            if ($message !== null) {
+                self::assertStringEndsWith($message, $result->payload['message']);
+            }
+            $this->fixture?->restore();
+        }
     }
 
     public static function clientFactories(): iterable
     {
-        yield 'with the handlers of TYPO3' => ['usualClientFactory', true];
-        yield 'without the handlers of TYPO3' => ['ownClientFactory', false];
-        yield 'without the first handler of the guard' => ['clientFactoryWithoutTheFirstLayer', false];
-        yield 'without the last handler of the guard' => ['clientFactoryWithoutTheLastLayer', false];
-        yield 'without a stack of handlers' => ['plainClientFactory', false];
-        yield 'without a client' => ['failingClientFactory', false];
+        $unguarded = '. Its clients do not contain the handlers of HTTP Guard, so nothing judges their requests: the project or another extension defines or decorates this service.';
+        yield 'with the handlers of TYPO3' => ['usualClientFactory', null];
+        yield 'without the handlers of TYPO3' => ['ownClientFactory', $unguarded];
+        yield 'without the first handler of the guard' => ['clientFactoryWithoutTheFirstLayer', $unguarded];
+        yield 'without the last handler of the guard' => ['clientFactoryWithoutTheLastLayer', $unguarded];
+        yield 'without a stack of handlers' => ['plainClientFactory', $unguarded];
+        yield 'without a client' => ['failingClientFactory', 'TYPO3 cannot create an HTTP client, so every request fails in every mode.'];
     }
 
-    /** Guzzle creates no client with such a setting, so every request fails. The command still has to answer. */
-    public function testTheDoctorAnswersWhenGuzzleRefusesTheHttpSettings(): void
+    /** Guzzle creates no client with such a setting, so every request fails, also in the modes in which the guard stops none. */
+    #[DataProvider('modes')]
+    public function testTheDoctorNamesASettingWithWhichGuzzleCreatesNoClient(string $mode): void
     {
-        $container = $this->container('enforce');
+        $container = $this->container($mode);
         $this->boot($container);
         $GLOBALS['TYPO3_CONF_VARS']['HTTP']['base_uri'] = 'http://:80';
         $result                                         = $container->get(DiagnosticsService::class)->doctor();
-        self::assertSame([false, 'configuration_invalid', 3], [$result->payload['protected'], $result->payload['reasonCode'], $result->exitCode]);
+        self::assertSame([3, false, $mode === 'enforce' ? 'option_forbidden' : 'configuration_invalid'], [$result->exitCode, $result->payload['protected'], $result->payload['reasonCode']]);
+        self::assertSame(['HTTP.base_uri must be a URL'], $result->payload['warnings']['refusedHttpSettings']);
+        self::assertStringContainsString(': HTTP.base_uri must be a URL. They are in ', $result->payload['message']);
     }
 
     /**
@@ -526,6 +562,7 @@ final class ContainerClientTest extends TestCase
         self::assertSame([null, 1], [$this->refusal($early), $this->sent]);
         $result = $container->get(DiagnosticsService::class)->doctor();
         self::assertSame([false, 'configuration_invalid', 3], [$result->payload['protected'], $result->payload['reasonCode'], $result->exitCode]);
+        self::assertSame(RegistrationMessage::OUTDATED_CONTAINER, $result->payload['message']);
     }
 
     public static function usualClientFactory(): GuzzleClientFactory
@@ -593,13 +630,28 @@ final class ContainerClientTest extends TestCase
         self::assertSame(['address_forbidden'], ClientLogWriter::$reasons);
     }
 
+    /** Enforce mode refuses each of these requests, so observe mode has to say which ones extensions send that early. */
     #[DataProvider('unprotectedModes')]
     public function testAModeWithoutProtectionSendsEarlyRequests(string $mode): void
     {
-        $client = $this->container($mode, ['network' => $this->network()])->get(ClientInterface::class);
-        self::assertSame(204, $client->sendRequest(new Request('GET', self::FORBIDDEN))->getStatusCode());
-        self::assertSame(1, $this->sent);
-        self::assertSame([], ClientLogWriter::$reasons);
+        $container = $this->container($mode, ['network' => $this->network()]);
+        foreach ([ClientInterface::class, RequestFactory::class] as $service) {
+            self::assertNull($this->refusal($container->get($service)));
+            self::assertNull($this->refusal($container->get($service), self::ALLOWED));
+        }
+        self::assertSame(4, $this->sent);
+        self::assertSame($mode === 'observe' ? array_fill(0, 4, 'configuration_invalid') : [], ClientLogWriter::$reasons);
+        self::assertSame($mode === 'observe' ? [7001, 443, 7001, 443] : [], ClientLogWriter::$ports);
+    }
+
+    /** Such a request passes both layers of the guard. */
+    public function testObserveModeReportsAnEarlyRequestOnce(): void
+    {
+        $client = $this->container('observe')->get(ClientInterface::class);
+        self::assertInstanceOf(Client::class, $client);
+        $client->getConfig('handler')->setHandler(new MockHandler([new Response()]));
+        self::assertNull($this->refusal($client));
+        self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
     }
 
     public static function unprotectedModes(): iterable
@@ -860,11 +912,10 @@ final class ContainerClientTest extends TestCase
     /** @return callable(callable): callable */
     private function network(): callable
     {
-        return fn (callable $next): callable => function () use ($next): PromiseInterface {
-            unset($next);
+        return fn (callable $next): callable => function (RequestInterface $request, array $options) use ($next): PromiseInterface {
             ++$this->sent;
 
-            return Create::promiseFor(new Response(204));
+            return $this->online ? $next($request, $options) : Create::promiseFor(new Response(204));
         };
     }
 

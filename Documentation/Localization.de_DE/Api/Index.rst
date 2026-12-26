@@ -71,6 +71,21 @@ aus :ref:`configuration-example`:
     :language: php
     :caption: Classes/Service/ErpClient.php im Sitepackage
 
+.. literalinclude:: _Services.yaml
+    :language: yaml
+    :caption: Services dazu in Configuration/Services.yaml des Sitepackage
+
+Mit :literal:`lazy` erzeugt der Container den Client erst für dessen erste
+Anfrage. Diese Zeile sollte bleiben: :php:`forEndpoint()` scheitert mit
+:literal:`grant_invalid`, wenn die Policy kein solches Profil hat und, im Modus
+:literal:`enforce`, wenn das Profil abgelaufen ist. Ohne :literal:`lazy`
+geschieht das, sobald TYPO3 den Service erzeugt. Braucht zum Beispiel eine
+Middleware des Frontends den Service, endet dann jede Seite mit HTTP 500, auch
+eine Seite, die nichts an das ERP-System sendet. Mit :literal:`lazy` scheitert
+nur die Anfrage, und der Code, der sie sendet, kann die Exception abfangen. Ihre
+Meldung nennt das Profil. Ein Service, der :php:`forEndpoint()` selbst aufruft,
+sollte das erst kurz vor dem Senden tun, nicht im Konstruktor.
+
 Der Client prüft Origin, Methode und alle aufgelösten Adressen bei jedem
 Versand. PSR-18 :php:`sendRequest()` folgt keinem Redirect und gibt auch
 HTTP-Fehlerantworten wie 404 oder 500 als Response zurück. Netzwerkfehler
@@ -142,10 +157,13 @@ Policyfehler behandeln
 
 :php:`PolicyException` implementiert
 :php:`OutboundPolicyExceptionInterface`. Die Methode :php:`reasonCode()`
-liefert einen stabilen Code aus :ref:`operations-reasons`. Exceptiontexte
-enthalten keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können
-den Code für eine verständliche Fehlermeldung verwenden; Geheimnisse oder
-vollständige Requests gehören nicht in einen ergänzenden Fehlerlog.
+liefert einen stabilen Code aus :ref:`operations-reasons`. Nach dem Code kann
+die Meldung die Ursache erklären, zum Beispiel, welche Option der Policy
+falsch ist. Der Wortlaut kann sich ändern; auszuwerten ist der Code.
+Exceptiontexte enthalten keine URL, Zugangsdaten oder Request-Bodies.
+Anwendungen können den Code für eine verständliche Fehlermeldung verwenden;
+Geheimnisse oder vollständige Requests gehören nicht in einen ergänzenden
+Fehlerlog.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
@@ -459,6 +477,8 @@ Optionale nr-vault-Migration
 Die Extension liest keine Vault-Secrets und übernimmt Vault nicht
 automatisch. Der historische Referenzpatch ist für seinen aufgezeichneten
 nr-vault-Quellstand vorgesehen und benötigt eine bewusste Projektintegration.
+Er setzt auch den damaligen Stand von HTTP Guard voraus: Er ruft
+:php:`PolicyEngine::hostAllowed()` auf, und diese Methode gibt es nicht mehr.
 Resource- und OAuth-Token-Origin benötigen eigene gebundene Clients und
 gegebenenfalls eigene Profile. Eine private Token-Origin erbt weder eine
 öffentliche Resource-Freigabe noch umgekehrt.

@@ -30,6 +30,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Yaml\Tag\TaggedValue;
 use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 
@@ -119,7 +120,10 @@ final class ConnectionAdapterContractTest extends TestCase
     public function testTheServiceDefinitionExposesTheFactoryAndItsKernelInterface(): void
     {
         $services = Yaml::parseFile(dirname(__DIR__, 2) . '/Configuration/Services.yaml', Yaml::PARSE_CUSTOM_TAGS)['services'];
-        self::assertSame(['public' => true], $services[ConnectionClientFactory::class]);
+        self::assertEquals(
+            ['public' => true, 'arguments' => ['$factory' => new TaggedValue('service_closure', '@' . GuardedConnectionFactory::class)]],
+            $services[ConnectionClientFactory::class],
+        );
         self::assertSame(['alias' => ConnectionClientFactory::class, 'public' => true], $services[ConnectionClientFactoryInterface::class]);
         self::assertSame(
             [
@@ -144,7 +148,7 @@ final class ConnectionAdapterContractTest extends TestCase
         require_once dirname(__DIR__) . '/HttpGuard/Unit/Connection/Fixtures/NativeProbe.php';
         NativeProbe::$offline = true;
         $fixture              = $this->fixture(['connections' => ['erp-literal' => self::profile('tcp://10.23.5.12:6379', ['10.23.5.12/32'])]]);
-        $factory              = new ConnectionClientFactory(new GuardedConnectionFactory($fixture->engine, $fixture->config, $fixture->policy));
+        $factory              = new ConnectionClientFactory(static fn () => new GuardedConnectionFactory($fixture->engine, $fixture->config, $fixture->policy), $fixture->boot);
         self::assertInstanceOf(ConnectionClientFactoryInterface::class, $factory);
         $credentials = new TransferCredentials('transfer', 'fixture pass 9');
         $exchanges   = 0;
@@ -314,7 +318,7 @@ final class ConnectionAdapterContractTest extends TestCase
                 $listener(new BootCompletedEvent(false));
                 $result = $fixture->diagnostics->connectionCheck($identifier, true);
                 self::assertSame(3, $result->exitCode);
-                self::assertSame(['decision' => 'deny', 'reasonCode' => 'configuration_invalid', 'diagnosticOnly' => true, 'connectionOpened' => false], $result->payload);
+                self::assertSame(['decision' => 'deny', 'reasonCode' => 'configuration_invalid', 'diagnosticOnly' => true, 'problems' => [], 'connectionOpened' => false], $result->payload);
             }
         } finally {
             $_SERVER['argv'] = $argv;

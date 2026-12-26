@@ -99,7 +99,7 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
         $assertion = static function () use ($provider, $pair, $entries): void {
             ($provider->registryAssertion ?? static function (): void {})();
             if (self::stackEntries($provider->stack) !== $entries) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', 'The handlers of the client have changed since HTTP Guard created it.');
             }
             self::assertPosition($entries, $pair, $provider->outerMiddleware);
         };
@@ -157,14 +157,15 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
     private static function stackEntries(HandlerStack $stack): array
     {
         // Guzzle has no public way to read the entries. RuntimeSupport checks that this one works.
-        $entries = (new ReflectionProperty(HandlerStack::class, 'stack'))->getValue($stack);
+        $entries    = (new ReflectionProperty(HandlerStack::class, 'stack'))->getValue($stack);
+        $unreadable = 'HTTP Guard cannot read the handlers of the client: their list does not have the form that Guzzle gives it.';
         if (!is_array($entries) || !array_is_list($entries)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', $unreadable);
         }
         $inventory = [];
         foreach ($entries as $entry) {
             if (!is_array($entry) || !array_is_list($entry) || count($entry) !== 2 || !is_callable($entry[0]) || $entry[1] !== null && !is_string($entry[1])) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', $unreadable);
             }
             $inventory[] = [$entry[0], $entry[1]];
         }
@@ -197,36 +198,64 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
             }
         }
         if ($boundaries !== 1 || $terminals !== 1 || $boundaryIndex === null || $terminalIndex !== array_key_last($entries) || $boundaryIndex >= $terminalIndex) {
-            throw new PolicyException('configuration_invalid');
+            throw self::misplaced($entries);
         }
-        $defaults = self::stackEntries(
+        $defaults = self::defaultEntries();
+        $prefix   = array_slice($entries, 0, $boundaryIndex);
+        // One middleware that the provider named stays before our boundary. Its own rules apply as well.
+        if (count($prefix) === count($defaults) + 1) {
+            [$middleware, $name] = array_pop($prefix);
+            if (!is_object($middleware) || ($outerMiddleware[$name ?? ''] ?? null) !== $middleware::class) {
+                throw self::misplaced($entries);
+            }
+        }
+        if (count($prefix) !== count($defaults)) {
+            throw self::misplaced($entries);
+        }
+        foreach ($defaults as $index => $expected) {
+            $actual = $prefix[$index];
+            if ($actual[1] !== $expected[1] || !$actual[0] instanceof Closure || !$expected[0] instanceof Closure) {
+                throw self::misplaced($entries);
+            }
+            $a = new ReflectionFunction($actual[0]);
+            $b = new ReflectionFunction($expected[0]);
+            if ([$a->getFileName(), $a->getStartLine(), $a->getEndLine()] !== [$b->getFileName(), $b->getStartLine(), $b->getEndLine()]) {
+                throw self::misplaced($entries);
+            }
+        }
+    }
+
+    /** @return list<array{callable(mixed...):mixed,string|null}> */
+    private static function defaultEntries(): array
+    {
+        return self::stackEntries(
             HandlerStack::create(
                 static function (): never {
                     throw new PolicyException('configuration_invalid');
                 },
             ),
         );
-        $prefix = array_slice($entries, 0, $boundaryIndex);
-        // One middleware that the provider named stays before our boundary. Its own rules apply as well.
-        if (count($prefix) === count($defaults) + 1) {
-            [$middleware, $name] = array_pop($prefix);
-            if (!is_object($middleware) || ($outerMiddleware[$name ?? ''] ?? null) !== $middleware::class) {
-                throw new PolicyException('configuration_invalid');
-            }
+    }
+
+    /** @param list<array{callable(mixed...):mixed,string|null}> $entries */
+    private static function misplaced(array $entries): PolicyException
+    {
+        return new PolicyException(
+            'configuration_invalid',
+            'The handlers of the client have to be the default ones of Guzzle (' . self::names(self::defaultEntries())
+                . '), the first one of HTTP Guard, any others and the last one of HTTP Guard. They are: ' . self::names($entries) . '.',
+        );
+    }
+
+    /** @param list<array{callable(mixed...):mixed,string|null}> $entries */
+    private static function names(array $entries): string
+    {
+        $names = [];
+        foreach ($entries as [, $name]) {
+            // A name that is not plain could hold a value.
+            $names[] = $name !== null && preg_match('~^[A-Za-z0-9][A-Za-z0-9_./\\\\-]{0,99}$~D', $name) === 1 ? $name : '?';
         }
-        if (count($prefix) !== count($defaults)) {
-            throw new PolicyException('configuration_invalid');
-        }
-        foreach ($defaults as $index => $expected) {
-            $actual = $prefix[$index];
-            if ($actual[1] !== $expected[1] || !$actual[0] instanceof Closure || !$expected[0] instanceof Closure) {
-                throw new PolicyException('configuration_invalid');
-            }
-            $a = new ReflectionFunction($actual[0]);
-            $b = new ReflectionFunction($expected[0]);
-            if ([$a->getFileName(), $a->getStartLine(), $a->getEndLine()] !== [$b->getFileName(), $b->getStartLine(), $b->getEndLine()]) {
-                throw new PolicyException('configuration_invalid');
-            }
-        }
+
+        return implode(', ', $names);
     }
 }

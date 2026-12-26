@@ -18,10 +18,12 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class AdapterInputShapeTest extends TestCase
 {
@@ -137,6 +139,8 @@ final class AdapterInputShapeTest extends TestCase
             $forbidden,
             $forbidden,
             $clock,
+            new GuzzleClientFactory(),
+            AdapterRuntimeFixture::currentContainer(),
         );
     }
 

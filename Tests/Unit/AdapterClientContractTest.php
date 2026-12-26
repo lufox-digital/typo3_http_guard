@@ -60,12 +60,13 @@ final class AdapterClientContractTest extends TestCase
 
     /** A log writer can ask for its client while TYPO3 still loads the files that set the policy or a log writer. */
     #[DataProvider('refusals')]
-    public function testACallBeforeTheRegistrationIsRefusedWithoutTheServicesOfTheGuard(?string $failure, string $reason): void
+    public function testACallBeforeTheRegistrationIsRefusedWithoutTheServicesOfTheGuard(?string $failure, string $reason, string $explanation): void
     {
-        $boot                = new DiagnosticBootState();
-        $boot->failureReason = $failure;
-        $services            = 0;
-        $factory             = static function () use (&$services): GuardedClientFactory {
+        $boot                     = new DiagnosticBootState();
+        $boot->failureReason      = $failure;
+        $boot->failureExplanation = $failure === null ? '' : $explanation;
+        $services                 = 0;
+        $factory                  = static function () use (&$services): GuardedClientFactory {
             ++$services;
             throw new PolicyException('grant_invalid');
         };
@@ -77,17 +78,22 @@ final class AdapterClientContractTest extends TestCase
                 $call();
                 self::fail('The guard is not registered yet');
             } catch (PolicyException $refusal) {
-                self::assertSame($reason, $refusal->reasonCode());
+                self::assertSame([$reason, $explanation], [$refusal->reasonCode(), $refusal->explanation]);
             }
         }
         self::assertSame(0, $services);
     }
 
-    /** @return iterable<string,array{?string,string}> */
+    /** @return iterable<string,array{?string,string,string}> */
     public static function refusals(): iterable
     {
-        yield 'TYPO3 is still booting' => [null, 'configuration_invalid'];
-        yield 'the registration has failed' => ['proxy_unsupported', 'proxy_unsupported'];
+        yield 'TYPO3 is still booting' => [
+            null,
+            'configuration_invalid',
+            'HTTP Guard is not registered yet, because TYPO3 has not completed booting.'
+                . ' Ask for this client when it has to send, not in an ext_localconf.php or in the constructor of a log writer.',
+        ];
+        yield 'the registration has failed' => ['proxy_unsupported', 'proxy_unsupported', 'What is wrong.'];
     }
 
     #[DataProvider('unsupportedMethods')]

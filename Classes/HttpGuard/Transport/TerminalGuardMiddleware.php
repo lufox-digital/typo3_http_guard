@@ -71,9 +71,9 @@ final class TerminalGuardMiddleware
                     return $next($request, $options);
                 }
                 $refused = $this->invocations->refusal($options['nr_http_guard_envelope'] ?? null);
-                if ($refused !== null) {
+                if ($refused instanceof PolicyException) {
                     // A handler of the project repeats what the guard has refused and reported. That changes nothing.
-                    return Create::rejectionFor(new PolicyException($refused));
+                    return Create::rejectionFor($refused);
                 }
                 $envelope = $this->invocations->assert(
                     $options['nr_http_guard_envelope'] ?? null,
@@ -106,7 +106,7 @@ final class TerminalGuardMiddleware
                     $this->invocations->refuse($envelope, $error);
                     $correlationId = $envelope->correlationId;
                 }
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $correlationId);
+                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
 
                 return Create::rejectionFor($error);
             }
@@ -133,7 +133,7 @@ final class TerminalGuardMiddleware
                 $this->unchanged($request, (string) $observation->origin, $observation->publicFetch);
                 $refused = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options), $correlationId)->decision !== 'allow';
             } catch (PolicyException $error) {
-                $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $correlationId);
+                $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
                 $refused = true;
             }
             if ($refused && $observation instanceof ObservedRequest) {
@@ -155,7 +155,7 @@ final class TerminalGuardMiddleware
             RuntimeSupport::assertSupported();
             $sanitizer->sanitize($request, $checked, $handler instanceof HandlerStack ? $handler : null);
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'unverifiable', $error->reasonCode(), correlationId: $correlationId);
+            $this->engine->reportDiagnostic($this->context, 'unverifiable', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
         }
     }
 

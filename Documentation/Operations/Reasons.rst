@@ -41,7 +41,8 @@ investigation; it does not permit an automatic replacement transport.
       - Compare service binding, target port and method.
     * - :literal:`grant_invalid`
       - Unknown, foreign or expired binding.
-      - Check profile validity and recreate the client correctly.
+      - Read the message, which names a missing or expired profile. Check the
+        profile and recreate the client correctly.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
         incompatible Core/SDK API, a host with only IPv6 addresses while
@@ -53,19 +54,24 @@ investigation; it does not permit an automatic replacement transport.
       - Review the deployment environment and proxy needs with the operator.
     * - :literal:`option_forbidden`
       - Unknown or uncontrolled SDK or transport option.
-      - Check RequestFactory defaults and request options.
+      - Check RequestFactory defaults and request options. If every request
+        fails, :literal:`doctor` names the setting of TYPO3, see
+        :ref:`operations-http-settings`.
     * - :literal:`redirect_forbidden`
       - Forbidden redirect origin, downgrade or invalid redirect option.
-      - Inspect the actual Location and profile rules.
+      - Inspect the actual Location and profile rules. If every request fails,
+        :literal:`doctor` names the setting of TYPO3, see
+        :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - Schema error, inconsistent registry or middleware position, a request
         factory that code created with a client factory class of its own, or a
         request of the RequestFactory or of the container's HTTP client before
-        the guard is registered. In :literal:`http-guard:doctor` also a service
-        container from the files of 0.2.0 or earlier after an update.
-      - Check :literal:`config-check`, :literal:`doctor` and service wiring;
-        correct the invalid deployment configuration. After an update, first
-        take the steps in :ref:`installation-update`. If only
+        the guard is registered. Only from :literal:`doctor`: the client factory
+        in the container creates clients without the handlers of the guard, or
+        none at all, or the service container still comes from the files of
+        0.2.0 or earlier.
+      - Read the message, which names the cause, see
+        :ref:`operations-invalid-configuration`. If only
         :literal:`typo3 setup` fails, check whether an
         :file:`ext_localconf.php` does not tolerate running twice, for
         example because it assigns the whole array :literal:`HTTP.handler`

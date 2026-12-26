@@ -45,7 +45,7 @@ final class PolicyRegistry
         if ($endpointId !== null) {
             $entry = $this->config->data['endpoints'][$endpointId] ?? null;
             if ($entry === null) {
-                throw new PolicyException('grant_invalid');
+                throw new PolicyException('grant_invalid', 'The policy has no endpoint profile ' . $this->name($endpointId) . '.');
             }
             $profile = new EndpointProfile(
                 $endpointId,
@@ -70,19 +70,33 @@ final class PolicyRegistry
 
     public function validateContext(RequestPolicyContext $context): ?EndpointProfile
     {
-        if (!isset($this->contexts[$context]) || $context->policyRevision !== $this->config->revision || $context->mode !== $this->config->mode) {
+        if (!$this->issued($context)) {
             throw new PolicyException('grant_invalid');
         }
-        $owned = $this->contexts[$context];
-        if ($owned['scope'] !== $context->clientScope || $owned['grant'] !== $context->endpointGrant) {
-            throw new PolicyException('grant_invalid');
-        }
-        $profile = $owned['profile'];
+        $profile = $this->contexts[$context]['profile'];
         if ($profile !== null && $profile->expiresAt !== null && $this->clock->now() >= $profile->expiresAt) {
-            throw new PolicyException('grant_invalid');
+            throw new PolicyException('grant_invalid', 'The endpoint profile ' . $profile->id . ' has expired.');
         }
 
         return $profile;
+    }
+
+    /**
+     * The profile of a context from this registry, also when it has expired. It tells whose request a report is
+     * about and permits nothing.
+     */
+    public function issuedProfile(RequestPolicyContext $context): ?EndpointProfile
+    {
+        return $this->issued($context) ? $this->contexts[$context]['profile'] : null;
+    }
+
+    private function issued(RequestPolicyContext $context): bool
+    {
+        return isset($this->contexts[$context])
+            && $context->policyRevision === $this->config->revision
+            && $context->mode === $this->config->mode
+            && $this->contexts[$context]['scope'] === $context->clientScope
+            && $this->contexts[$context]['grant'] === $context->endpointGrant;
     }
 
     /**
@@ -93,7 +107,7 @@ final class PolicyRegistry
     {
         $entry = $this->config->connections[$connectionId] ?? null;
         if ($entry === null) {
-            throw new PolicyException('grant_invalid');
+            throw new PolicyException('grant_invalid', 'The policy has no connection profile ' . $this->name($connectionId) . '.');
         }
         $profile = new ConnectionProfile(
             $connectionId,
@@ -129,7 +143,7 @@ final class PolicyRegistry
         }
         $profile = $owned['profile'];
         if ($profile->expiresAt !== null && $this->clock->now() >= $profile->expiresAt) {
-            throw new PolicyException('grant_invalid');
+            throw new PolicyException('grant_invalid', 'The connection profile ' . $profile->id . ' has expired.');
         }
 
         return $profile;
@@ -139,6 +153,12 @@ final class PolicyRegistry
     public function issuedConnectionProfile(ConnectionPolicyContext $context): ?ConnectionProfile
     {
         return isset($this->connectionContexts[$context]) ? $this->connectionContexts[$context]['profile'] : null;
+    }
+
+    /** A requested ID that does not look like one could hold a value: it is not repeated. */
+    private function name(string $profileId): string
+    {
+        return preg_match(GuardConfig::PROFILE_ID, $profileId) === 1 ? $profileId : 'with the requested ID';
     }
 
     /**

@@ -92,7 +92,7 @@ final class BoundaryMiddleware
                 }
                 $finish = fn (
                     mixed $response,
-                ): ResponseInterface => $this->validateResponse($response, $target->canonicalRequest, $options, $envelope);
+                ): ResponseInterface => $this->validateResponse($response, $target, $options, $envelope);
                 $outer = null;
                 $outer = new Promise(
                     function () use ($inner, $finish, $envelope, &$outer): void {
@@ -139,7 +139,7 @@ final class BoundaryMiddleware
 
                 return $outer;
             } catch (PolicyException $error) {
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $correlationId);
+                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
                 $this->engine->ended($error, $correlationId);
 
                 return Create::rejectionFor($error);
@@ -176,7 +176,7 @@ final class BoundaryMiddleware
         try {
             $origin = $this->admit($request, $options)->origin;
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $correlationId);
+            $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
         }
         $observation                      = new ObservedRequest($origin, $this->publicFetch, $options['handler'] ?? null, $correlationId);
         $options[ObservedRequest::OPTION] = $observation;
@@ -189,7 +189,7 @@ final class BoundaryMiddleware
     /** @param array<array-key,mixed> $options */
     private function validateResponse(
         mixed $response,
-        RequestInterface $request,
+        Target $target,
         array $options,
         RequestEnvelope $envelope,
     ): ResponseInterface {
@@ -199,12 +199,12 @@ final class BoundaryMiddleware
                 throw new PolicyException('transport_unsupported');
             }
             if ($this->isFollowed($response, $options)) {
-                $this->assertRedirectTarget($response, $request, $envelope->scheme, $envelope->origin, $envelope->publicFetch);
+                $this->assertRedirectTarget($response, $target->canonicalRequest, $envelope->scheme, $envelope->origin, $envelope->publicFetch);
             }
 
             return $response;
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $envelope->correlationId);
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), $target, correlationId: $envelope->correlationId);
             $this->engine->ended($error, $envelope->correlationId);
             throw $error;
         }
@@ -263,7 +263,7 @@ final class BoundaryMiddleware
                 try {
                     $this->assertRedirectTarget($response, $target->canonicalRequest, $target->scheme, $target->origin, $this->publicFetch);
                 } catch (PolicyException $error) {
-                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $observation->correlationId);
+                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), $target, correlationId: $observation->correlationId);
                 }
             },
             function (mixed $reason) use ($observation): void {

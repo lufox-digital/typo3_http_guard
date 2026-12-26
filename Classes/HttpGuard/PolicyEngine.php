@@ -88,10 +88,7 @@ final class PolicyEngine
 
             return new PolicyDecision($context->mode, 'allow', null, $plan->profileId, $context->policyRevision);
         } catch (PolicyException $e) {
-            $decision = $context->mode === 'observe' ? 'would_deny' : 'deny';
-            if (in_array($e->reasonCode(), ['resolution_unverified', 'transport_unsupported'], true)) {
-                $decision = 'unverifiable';
-            }
+            $decision = PolicyDecision::refusal($context->mode, $e->reasonCode());
             $this->reportDiagnostic(
                 $context,
                 $decision,
@@ -157,10 +154,7 @@ final class PolicyEngine
 
             return new PolicyDecision($context->mode, 'allow', null, $profile, $context->policyRevision);
         } catch (PolicyException $e) {
-            $decision = $context->mode === 'observe' ? 'would_deny' : 'deny';
-            if (in_array($e->reasonCode(), ['resolution_unverified', 'transport_unsupported'], true)) {
-                $decision = 'unverifiable';
-            }
+            $decision = PolicyDecision::refusal($context->mode, $e->reasonCode());
             $this->reportConnectionDiagnostic($context, $decision, $e->reasonCode(), $metadata['source'], $metadata['class'], $correlationId);
 
             return new PolicyDecision($context->mode, $decision, $e->reasonCode(), $profile, $context->policyRevision);
@@ -402,11 +396,7 @@ final class PolicyEngine
 
     private function profileId(RequestPolicyContext $context): ?string
     {
-        try {
-            return $this->registry->validateContext($context)?->id;
-        } catch (PolicyException) {
-            return null;
-        }
+        return $this->registry->issuedProfile($context)?->id;
     }
 
     /** @param array<string,true> $classes

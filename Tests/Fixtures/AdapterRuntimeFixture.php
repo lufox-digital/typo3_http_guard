@@ -27,6 +27,7 @@ use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Netresearch\NrHttpGuard\Http\ActivePolicy;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
@@ -121,21 +122,12 @@ final class AdapterRuntimeFixture
         $lookup        = static function () use (&$guarded): ?RequestFactory {
             return $guarded;
         };
-        $this->registration = new RawRequestFactoryRegistration($lookup, $lookup);
         $this->boot         = new DiagnosticBootState();
-
-        DiagnosticBootState::$registeredInProcess = $register;
-        $core                                     = new GuzzleClientFactory();
-        $guarded                                  = new $replacement(
-            $core,
-            $this->loader,
-            $this->registration,
-            $this->engine,
-            $this->policy,
-            new RequestFactory($core),
-        );
-        $this->guarded    = $guarded;
-        $this->middleware = new MiddlewareRegistry($this->factory, $this->config, new GlobalHttpDefaults(), $this->registration);
+        $this->registration = new RawRequestFactoryRegistration($lookup, $lookup, $this->activePolicy());
+        $core               = new GuzzleClientFactory();
+        $guarded            = $this->requestFactory($core);
+        $this->guarded      = $guarded;
+        $this->middleware   = $this->anotherRegistry();
         if ($register) {
             $this->middleware->register();
             $this->boot->registered = true;
@@ -148,8 +140,31 @@ final class AdapterRuntimeFixture
             fn (): PolicyEngine => $this->engine,
             fn (): PolicyRegistry => $this->policy,
             $this->clock,
-            container: self::currentContainer(),
+            $core,
+            self::currentContainer(),
         );
+    }
+
+    /** @param (Closure(): PolicyEngine)|null $engine */
+    public function activePolicy(?Closure $engine = null): ActivePolicy
+    {
+        return new ActivePolicy($this->boot, $this->library, $this->clock, $engine ?? fn (): PolicyEngine => $this->engine, fn (): PolicyRegistry => $this->policy);
+    }
+
+    /** The request factory that the service container creates; the last two arguments replace a part of it. */
+    public function requestFactory(GuzzleClientFactory $clients, ?RequestFactory $original = null, ?RawRequestFactoryRegistration $registration = null): RequestFactory
+    {
+        $class = RequestFactoryCompatibility::replacementClass();
+
+        return new $class($clients, $this->loader, $registration ?? $this->registration, null, null, $original ?? new RequestFactory($clients));
+    }
+
+    /** What a second service container creates for the same policy, or for the one of another loader. */
+    public function anotherRegistry(?ConfigurationLoader $loader = null, ?RawRequestFactoryRegistration $registration = null): MiddlewareRegistry
+    {
+        $loader ??= $this->loader;
+
+        return new MiddlewareRegistry($this->factory, $loader->load(), new GlobalHttpDefaults(), $registration ?? $this->registration, $loader);
     }
 
     /** A service container that TYPO3 has built from the present files. */
@@ -183,7 +198,6 @@ final class AdapterRuntimeFixture
 
     public function restore(): void
     {
-        DiagnosticBootState::$registeredInProcess = false;
         if ($this->hadGlobals) {
             $GLOBALS['TYPO3_CONF_VARS'] = $this->originalGlobals;
         } else {

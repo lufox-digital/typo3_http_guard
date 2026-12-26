@@ -10,15 +10,15 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Http;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
 use GuzzleHttp\HandlerStack;
+use InvalidArgumentException;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\Client\MiddlewarePair;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Throwable;
-use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use WeakMap;
 use WeakReference;
 
@@ -35,6 +35,8 @@ final class MiddlewareRegistry
         private readonly \Netresearch\HttpGuard\GuardConfig $config,
         private readonly \Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults $defaults,
         private readonly RawRequestFactoryRegistration $rawFactory,
+        /** What has loaded the policy; missing in a container of a former release, see RawRequestGuardTrait */
+        private readonly ?ConfigurationLoader $loader = null,
     ) {}
 
     /**
@@ -70,6 +72,12 @@ final class MiddlewareRegistry
         return $registry instanceof self && $registry->config->revision === $this->config->revision ? $registry->pair : null;
     }
 
+    /** Whether the configuration of TYPO3 still holds the policy that this object registers. */
+    private function policyIsCurrent(): bool
+    {
+        return $this->loader?->isCurrent() ?? (new ConfigurationLoader())->load()->revision === $this->config->revision;
+    }
+
     /**
      * Accepts only the given registration, for the policy it was made for. The other handlers are
      * judged and placed as on the first boot.
@@ -79,10 +87,10 @@ final class MiddlewareRegistry
         $this->rawFactory->assertValid();
         $registry = self::httpConfiguration()['handler'] ?? null;
         if (!is_array($registry) || ($registry[self::BOUNDARY] ?? null) !== $pair->boundary || ($registry[self::TERMINAL] ?? null) !== $pair->terminal) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
-        if ((new ConfigurationLoader())->load()->revision !== $this->config->revision) {
-            throw new PolicyException('configuration_invalid');
+        if (!$this->policyIsCurrent()) {
+            throw new PolicyException('configuration_invalid', RegistrationMessage::CHANGED_POLICY);
         }
         unset($registry[self::BOUNDARY], $registry[self::TERMINAL]);
         $this->assertForeignHandlers($registry);
@@ -95,7 +103,11 @@ final class MiddlewareRegistry
         $this->rawFactory->assertValid();
         $registry = self::httpConfiguration()['handler'] ?? [];
         if ($this->pair instanceof MiddlewarePair || !is_array($registry) || array_key_exists(self::BOUNDARY, $registry) || array_key_exists(self::TERMINAL, $registry)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
+        }
+        if (!$this->policyIsCurrent()) {
+            // The decisions would follow the policy from before the change.
+            throw new PolicyException('configuration_invalid', RegistrationMessage::EARLY_POLICY);
         }
         $this->assertForeignHandlers($registry);
         $pair      = $this->createPair();
@@ -114,7 +126,7 @@ final class MiddlewareRegistry
     {
         foreach ($handlers as $middleware) {
             if (!is_callable($middleware) || $middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($handlers));
             }
         }
     }
@@ -131,7 +143,7 @@ final class MiddlewareRegistry
         $this->rawFactory->assertValid();
         [$boundary, $terminal] = self::guardLayers();
         if (!$this->pair instanceof MiddlewarePair || $boundary !== $this->pair->boundary || $terminal !== $this->pair->terminal) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers(self::httpConfiguration()['handler'] ?? null));
         }
     }
 
@@ -146,17 +158,17 @@ final class MiddlewareRegistry
     {
         $registry = self::httpConfiguration()['handler'] ?? null;
         if (!is_array($registry)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
         $boundary = $registry[self::BOUNDARY] ?? null;
         $terminal = $registry[self::TERMINAL] ?? null;
         if (!$boundary instanceof BoundaryMiddleware || !$terminal instanceof TerminalGuardMiddleware || array_key_first($registry) !== self::BOUNDARY || array_key_last($registry) !== self::TERMINAL) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
         foreach ($registry as $key => $middleware) {
             $layer = $middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware;
             if (!is_callable($middleware) || $layer && $key !== self::BOUNDARY && $key !== self::TERMINAL) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
             }
         }
 
@@ -176,21 +188,19 @@ final class MiddlewareRegistry
         return true;
     }
 
-    /** Whether the clients of this factory contain the handlers of the guard. A project can put a class of its own in its place. */
-    public static function guardsClientsOf(GuzzleClientFactory $factory): bool
+    /** Whether a client contains the handlers of the guard. A project can put a class of its own in place of the client factory of the Core. */
+    public static function guards(ClientInterface $client): bool
     {
+        $stack = $client instanceof Client ? $client->getConfig('handler') : null;
+        if (!$stack instanceof HandlerStack) {
+            return false;
+        }
+        $copy = clone $stack;
         try {
-            $client = $factory->getClient();
-            $stack  = $client instanceof Client ? $client->getConfig('handler') : null;
-            if (!$stack instanceof HandlerStack) {
-                return false;
-            }
-            $copy = clone $stack;
             foreach ([self::BOUNDARY, self::TERMINAL] as $layer) {
                 $copy->before($layer, static fn (callable $next): callable => $next);
             }
-        } catch (Throwable) {
-            // The stack has no such layer, or Guzzle refuses the HTTP settings of TYPO3 and there is no client at all.
+        } catch (InvalidArgumentException) {
             return false;
         }
 
@@ -214,21 +224,25 @@ final class MiddlewareRegistry
         return $this->globalFactory->middlewarePair();
     }
 
-    /** @return array<string, mixed> */
-    private static function httpConfiguration(): array
+    /**
+     * The section HTTP of TYPO3_CONF_VARS.
+     *
+     * @return array<string, mixed>
+     */
+    public static function httpConfiguration(): array
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         if (!is_array($configuration)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
         }
         $http = $configuration['HTTP'] ?? null;
         if (!is_array($http)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
         }
         $validated = [];
         foreach ($http as $key => $value) {
             if (!is_string($key)) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
             }
             $validated[$key] = $value;
         }
@@ -241,7 +255,7 @@ final class MiddlewareRegistry
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         if (!is_array($configuration)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
         }
         $configuration['HTTP']      = $http;
         $GLOBALS['TYPO3_CONF_VARS'] = $configuration;

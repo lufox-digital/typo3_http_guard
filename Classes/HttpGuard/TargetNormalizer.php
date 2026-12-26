@@ -77,6 +77,19 @@ final class TargetNormalizer
         return new Target($canonicalRequest, $scheme, $host, $port, $scheme . '://' . $authority, $literal);
     }
 
+    /**
+     * The server of a request that is refused for whatever reason, null if its URL names none. The Host header is left
+     * out: when it contradicts the URL, the connection would still go to the host of the URL.
+     */
+    public function named(\Psr\Http\Message\RequestInterface $request): ?Target
+    {
+        try {
+            return $this->normalize($request->withoutHeader('Host'));
+        } catch (PolicyException) {
+            return null;
+        }
+    }
+
     public static function host(string $host): string
     {
         if ($host === '' || strlen($host) > 255 || preg_match('/[^\x21-\x7e]/', $host) === 1 || str_contains($host, '%') || str_contains($host, '\\')) {

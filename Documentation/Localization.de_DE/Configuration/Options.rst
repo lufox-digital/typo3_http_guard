@@ -153,7 +153,17 @@ Protokollierung
     Name einer echten Prozess-Umgebungsvariable, die den HMAC-Key enthält.
     Der Variablenname besteht aus ASCII-Buchstaben, Ziffern und Unterstrich,
     beginnt mit Buchstabe oder Unterstrich und hat höchstens 128 Zeichen.
-    Der Key selbst gehört nicht in das Policyarray oder einen Request.
+    Der Key selbst gehört nicht in das Policyarray oder einen Request. Zu
+    verwenden ist ein langer Zufallswert, zum Beispiel aus
+    :literal:`openssl rand -hex 32`. Wer den Key erraten kann, findet auch die
+    Hosts heraus.
+
+    Alle Server einer Website brauchen denselben Key, sonst haben ihre Logs
+    verschiedene Pseudonyme für denselben Host. Zum Vergleich gibt
+    :literal:`http-guard:config-check` den :literal:`hostKeyFingerprint` aus:
+    die ersten 8 Zeichen eines Hashes, der vom Key abhängt, oder :literal:`null`
+    ohne Key. Der Befehl liest die Umgebung der Kommandozeile. Die von PHP-FPM
+    kann abweichen.
 
 .. confval:: logging.denyRateLimitPerMinute
     :type: integer

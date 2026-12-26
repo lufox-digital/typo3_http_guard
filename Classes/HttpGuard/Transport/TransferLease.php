@@ -24,6 +24,7 @@ use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\RequestPolicyContext;
+use Netresearch\HttpGuard\Target;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use ReflectionProperty;
@@ -314,12 +315,14 @@ final class TransferLease
     /** The one way in which an attempt fails. The report comes last: whatever it does, the attempt is settled and released. */
     private function fail(mixed $reason): void
     {
+        // The release drops the plan.
+        $target = $this->plan?->target;
         if ($this->outer->getState() === PromiseInterface::PENDING) {
             $this->outer->reject(self::withItsCause($reason));
         }
         $this->release();
         if ($reason instanceof PolicyException) {
-            $this->reportPolicyFailure($reason);
+            $this->reportPolicyFailure($reason, $target);
         }
     }
 
@@ -463,14 +466,14 @@ final class TransferLease
      * A failure of the report cannot change the settled attempt; it must not leave the tick either, where
      * it would end the wait for another transfer.
      */
-    private function reportPolicyFailure(PolicyException $error): void
+    private function reportPolicyFailure(PolicyException $error, ?Target $target): void
     {
         if ($this->policyFailureReported || $this->startedNetwork && $this->factory?->refusedWith($error) !== true) {
             return;
         }
         $this->policyFailureReported = true;
         try {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $this->correlationId);
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), $target, correlationId: $this->correlationId);
         } catch (Throwable) {
             // The refusal already settled the attempt; see above.
         }

@@ -152,7 +152,16 @@ Logging
     Name of a real process environment variable containing the HMAC key.
     The name uses ASCII letters, digits and underscores, starts with a
     letter or underscore, and contains at most 128 characters.
-    The key itself must not be part of a policy array or request.
+    The key itself must not be part of a policy array or request. Use a long
+    random value, for example from :literal:`openssl rand -hex 32`. Whoever can
+    guess the key can also find out the hosts.
+
+    All servers of a website need the same key, otherwise their logs have
+    different pseudonyms for the same host. :literal:`http-guard:config-check`
+    prints :literal:`hostKeyFingerprint` to compare them: the first 8 characters
+    of a hash that depends on the key, or :literal:`null` without a key. The
+    command reads the environment of the command line. That of PHP-FPM can
+    differ.
 
 .. confval:: logging.denyRateLimitPerMinute
     :type: integer

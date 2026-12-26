@@ -223,15 +223,15 @@ Containers teilen sich alle Services eines Prozesses. Er behält die Handler, di
 bei seiner Erzeugung registriert sind, schlägt die des Guards aber bei jedem
 Request nach. Fehlen die Handler des Guards in :literal:`HTTP.handler`, lehnt
 der Modus enforce einen Request der Factory oder dieses Clients mit
-:literal:`configuration_invalid` ab. Die Modi observe und disabled senden ihn;
-nach dem Boot meldet der Modus observe ihn als :literal:`would_deny`. Ändert
-sich die TYPO3-Einstellung :literal:`HTTP.allow_redirects`, nachdem dieser
-Client erzeugt wurde, zum Beispiel weil der Guard sie an die Policy anpasst,
-erhält ein Request, der den früheren Wert selbst übergibt, die aktuelle
-Einstellung. Die Policy begrenzt und beurteilt seine Redirects weiterhin. Der
-Wert :literal:`false`, den auch :php:`sendRequest()` übergibt, wird nie ersetzt:
-Ein solcher Request folgt keinem Redirect. Ein Client, der erzeugt wurde, als
-die Einstellung :literal:`false` war, folgt deshalb weiterhin keinem. Fügt eine
+:literal:`configuration_invalid` ab. Die Modi observe und disabled senden ihn,
+und der Modus observe meldet ihn als :literal:`would_deny`. Ändert sich die
+TYPO3-Einstellung :literal:`HTTP.allow_redirects`, nachdem dieser Client erzeugt
+wurde, zum Beispiel weil der Guard sie an die Policy anpasst, erhält ein
+Request, der den früheren Wert selbst übergibt, die aktuelle Einstellung. Die
+Policy begrenzt und beurteilt seine Redirects weiterhin. Der Wert
+:literal:`false`, den auch :php:`sendRequest()` übergibt, wird nie ersetzt: Ein
+solcher Request folgt keinem Redirect. Ein Client, der erzeugt wurde, als die
+Einstellung :literal:`false` war, folgt deshalb weiterhin keinem. Fügt eine
 andere Extension nach dem Boot einen Handler vor oder hinter denen des Guards
 hinzu, lehnt die Factory jeden Request in jedem Modus ab; für den Client des
 Containers ist das dasselbe wie fehlende Handler. Bei ABI- und
@@ -257,7 +257,8 @@ Folgende Pfade benötigen eine eigene Integration:
   den Eintrag :literal:`after: 'nr-http-guard/register'`. Im Modus enforce lehnen
   die geschützte RequestFactory und der HTTP-Client des Containers frühere
   Aufrufe mit :literal:`configuration_invalid` ab. In den Modi observe und
-  disabled werden sie ohne Meldung gesendet.
+  disabled werden sie gesendet, und der Modus observe meldet sie als
+  :literal:`would_deny`.
 * Requests, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das
   Install-Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, daher
   sendet sie die RequestFactory von TYPO3 selbst.

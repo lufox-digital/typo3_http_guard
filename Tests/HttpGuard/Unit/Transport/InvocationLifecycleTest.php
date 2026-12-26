@@ -49,8 +49,9 @@ final class InvocationLifecycleTest extends TestCase
         [$refused, $token] = $registry->open($context, 'https://api.example', 'https', null);
         [$other]           = $registry->open($context, 'https://api.example', 'https', null);
         self::assertNull($registry->refusal($refused));
-        $registry->refuse($refused, new PolicyException('address_forbidden'));
-        self::assertSame('address_forbidden', $registry->refusal($refused));
+        $registry->refuse($refused, new PolicyException('grant_invalid', 'The endpoint profile erp has expired.'));
+        self::assertSame('grant_invalid', $registry->refusal($refused)?->reasonCode());
+        self::assertSame('The endpoint profile erp has expired.', $registry->refusal($refused)->explanation);
         self::assertSame(1, $registry->activeCount());
         foreach ([$other, null, $token, 'forged'] as $value) {
             self::assertNull($registry->refusal($value));

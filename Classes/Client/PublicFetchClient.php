@@ -21,6 +21,8 @@ final class PublicFetchClient implements PublicFetchClientInterface
     private ?PublicFetchClientInterface $client = null;
 
     /**
+     * An invalid policy refuses the requests, not the construction of a service that needs this object.
+     *
      * @param GuardedClientFactory|(Closure(): GuardedClientFactory) $factory the object itself comes only from a container that TYPO3
      *                                                                        cached with release 0.1.5, see RawRequestGuardTrait
      */

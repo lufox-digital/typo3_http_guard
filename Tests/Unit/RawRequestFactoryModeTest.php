@@ -16,11 +16,14 @@ use GuzzleHttp\Psr7\Response;
 use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, SystemClock, TargetNormalizer};
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Http\{RawRequestFactoryRegistration, RequestFactoryCompatibility};
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
+use Netresearch\NrHttpGuard\Http\{ActivePolicy, RawRequestFactoryRegistration, RequestFactoryCompatibility};
+use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Log\LogManager;
 
 final class RawRequestFactoryModeTest extends TestCase
 {
@@ -69,11 +72,13 @@ final class RawRequestFactoryModeTest extends TestCase
                 $lookup  = static function () use (&$guarded) {
                     return $guarded;
                 };
-                $registration = new RawRequestFactoryRegistration($lookup, $lookup);
-                $guzzle       = new GuzzleClientFactory();
-                $core         = new RequestFactory($guzzle);
-                $guarded      = new $replacement($guzzle, $loader, $registration, $engine, $registry, $core);
-                $raw          = 'http://guard.test:8080/synthetic-raw\secret';
+                $guzzle           = new GuzzleClientFactory();
+                $boot             = new DiagnosticBootState();
+                $policy           = new ActivePolicy($boot, new LibraryServiceFactory(new LogManager()), $clock, static fn (): PolicyEngine => $engine, static fn (): PolicyRegistry => $registry);
+                $registration     = new RawRequestFactoryRegistration($lookup, $lookup, $policy);
+                $guarded          = new $replacement($guzzle, $loader, $registration, originalFactory: new RequestFactory($guzzle));
+                $boot->registered = true;
+                $raw              = 'http://guard.test:8080/synthetic-raw\secret';
                 if ($mode === 'enforce') {
                     try {
                         $guarded->request($raw);
@@ -100,6 +105,7 @@ final class RawRequestFactoryModeTest extends TestCase
                     self::assertCount(1, $reporter->events);
                     self::assertSame($mode === 'observe' ? 'would_deny' : 'deny', $reporter->events[0]->decision);
                     self::assertSame('invalid_target', $reporter->events[0]->reasonCode);
+                    self::assertNull($reporter->events[0]->host);
                     self::assertStringNotContainsString(
                         'synthetic-raw',
                         json_encode($reporter->events[0], JSON_THROW_ON_ERROR),
@@ -122,16 +128,7 @@ final class RawRequestFactoryModeTest extends TestCase
             $history = [];
             $stack   = HandlerStack::create(new MockHandler([new Response(204)]));
             $stack->push(Middleware::history($history));
-            $reporter = new class implements DecisionReporterInterface {
-                /** @var list<list<string|null>> */
-                public array $events = [];
-
-                public function report(DecisionEvent $event): void
-                {
-                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode];
-                }
-            };
-            $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false, reporter: $reporter);
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false);
             try {
                 unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
                 try {
@@ -141,18 +138,26 @@ final class RawRequestFactoryModeTest extends TestCase
                 }
                 self::assertSame($sent ? 204 : 'configuration_invalid', $status);
                 self::assertCount((int) $sent, $history);
-                self::assertSame($sent ? [] : [['enforce', 'deny', 'configuration_invalid']], $reporter->events);
             } finally {
                 $fixture->restore();
             }
         }
     }
 
-    /** Once TYPO3 has booted, an entry that disappears is a change like any other. */
+    /** Once TYPO3 has booted, an entry that disappears is a change like any other. The log holds the refusal once. */
     public function testAfterTheRegistrationAMissingEntryIsRefusedInEveryMode(): void
     {
         foreach (['enforce', 'observe', 'disabled'] as $mode) {
-            $fixture = new AdapterRuntimeFixture(['mode' => $mode]);
+            $reporter = new class implements DecisionReporterInterface {
+                /** @var list<list<string|int|null>> */
+                public array $events = [];
+
+                public function report(DecisionEvent $event): void
+                {
+                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode, $event->host, $event->port];
+                }
+            };
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode, 'logging' => ['hostMode' => 'plain']], reporter: $reporter);
             try {
                 unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
                 try {
@@ -161,6 +166,7 @@ final class RawRequestFactoryModeTest extends TestCase
                 } catch (PolicyException $failure) {
                     self::assertSame('configuration_invalid', $failure->reasonCode());
                 }
+                self::assertSame([[$mode, 'deny', 'configuration_invalid', 'guard.test', 8080]], $reporter->events);
             } finally {
                 $fixture->restore();
             }
@@ -174,25 +180,27 @@ final class RawRequestFactoryModeTest extends TestCase
             $stack   = HandlerStack::create(new MockHandler([new Response(200)]));
             $stack->push(Middleware::history($history));
             $reporter = new class implements DecisionReporterInterface {
-                /** @var list<list<string|null>> */
+                /** @var list<list<string|int|null>> */
                 public array $events = [];
 
                 public function report(DecisionEvent $event): void
                 {
-                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode];
+                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode, $event->scheme, $event->host, $event->port];
                 }
             };
             $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false, reporter: $reporter);
+            // No array of handlers can hold a complete stack, so the guard is not really registered.
+            $fixture->boot->registered = true;
             try {
                 $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]['className'] = RequestFactory::class;
                 try {
-                    $fixture->guarded->request('http://guard.test:8080/offline-registration-control');
+                    $fixture->guarded->request('http://guard.test:8080/offline-registration-control#top');
                     self::fail('Changed raw binding reached the original Core factory');
                 } catch (PolicyException $failure) {
                     self::assertSame('configuration_invalid', $failure->reasonCode());
                 }
                 self::assertCount(0, $history);
-                self::assertSame([[$mode, 'deny', 'configuration_invalid']], $reporter->events);
+                self::assertSame([[$mode, 'deny', 'configuration_invalid', 'http', 'guard.test', 8080]], $reporter->events);
             } finally {
                 $fixture->restore();
             }

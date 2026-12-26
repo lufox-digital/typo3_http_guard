@@ -266,11 +266,9 @@ Fehler lässt sich vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches
 leeren und erst dann die andere Extension installieren.
 
 Der Weg zurück zu einer früheren Version braucht dieselben Schritte. Bis zum
-Leeren der Caches kann jede Seite und jeder Befehl mit einem Fehler enden, wenn
-sie den HTTP-Client im Container, einen gebundenen Client oder Public Fetch
-benötigen. Benötigt eine Extension einen davon bei jedem Start von TYPO3,
-betrifft das die gesamte Website. Der Befehl :literal:`cache:flush` funktioniert
-auch in diesem Zustand.
+Leeren der Caches können Website und Backend mit HTTP 500 antworten, denn eine
+frühere Version passt nicht zum Service-Container einer späteren. Der Befehl
+:literal:`cache:flush` funktioniert auch in diesem Zustand.
 
 Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,

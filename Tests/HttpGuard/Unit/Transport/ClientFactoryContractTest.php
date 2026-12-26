@@ -175,7 +175,7 @@ final class ClientFactoryContractTest extends TestCase
     }
 
     #[DataProvider('invalidStacks')]
-    public function testMalformedOrReorderedProviderStacksAreRejected(string $shape): void
+    public function testMalformedOrReorderedProviderStacksAreRejected(string $shape, string $explanation): void
     {
         $provider = $this->provider(
             static function (
@@ -187,6 +187,9 @@ final class ClientFactoryContractTest extends TestCase
                 $stack->push($terminal, 'nr/http-guard-terminal');
                 $property = new ReflectionProperty(HandlerStack::class, 'stack');
                 $entries  = $property->getValue($stack);
+                // Guzzle 7 has four default handlers and Guzzle 8 has five.
+                $first = count($entries) - 2;
+                $last  = count($entries) - 1;
                 switch ($shape) {
                     case 'non-list-inventory':
                         $entries = ['entry' => $entries[0]];
@@ -222,13 +225,13 @@ final class ClientFactoryContractTest extends TestCase
                         $entries[] = [$terminal, 'duplicate'];
                         break;
                     case 'foreign-boundary':
-                        $entries[4][0] = clone $boundary;
+                        $entries[$first][0] = clone $boundary;
                         break;
                     case 'foreign-terminal':
-                        $entries[5][0] = clone $terminal;
+                        $entries[$last][0] = clone $terminal;
                         break;
                     case 'reversed-guards':
-                        [$entries[4], $entries[5]] = [$entries[5], $entries[4]];
+                        [$entries[$first], $entries[$last]] = [$entries[$last], $entries[$first]];
                         break;
                     case 'after-terminal':
                         $entries[] = [static fn (callable $handler): callable => $handler, 'late'];
@@ -240,12 +243,12 @@ final class ClientFactoryContractTest extends TestCase
                         $entries[0][0] = static fn (callable $handler): callable => $handler;
                         break;
                     case 'unexpected-prefix-entry':
-                        array_splice($entries, 4, 0, [[static fn (callable $handler): callable => $handler, 'foreign']]);
+                        array_splice($entries, $first, 0, [[static fn (callable $handler): callable => $handler, 'foreign']]);
                         break;
                     case 'forged-core-wrapper':
                         array_splice(
                             $entries,
-                            4,
+                            $first,
                             0,
                             [[static fn (callable $handler): callable => $handler, 'typo3_allowed_hosts']],
                         );
@@ -253,13 +256,18 @@ final class ClientFactoryContractTest extends TestCase
                     case 'too-many-prefix-entries':
                         array_splice(
                             $entries,
-                            4,
+                            $first,
                             0,
                             [
                                 [static fn (callable $handler): callable => $handler, 'extra-one'],
                                 [static fn (callable $handler): callable => $handler, 'extra-two'],
                             ],
                         );
+                        break;
+                    case 'names-that-could-hold-a-value':
+                        foreach ([null, '', 'https://user:private@example.com', "late\n", str_repeat('n', 101), str_repeat('n', 100), 'Vendor\Late', '0'] as $name) {
+                            $entries[] = [static fn (callable $handler): callable => $handler, $name];
+                        }
                         break;
                 }
                 $property->setValue($stack, $entries);
@@ -268,36 +276,35 @@ final class ClientFactoryContractTest extends TestCase
             },
         );
         $factory = $this->factory(GuardConfig::fromArray([]), $provider);
-        $this->expectException(PolicyException::class);
-        $this->expectExceptionMessage('configuration_invalid');
+        $this->expectExceptionObject(new PolicyException('configuration_invalid', $explanation));
         $factory->createTransport();
     }
 
+    /** @return iterable<string,array{string,string}> */
     public static function invalidStacks(): iterable
     {
+        foreach (['non-list-inventory', 'non-array-entry', 'non-list-entry', 'short-entry', 'long-entry', 'non-callable', 'invalid-name'] as $shape) {
+            yield $shape => [$shape, 'HTTP Guard cannot read the handlers of the client: their list does not have the form that Guzzle gives it.'];
+        }
+        $default = implode(', ', array_column((new ReflectionProperty(HandlerStack::class, 'stack'))->getValue(HandlerStack::create()), 1));
         foreach ([
-            'non-list-inventory',
-            'non-array-entry',
-            'non-list-entry',
-            'short-entry',
-            'long-entry',
-            'non-callable',
-            'invalid-name',
-            'missing-boundary',
-            'missing-terminal',
-            'duplicate-boundary',
-            'duplicate-terminal',
-            'foreign-boundary',
-            'foreign-terminal',
-            'reversed-guards',
-            'after-terminal',
-            'foreign-prefix-name',
-            'foreign-prefix-closure',
-            'unexpected-prefix-entry',
-            'forged-core-wrapper',
-            'too-many-prefix-entries',
-        ] as $shape) {
-            yield $shape => [$shape];
+            'missing-boundary'              => $default . ', nr/http-guard-terminal',
+            'missing-terminal'              => $default . ', nr/http-guard-boundary',
+            'duplicate-boundary'            => $default . ', nr/http-guard-boundary, duplicate, nr/http-guard-terminal',
+            'duplicate-terminal'            => $default . ', nr/http-guard-boundary, nr/http-guard-terminal, duplicate',
+            'foreign-boundary'              => $default . ', nr/http-guard-boundary, nr/http-guard-terminal',
+            'foreign-terminal'              => $default . ', nr/http-guard-boundary, nr/http-guard-terminal',
+            'reversed-guards'               => $default . ', nr/http-guard-terminal, nr/http-guard-boundary',
+            'after-terminal'                => $default . ', nr/http-guard-boundary, nr/http-guard-terminal, late',
+            'foreign-prefix-name'           => str_replace('http_errors', 'foreign', $default) . ', nr/http-guard-boundary, nr/http-guard-terminal',
+            'foreign-prefix-closure'        => $default . ', nr/http-guard-boundary, nr/http-guard-terminal',
+            'unexpected-prefix-entry'       => $default . ', foreign, nr/http-guard-boundary, nr/http-guard-terminal',
+            'forged-core-wrapper'           => $default . ', typo3_allowed_hosts, nr/http-guard-boundary, nr/http-guard-terminal',
+            'too-many-prefix-entries'       => $default . ', extra-one, extra-two, nr/http-guard-boundary, nr/http-guard-terminal',
+            'names-that-could-hold-a-value' => $default . ', nr/http-guard-boundary, nr/http-guard-terminal, ?, ?, ?, ?, ?, ' . str_repeat('n', 100) . ', Vendor\Late, 0',
+        ] as $shape => $handlers) {
+            yield $shape => [$shape, 'The handlers of the client have to be the default ones of Guzzle (' . $default
+                . '), the first one of HTTP Guard, any others and the last one of HTTP Guard. They are: ' . $handlers . '.'];
         }
     }
 
@@ -331,6 +338,7 @@ final class ClientFactoryContractTest extends TestCase
             self::fail('A late provider mutation was accepted');
         } catch (PolicyException $error) {
             self::assertSame('configuration_invalid', $error->reasonCode());
+            self::assertSame('The handlers of the client have changed since HTTP Guard created it.', $error->explanation);
         }
         self::assertSame(1, $assertions);
         self::assertSame(0, $binding->driver->counters()['nativeConstructed']);

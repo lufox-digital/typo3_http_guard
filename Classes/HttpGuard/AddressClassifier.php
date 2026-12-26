@@ -13,6 +13,9 @@ use JsonException;
 
 final class AddressClassifier
 {
+    /** The rules come with the guard: the text keeps anybody from looking for the cause in the policy. */
+    public const RULES_DAMAGED = 'The file address-rules.json, which belongs to the guard, is missing or damaged. Install the guard again.';
+
     /** @var array<int,array<int,array<string,array{class:string,endpoint:string}>>> */
     private array $rules = [4 => [], 6 => []];
     /** @var array<int,array<string,true>> */
@@ -22,7 +25,18 @@ final class AddressClassifier
 
     public function __construct()
     {
-        $data = $this->loadRules();
+        try {
+            $this->index($this->loadRules());
+        } catch (PolicyException) {
+            throw new PolicyException('configuration_invalid', self::RULES_DAMAGED);
+        }
+    }
+
+    /**
+     * @param array{iana_special_rules: list<array{cidr: string, class: string, endpoint: string}>, supplemental_rules: list<array{cidr: string, class: string, endpoint: string}>, provider_hard_denies: list<array{cidr: string, class: string, endpoint: string}>, ipv6_allocated_global_prefixes: list<Cidr>} $data
+     */
+    private function index(array $data): void
+    {
         foreach (array_merge($data['iana_special_rules'], $data['supplemental_rules'], $data['provider_hard_denies']) as $rule) {
             if (str_starts_with($rule['cidr'], '::ffff:')) {
                 continue;

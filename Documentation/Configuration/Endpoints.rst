@@ -93,6 +93,8 @@ Fields
     is not accepted. After expiry, every new attempt is denied, including
     redirects, retries and sends after secret or body preparation.
     Transfers already in progress are not immediately revoked.
+    :literal:`config-check` and :literal:`doctor` warn 30 days before, see
+    :ref:`operations-warnings`.
 
 .. _configuration-endpoint-networks:
 

@@ -43,12 +43,12 @@ such a factory only creates request objects and sends nothing.
 While TYPO3 loads the :file:`ext_localconf.php` files, the mapping can still be
 missing for an extension that TYPO3 loads before HTTP Guard. Observe and
 Disabled mode send its request, like every other request before the guard is
-registered; Enforce mode refuses it. A factory that such an extension creates
-with an argument is the class of the Core, which sends in every mode; see
-:ref:`security-coverage`. Once the guard is registered, its handlers refuse a
-request without the mapping in every mode. When nothing leads the request
-through these handlers either, Enforce mode refuses it, Observe mode sends it and
-reports :literal:`would_deny`, and Disabled mode sends it.
+registered, and Observe mode reports it; Enforce mode refuses it. A factory that
+such an extension creates with an argument is the class of the Core, which sends
+in every mode; see :ref:`security-coverage`. Once the guard is registered, its
+handlers refuse a request without the mapping in every mode. When nothing leads
+the request through these handlers either, Enforce mode refuses it, Observe mode
+sends it and reports :literal:`would_deny`, and Disabled mode sends it.
 
 :literal:`RequestFactoryCompatibility` validates the supported version,
 inheritance, visibility, return type, parameter names, types and defaults,
