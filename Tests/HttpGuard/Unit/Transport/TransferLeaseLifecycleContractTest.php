@@ -1132,6 +1132,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
     public function testNativeAndUserCallbackFailuresKeepExactReasonAndReleaseOnce(
         string $stage,
         bool $policyError,
+        bool $progressLeavesTick = false,
     ): void {
         $policy  = new LifecyclePolicy();
         $error   = $policyError ? new PolicyException('option_forbidden') : new RuntimeException('ordinary offline callback failure');
@@ -1148,11 +1149,13 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 throw $error;
             };
         }
-        [$lease, $driver] = $this->lease($policy, $options);
+        OfflineCurlMultiHandler::$progressLeavesTick = $progressLeavesTick;
+        [$lease, $driver]                            = $this->lease($policy, $options);
         $driver->tick();
         $reason = $this->rejectReason($lease);
         // The native handler wraps a failure of on_headers, on_trailers and, on Guzzle 8, progress. On Guzzle 7
-        // a failure of progress leaves its tick. The guard keeps the reason that settles the native transfer.
+        // before 7.17.5 a failure of progress leaves its tick. The guard keeps the reason that settles the native
+        // transfer.
         $wrapped = in_array($stage, ['on_headers', 'on_trailers'], true) || $stage === 'progress' && RuntimeSupport::major() === 8;
         if ($wrapped) {
             self::assertSame(OfflineCurlMultiHandler::$instances[0]->callbackFailure, $reason);
@@ -1168,7 +1171,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         );
         if ($stage !== 'constructor') {
             // Only a failure that leaves the tick leaves a native transfer behind that has to be cancelled.
-            $leftTick = $stage === 'tick' || $stage === 'progress' && !$wrapped;
+            $leftTick = $stage === 'tick' || $progressLeavesTick;
             self::assertSame($leftTick ? 1 : 0, OfflineCurlMultiHandler::$instances[0]->cancellations);
         }
         $this->assertReleased($lease, $driver, $stage === 'constructor' ? 0 : 1);
@@ -1179,6 +1182,10 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         foreach (['constructor', 'tick', 'inner', 'on_headers', 'progress', 'on_trailers', 'on_stats'] as $stage) {
             yield $stage . ' ordinary' => [$stage, false];
             yield $stage . ' policy' => [$stage, true];
+        }
+        if (RuntimeSupport::major() !== 8) {
+            yield 'progress before Guzzle 7.17.5 ordinary' => ['progress', false, true];
+            yield 'progress before Guzzle 7.17.5 policy' => ['progress', true, true];
         }
     }
 
@@ -1277,15 +1284,16 @@ final class TransferLeaseLifecycleContractTest extends TestCase
     /**
      * A caller callback that sends a nested request and lets its refusal propagate ends the outer transfer with
      * it. The outer request was allowed and sent, so the transfer adds no event, whether the refusal settles the
-     * native transfer (on_stats) or, on Guzzle 7, leaves the tick (progress). On Guzzle 8 the native handler
-     * wraps a failure of progress.
+     * native transfer (on_stats, and progress from Guzzle 7.17.5 on) or leaves the tick (progress before it). On
+     * Guzzle 8 the native handler wraps a failure of progress.
      */
     #[DataProvider('rethrowingCallbacks')]
-    public function testARefusalThrownByACallerCallbackAddsNoEventOfTheTransfer(string $callback): void
+    public function testARefusalThrownByACallerCallbackAddsNoEventOfTheTransfer(string $callback, bool $progressLeavesTick = false): void
     {
-        $policy           = new LifecyclePolicy();
-        $nested           = null;
-        [$lease, $driver] = $this->lease(
+        OfflineCurlMultiHandler::$progressLeavesTick = $progressLeavesTick;
+        $policy                                      = new LifecyclePolicy();
+        $nested                                      = null;
+        [$lease, $driver]                            = $this->lease(
             $policy,
             [
                 $callback => static function () use ($policy, &$nested): void {
@@ -1314,6 +1322,9 @@ final class TransferLeaseLifecycleContractTest extends TestCase
     {
         yield 'on_stats' => ['on_stats'];
         yield 'progress' => ['progress'];
+        if (RuntimeSupport::major() !== 8) {
+            yield 'progress before Guzzle 7.17.5' => ['progress', true];
+        }
     }
 
     /**
