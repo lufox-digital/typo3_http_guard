@@ -104,8 +104,10 @@ spätere Ablehnung des Redirects zu einer Anfrage gehören. Siehe
 
 :php:`PolicyEngine::hostAllowed()`,
 :php:`OutboundPolicyEvaluatorInterface` und
-:php:`GuardedClientFactory::publicClient()` sind entfernt. Nichts verwendete sie,
-und keine Seite dieses Handbuchs nannte sie.
+:php:`GuardedClientFactory::publicClient()` sind entfernt. In diesem Paket
+verwendete sie nichts, und keine Seite dieses Handbuchs nannte sie. Der
+historische Referenzpatch für nr-vault ruft die erste auf; siehe
+:ref:`api-vault`.
 
 Der Modus observe meldet jede Anfrage, die der Modus enforce wegen einer
 Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer Host,
@@ -198,7 +200,10 @@ Modus aus: :literal:`would_deny` im Beobachtungsmodus und
 Modus, Profil und Policyrevision. Eine Ablehnung vor der Bewertung, zum Beispiel
 der URL, erschien ohne diese Angaben als :literal:`deny`. Ein fehlendes Profil
 bleibt in jedem Modus :literal:`deny`, weil kein Modus einen Client dafür
-erzeugt, und :literal:`message` sagt, dass es fehlt.
+erzeugt, und :literal:`message` sagt, dass es fehlt. Mit :literal:`--no-dns`
+führt ein fehlendes oder abgelaufenes Profil jetzt auch dann zu
+:literal:`grant_invalid` und Exitcode 2, wenn nur DNS den Host auflösen kann;
+bisher war es :literal:`resolution_unverified` mit Exitcode 4.
 
 :literal:`http-guard:config-check` und :literal:`http-guard:doctor` warnen vor
 Problemen mit Endpunkt- und Verbindungsprofilen: Profile, die abgelaufen sind
@@ -243,7 +248,8 @@ unlesbare Datei in :literal:`HTTP.verify` oder einen Wert von
 :literal:`HTTP.allow_redirects.max` über dem Limit der Policy. In den anderen
 Modi warnt er davor. Bisher meldete der Befehl geschützte Anfragen, auch mit
 :literal:`HTTP.proxy` auf :literal:`false`, was Guzzle 8 oder HTTP Guard bei
-jeder Anfrage ablehnt. Siehe :ref:`operations-http-settings`.
+jeder Anfrage ablehnt; dieser Wert führt jetzt in jedem Modus zu Exitcode 3.
+Siehe :ref:`operations-http-settings`.
 
 Wenn HTTP Guard es mit :literal:`configuration_invalid` ablehnt, den Client
 eines Endpunktprofils oder von Public Fetch zu erzeugen, weil seine Handler in

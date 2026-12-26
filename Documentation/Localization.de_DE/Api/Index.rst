@@ -618,6 +618,8 @@ Optionale nr-vault-Migration
 Die Extension liest keine Vault-Secrets und übernimmt Vault nicht
 automatisch. Der historische Referenzpatch ist für seinen aufgezeichneten
 nr-vault-Quellstand vorgesehen und benötigt eine bewusste Projektintegration.
+Er setzt auch den damaligen Stand von HTTP Guard voraus: Er ruft
+:php:`PolicyEngine::hostAllowed()` auf, und diese Methode gibt es nicht mehr.
 Resource- und OAuth-Token-Origin benötigen eigene gebundene Clients und
 gegebenenfalls eigene Profile. Eine private Token-Origin erbt weder eine
 öffentliche Resource-Freigabe noch umgekehrt.
