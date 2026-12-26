@@ -23,6 +23,12 @@ Laufzeitvoraussetzungen
     IP-Adresse ist, werden mit libcurl 8.5.0 bis 8.6.x und mbedTLS
     abgelehnt: Diese Versionen prüfen das Zertifikat eines solchen Hosts
     nicht (CVE-2024-2466).
+*   Ein Upload über :literal:`ftps` oder :literal:`ftpes` nutzt TLS 1.2,
+    wenn libcurl älter als 8.9.0 ist, zum Beispiel unter Ubuntu 22.04 und
+    24.04, Debian 11 und 12 und RHEL 8 und 9. In TLS 1.3 schließt eine
+    solche Version die Datenverbindung zu früh, und ein Server wie vsftpd
+    behält dann nur einen Teil der Datei. Nimmt der Server nur TLS 1.3 an,
+    endet der Upload vor der Anmeldung mit :literal:`tls_failed`.
 *   Ein Profil, zu dessen freigegebenen Adressen eine IPv6-Adresse gehört,
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden
@@ -227,10 +233,12 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
         :ref:`connections-usage-paths`.
       - Aufrufenden Code korrigieren; den Pfad nicht aufweichen.
     * - :literal:`option_forbidden`
-      - Ein Timeout oder eine Größengrenze außerhalb des Bereichs,
-        Zugangsdaten mit Steuerzeichen oder Überlänge oder eine Senke
-        beziehungsweise Quelle, die kein Stream ist.
-      - Aufrufenden Code korrigieren.
+      - Ein Timeout oder eine Größengrenze außerhalb des Bereichs, ein
+        leerer Benutzername, Zugangsdaten mit Steuerzeichen oder Überlänge
+        oder eine Senke beziehungsweise Quelle, die kein Stream ist.
+      - Aufrufenden Code korrigieren. Kommt das Konto aus der Umgebung,
+        prüfen, ob dessen Variablen für den Web- oder Workerprozess gesetzt
+        sind: Fehlt eine Variable, bleibt der Benutzername leer.
     * - :literal:`transport_unsupported`
       - Eine Laufzeitvoraussetzung fehlt, die Übertragung ließ sich nicht
         konfigurieren, oder die verbundene Gegenstelle war keine
@@ -281,7 +289,8 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
       - Der TLS-Handshake ist gescheitert, das Zertifikat wurde für Host
         oder Adresse des Profils nicht akzeptiert, die CA-Datei war nicht
         verwendbar, oder der Server hat das verlangte TLS-Upgrade
-        verweigert.
+        verweigert. Nach einer erfolgreichen Anmeldung kann der Server auch
+        die Datei verweigert haben; siehe unter der Tabelle.
     * - :literal:`authentication_failed`
       - Der Server hat die Anmeldung abgelehnt.
     * - :literal:`host_key_rejected`
@@ -318,6 +327,17 @@ wird als :literal:`tls_failed` oder, je nach zeitlichem Ablauf, als
 zuerst eine weitere Datenverbindung an und meldet eine unerwartete Antwort
 auf diese Anforderung. Die abgelehnte Verbindung trägt in beiden Fällen
 keine Dateidaten.
+
+Manche Server, zum Beispiel ProFTPD, schließen die Datenverbindung von
+:literal:`ftps` und :literal:`ftpes` auch, wenn sie eine Datei verweigern.
+libcurl endet dann unter Umständen mit dem abgebrochenen Handshake, bevor es die
+Antwort des Servers liest. Der Download einer Datei, die existiert, die das
+Konto aber nicht lesen darf, wird in diesem Fall als :literal:`tls_failed`
+gemeldet. Überträgt dasselbe Profil andere Dateien, sind zuerst die Rechte des
+Kontos und erst danach das Zertifikat zu prüfen. Ein Upload, den ein solcher
+Server verweigert, kann mit der Policy-Ablehnung :literal:`endpoint_mismatch`
+enden, wenn der Server außerdem in seiner Antwort auf :literal:`PASV` eine
+andere Adresse nennt.
 
 .. _connections-operations-modes:
 
