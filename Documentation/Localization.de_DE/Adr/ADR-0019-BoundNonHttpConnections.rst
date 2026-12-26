@@ -140,7 +140,10 @@ Zwei Transporte verwenden diesen Plan:
   dieser Antwort. Ein Upload über TLS bleibt mit libcurl vor 8.9.0 bei
   TLS 1.2: Eine solche Version schließt eine Datenverbindung in TLS 1.3, bevor
   die Session-Tickets des Servers angekommen sind, und der darauf folgende
-  Abbruch kann die Datei kürzen.
+  Abbruch kann die Datei kürzen. Downloads und Verzeichnislisten bleiben mit
+  libcurl vor 7.63.0 bei TLS 1.2: Eine solche Version nimmt eine Session in
+  TLS 1.3 nicht wieder auf, und viele Server verlangen das von einer
+  Datenverbindung.
 * **Ein geschützter Socket** für Profile mit :literal:`tcp`, :literal:`tls`,
   :literal:`ssh` und :literal:`sftp`. Im Modus enforce verbindet sich der
   Connector ausschließlich mit freigegebenen IP-Literalen und übernimmt den
