@@ -31,7 +31,6 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
-use Netresearch\NrHttpGuard\Http\ActivePolicy;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
 use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
@@ -180,7 +179,7 @@ final class ContainerClientTest extends TestCase
         $clients = $this->createStub(GuzzleClientFactory::class);
         $clients->method('getClient')->willReturn($client);
         $unused  = static fn (): never => throw new LogicException('Nothing is reported');
-        $factory = new ContainerClientFactory(new ActivePolicy(new DiagnosticBootState(), new ConfigurationLoader(), new LibraryServiceFactory(new LogManager()), new SystemClock(), $unused, $unused));
+        $factory = new ContainerClientFactory(new DiagnosticBootState(), new LibraryServiceFactory(new LogManager()), new SystemClock(), $unused, $unused);
         $this->expectExceptionObject(new PolicyException('configuration_invalid'));
         $factory->create($clients);
     }

@@ -15,7 +15,6 @@ use Netresearch\HttpGuard\DecisionReporter;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\SystemClock;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
@@ -175,7 +174,7 @@ final class LibraryServiceFactoryTest extends TestCase
             new GuzzleClientFactory(),
             new MiddlewareRegistry(
                 $global,
-                new ConfigurationLoader(),
+                $config,
                 new GlobalHttpDefaults(),
                 new RawRequestFactoryRegistration(static fn () => null, static fn () => null),
             ),

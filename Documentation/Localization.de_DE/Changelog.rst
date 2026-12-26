@@ -9,12 +9,6 @@ Changelog
 Unveröffentlicht
 ================
 
-Nach einem Update ohne Composer, zum Beispiel im Extension Manager, sind sofort
-PHP-FPM neu zu laden und alle Caches zu leeren; :ref:`installation-update` nennt
-alle Schritte. TYPO3 behält den bisherigen Service-Container, der nicht zu den
-neuen Dateien passt; Website und Backend antworten bis dahin mit HTTP 500. Der
-Befehl :literal:`cache:flush` und das Install Tool funktionieren weiterhin.
-
 In der Reihe 8.x von Guzzle installiert Composer 8.5.5 oder später. Guzzle 8.0.0
 bis 8.5.4 kann einen Request an einen anderen Host oder Port senden, als eine
 Anwendung aus der URI einer anderen PSR-7-Bibliothek gelesen hat

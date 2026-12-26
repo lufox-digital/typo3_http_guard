@@ -17,7 +17,6 @@ use GuzzleHttp\Psr7\Response;
 use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -203,7 +202,7 @@ final class RequestFactoryRegistryTest extends TestCase
         // Core activates an extension with a second container. Its factory finds the handlers of
         // the first one, which stay responsible.
         $fixture = $this->fixture = new AdapterRuntimeFixture(register: false);
-        $booted  = new MiddlewareRegistry($fixture->factory, $fixture->loader, new GlobalHttpDefaults(), $fixture->registration);
+        $booted  = $fixture->anotherRegistry();
         $booted->register();
         self::assertSame('address_forbidden', $this->refusal($fixture));
         $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['mine' => $this->network()];

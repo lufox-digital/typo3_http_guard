@@ -11,7 +11,6 @@ namespace Netresearch\NrHttpGuard\Tests\Unit;
 
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
@@ -190,7 +189,7 @@ final class RepeatedBootTest extends TestCase
         };
         unset($handlers, $settings);
         $before = $GLOBALS['TYPO3_CONF_VARS'];
-        $second = new MiddlewareRegistry($fixture->factory, new ConfigurationLoader(), new GlobalHttpDefaults(), $fixture->registration);
+        $second = $fixture->anotherRegistry(new ConfigurationLoader());
         try {
             $this->listener($fixture, $second)(new BootCompletedEvent(false));
             self::fail('A foreign registration was accepted');
@@ -234,7 +233,7 @@ final class RepeatedBootTest extends TestCase
 
     private function registryOfAnotherContainer(AdapterRuntimeFixture $fixture): MiddlewareRegistry
     {
-        return new MiddlewareRegistry($fixture->factory, $fixture->loader, new GlobalHttpDefaults(), $fixture->registration);
+        return $fixture->anotherRegistry();
     }
 
     private function bootCompleted(AdapterRuntimeFixture $fixture): void
