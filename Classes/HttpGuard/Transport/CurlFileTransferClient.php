@@ -254,7 +254,8 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         // The engine reports its own decision; everything around it is reported by local().
         $plan    = $this->plan($correlationId);
         $replies = $this->context->mode === 'disabled' ? null : new FtpReplyCheck($plan?->addresses, $profile->dataPorts ?? FtpReplyCheck::DEFAULT_DATA_PORTS);
-        $handle  = $this->local(function () use ($operation, $path, $size, $write, $read, $inspect, $profile, $plan, $replies) {
+        $denied  = false;
+        $handle  = $this->local(function () use ($operation, $path, $size, $write, $read, $inspect, $profile, $plan, $replies, &$denied) {
             $options = FileTransferOptions::build(
                 $operation,
                 $profile,
@@ -269,20 +270,22 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             if ($read instanceof Closure) {
                 $options[CURLOPT_READFUNCTION] = static fn (mixed $handle, mixed $stream, int $length): string => $read($length);
             }
-            if ($replies instanceof FtpReplyCheck || $inspect instanceof Closure) {
-                $enforced                        = $plan instanceof PinnedConnectionPlan;
-                $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced, $inspect): int {
-                    $peer = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
-                    if ($replies instanceof FtpReplyCheck && !$replies->accepts($chunk, is_string($peer) ? $peer : '') && $enforced) {
-                        return -1;
-                    }
-                    if ($inspect instanceof Closure && !$inspect($chunk)) {
-                        return -1;
-                    }
+            $enforced                        = $plan instanceof PinnedConnectionPlan;
+            $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced, $inspect, &$denied): int {
+                // 55x refuses a file. The replies with 22x concern a connection and say nothing about it.
+                if (preg_match('/^(?!22)\d{3} /', $chunk) === 1) {
+                    $denied = str_starts_with($chunk, '55');
+                }
+                $peer = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
+                if ($replies instanceof FtpReplyCheck && !$replies->accepts($chunk, is_string($peer) ? $peer : '') && $enforced) {
+                    return -1;
+                }
+                if ($inspect instanceof Closure && !$inspect($chunk)) {
+                    return -1;
+                }
 
-                    return strlen($chunk);
-                };
-            }
+                return strlen($chunk);
+            };
             $handle = curl_init();
             try {
                 $configured = $handle !== false && NativeOperation::attempt(static fn (): bool => curl_setopt_array($handle, $options)) === true;
@@ -318,6 +321,16 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
         }
         if (!$succeeded || $errno !== 0) {
+            // With the file, some servers refuse the TLS handshake of the data connection. libcurl then ends
+            // with that handshake, or takes the refusal for the answer to the passive command it repeats.
+            if ($denied && in_array($errno, [CURLE_SSL_CONNECT_ERROR, CURLE_FTP_WEIRD_PASV_REPLY], true)) {
+                // The numbers that libcurl has for a refused transfer.
+                $errno = match ($operation) {
+                    'upload' => 25,
+                    'list'   => 19,
+                    default  => 78,
+                };
+            }
             throw OutboundConnectionException::forTransferError($errno);
         }
     }

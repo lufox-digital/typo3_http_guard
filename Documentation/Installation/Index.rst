@@ -192,6 +192,21 @@ after the update, with the command :literal:`cache:flush` or with
 header of the backend flushes the service container only in the development
 context.
 
+Two limits apply to an update without Composer:
+
+*   After an update from 0.1.5, :literal:`http-guard:doctor` does not show that
+    state until the flush. It can answer :literal:`protected: true` although
+    nothing judges the requests of the HTTP client in the container, when an
+    extension needed this client while TYPO3 booted.
+*   The Extension Manager can update HTTP Guard together with another extension
+    that needs the new version. If that extension sends a request with the HTTP
+    client in the container during its own setup, the installation ends with the
+    error :literal:`Call to undefined method`. The request is not sent and the
+    site keeps running, but the setup of the other extension is incomplete.
+    Flush all caches and then run :literal:`extension:setup`. To avoid the
+    error, update HTTP Guard on its own first, flush the caches and then install
+    the other extension.
+
 The way back to an earlier version needs the same flush. Until then every page
 and every command that needs the HTTP client in the container, a bound client or
 Public Fetch can end with an error. If an extension needs one of them at each
