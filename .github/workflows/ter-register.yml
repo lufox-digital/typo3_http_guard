@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+# Registers the extension key of the first release with the Lufox names. Runs
+# once, on the push of this branch, which is deleted afterwards.
+name: Register extension key
+
+on:
+  push:
+    branches: [ci/register-ter-key]
+
+permissions: {}
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Install tailor
+        run: composer global require typo3/tailor:^1 --prefer-dist --no-progress
+      - name: Register lf_http_guard
+        env:
+          TYPO3_API_TOKEN: ${{ secrets.TYPO3_TER_ACCESS_TOKEN }}
+        run: php "$(composer global config home)/vendor/bin/tailor" ter:register lf_http_guard
