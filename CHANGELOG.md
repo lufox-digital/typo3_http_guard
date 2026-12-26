@@ -58,6 +58,8 @@ The control center changes no policy decision, no entry of the decision log and 
 - Send a DNS question again when its datagram or the answer is lost: after a quarter and after three quarters of the second that each name server has, on the same socket. A single loss cost this second and, with one name server, the request, which was refused with `resolution_unverified`.
 - Keep waiting for a DNS answer when a signal arrives that the process handles, such as SIGTERM in a queue worker with `pcntl_async_signals(true)`. The request was refused with `resolution_unverified`.
 - Accept an underscore in names inside DNS records, such as an alias to `_edge.provider.example`, and a DNAME record beside the alias that follows from it. Such answers were refused with `resolution_unverified`. The host of a URL must still not contain an underscore.
+- Complete downloads and directory lists over `ftps` with libcurl before 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with `transfer_failed` when the server was vsftpd or ProFTPD in its default setting: this libcurl does not resume a session in TLS 1.3, and such a server then refuses the data connection. These operations use TLS 1.2 there now. With a server that accepts only TLS 1.3 they end with `tls_failed` before the login.
+- Report a file that the server refuses over `ftps` or `ftpes` as `remote_not_found` or `remote_denied` also when the server closes the data connection together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing file as `tls_failed` and a refused upload or directory list as `transfer_failed`.
 
 ### Changed
 

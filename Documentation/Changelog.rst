@@ -303,6 +303,20 @@ valid UTF-8. It accepted such a URL, and creating the URI object from it then
 failed with an exception of Guzzle whose message contains the URL. See
 :ref:`api-raw-uri`.
 
+Downloads and directory lists over :literal:`ftps` work with libcurl before
+7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with
+:literal:`transfer_failed` when the server was vsftpd or ProFTPD in its default
+setting, because this libcurl does not resume a session in TLS 1.3. These
+operations use TLS 1.2 there now. See
+:ref:`connections-operations-requirements`.
+
+A file that the server refuses over :literal:`ftps` or :literal:`ftpes` is
+reported as :literal:`remote_not_found` or :literal:`remote_denied` also when
+the server closes the data connection together with its refusal, as ProFTPD
+does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing
+file as :literal:`tls_failed` and a refused upload or directory list as
+:literal:`transfer_failed`. See :ref:`connections-operations-failures`.
+
 The manual and the repository documents were restructured and extended in
 English and German. New chapters are a developer guide with recipes, testing
 and troubleshooting, an administrator guide with rollout, secure
