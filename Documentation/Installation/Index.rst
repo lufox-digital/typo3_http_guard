@@ -225,6 +225,14 @@ Without access to PHP-FPM or without a command line, replace the steps:
     again. With :literal:`opcache.validate_timestamps=0`, only a reload of PHP
     helps then.
 
+If you replace the folder :file:`typo3conf/ext/nr_http_guard` by hand, stop the
+cron job of the TYPO3 scheduler first. Run no command and do not use the Install
+Tool until the new folder is complete. Otherwise TYPO3 can remove the extension
+from :file:`typo3conf/PackageStates.php` for good, and the site then runs
+without the guard. Step 4 shows this, because the command
+:literal:`http-guard:doctor` does not exist then. The Extension Manager lists
+the extension as inactive in this state.
+
 Without Composer, TYPO3 keeps its former service container until the flush, also
 after an update in the Extension Manager. After an update from 0.1.5 or 0.2.x the
 site keeps running with it, but the guard then judges the HTTP client in the
@@ -241,10 +249,10 @@ activate it again, together with the extensions that depend on it. The command
 the error, update HTTP Guard on its own first, flush the caches and then install
 the other extension.
 
-The way back to an earlier version needs steps 1 to 3. Until then the website and
-the backend can answer with HTTP 500, because an earlier version does not fit the
-service container of a later one. The command :literal:`cache:flush` works in
-this state as well.
+The way back to an earlier version needs the same steps. Until the flush the
+website and the backend can answer with HTTP 500, because an earlier version
+does not fit the service container of a later one. The command
+:literal:`cache:flush` works in this state as well.
 
 If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
