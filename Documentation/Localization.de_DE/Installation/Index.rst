@@ -205,18 +205,43 @@ Reihenfolge einzuhalten:
 1.  PHP-FPM neu laden. OPcache kann noch die bisherigen PHP-Dateien enthalten.
     TYPO3 würde daraus seinen neuen Service-Container bauen und ihn bis zum
     nächsten Leeren der Caches behalten.
-2.  Direkt danach alle Caches mit dem Befehl :literal:`cache:flush` leeren. Ohne
-    Composer behält TYPO3 bis dahin den bisherigen Service-Container, auch nach
-    einem Update im Extension Manager. Er passt nicht zu den neuen Dateien,
-    deshalb antworten Website und Backend mit HTTP 500.
+2.  Alle Caches mit dem Befehl :literal:`cache:flush` leeren.
 3.  Prüft OPcache die Dateien nicht (:literal:`opcache.validate_timestamps=0`),
     PHP-FPM noch einmal neu laden. Es kann noch den bisherigen Service-Container
     enthalten.
-4.  Eine Seite öffnen und :literal:`http-guard:doctor` ausführen. Antwortet die
-    Seite mit HTTP 500 oder meldet der Befehl, dass der Service-Container aus
-    den Dateien von 0.2.0 oder früher stammt, die Schritte wiederholen.
+4.  :literal:`http-guard:doctor` ausführen. Stammt der Service-Container noch
+    aus den Dateien von 0.2.0 oder früher, meldet der Befehl
+    :literal:`protected: false` und :literal:`configuration_invalid`. Dann die
+    Schritte wiederholen.
 
-Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 3.
+Ohne Zugriff auf PHP-FPM oder ohne Kommandozeile lassen sich die Schritte
+ersetzen:
+
+*   Statt eines Neuladens im Cache-Menü oben im Backend
+    :guilabel:`Alle Caches leeren` wählen. Das leert OPcache, den
+    Service-Container aber nur im Development-Kontext.
+*   Statt :literal:`cache:flush` im Wartungsmodul zweimal
+    :guilabel:`Flush TYPO3 and PHP Cache` wählen (:guilabel:`System > Wartung`
+    in TYPO3 14.3, :guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4).
+    Die Schaltfläche leert OPcache zuletzt, beim ersten Mal kann TYPO3 den
+    Service-Container deshalb noch aus den bisherigen Dateien bauen.
+*   Antwortet das Backend mit einem Fehler, das Install Tool verwenden. Es
+    öffnet sich auch in diesem Zustand. Die Datei
+    :file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3
+    :literal:`/?__typo3_install` und in TYPO3 13.4 :literal:`/typo3/install.php`
+    öffnen, mit dem Passwort des Install Tools anmelden und zweimal
+    :guilabel:`Maintenance > Flush cache` wählen.
+*   Endet auch das mit einem Fehler, enthält OPcache noch bisherige
+    PHP-Dateien, und TYPO3 kann seinen Container daraus nicht bauen. Dann so
+    lange warten, wie :literal:`opcache.revalidate_freq` angibt, ohne eigene
+    Einstellung 2 Sekunden, und es erneut versuchen. Mit
+    :literal:`opcache.validate_timestamps=0` hilft dann nur ein Neuladen von
+    PHP.
+
+Ohne Composer behält TYPO3 den bisherigen Service-Container, bis die Caches
+geleert sind, auch nach einem Update im Extension Manager. Nach einem Update von
+0.1.5 oder 0.2.x läuft die Website damit weiter, aber der Guard prüft den
+HTTP-Client im Container dann nur wie die bisherige Version.
 
 Der Extension Manager kann HTTP Guard zusammen mit einer anderen Extension
 aktualisieren, die die neue Version benötigt. Sendet diese Extension während
@@ -230,6 +255,11 @@ aktivieren, gemeinsam mit den Extensions, die von ihr abhängen. Der Befehl
 Fehler lässt sich vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches
 leeren und erst dann die andere Extension installieren.
 
+Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 3. Bis dahin
+können Website und Backend mit HTTP 500 antworten, denn eine frühere Version
+passt nicht zum Service-Container einer späteren. Der Befehl
+:literal:`cache:flush` funktioniert auch in diesem Zustand.
+
 Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
 mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
@@ -238,28 +268,6 @@ auch :literal:`cache:flush`. Vor dem Entfernen des Schlüssels ist jeder Service
 ändern oder abzuschalten, der :php:`ConnectionClientFactoryInterface` verwendet,
 wie das Beispiel unter :ref:`connections-usage`. Ohne sein Profil erhält ein
 Service keinen Client, und eine Version vor 0.2.0 kennt dieses Interface nicht.
-
-Ohne Kommandozeile oder ohne Zugriff auf PHP-FPM helfen das Backend und das
-Install Tool:
-
-1.  Im Cache-Menü oben im Backend :guilabel:`Alle Caches leeren` wählen. Das
-    leert OPcache, aber nicht den Service-Container. Antwortet das Backend mit
-    HTTP 500, geht es mit Schritt 2 weiter.
-2.  Das Install Tool öffnen. Das geht auch, während die Website mit HTTP 500
-    antwortet: die Datei :file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in
-    TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
-    :literal:`/typo3/install.php` öffnen und mit dem Passwort des Install Tools
-    anmelden.
-3.  :guilabel:`Maintenance > Flush cache` wählen. TYPO3 baut dann seinen neuen
-    Service-Container.
-
-Endet Schritt 3 mit einem Fehler, hält OPcache noch bisherige PHP-Dateien, und
-TYPO3 kann den Service-Container daraus nicht bauen. Dann so lange warten, wie
-:literal:`opcache.revalidate_freq` angibt, ohne eigene Einstellung 2 Sekunden,
-und :guilabel:`Flush cache` erneut wählen. Mit
-:literal:`opcache.validate_timestamps=0` muss PHP dann neu geladen werden.
-Öffnet sich das Install Tool nicht, ist der letzte Ausweg, den Ordner
-:file:`typo3temp/var/cache/` zu löschen.
 
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche

@@ -216,15 +216,18 @@ final class MiddlewareRegistryContractTest extends TestCase
     #[DataProvider('laterPolicies')]
     public function testAPolicyThatChangesAfterItsFirstUseIsNotIgnored(mixed $policy, string $explanation): void
     {
-        $this->fixture                                          = new AdapterRuntimeFixture(register: false);
+        $fixture                                                = $this->fixture = new AdapterRuntimeFixture(register: false);
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = $policy;
         $before                                                 = $GLOBALS['TYPO3_CONF_VARS'];
-        try {
-            $this->fixture->middleware->bootCompleted();
-            self::fail('The guard follows a policy that is not the deployed one');
-        } catch (PolicyException $failure) {
-            self::assertSame('configuration_invalid', $failure->reasonCode());
-            self::assertStringStartsWith($explanation, $failure->explanation);
+        // The service container of a former release does not pass what has loaded the policy.
+        foreach ([$fixture->middleware, new MiddlewareRegistry($fixture->factory, $fixture->config, new GlobalHttpDefaults(), $fixture->registration)] as $middleware) {
+            try {
+                $middleware->bootCompleted();
+                self::fail('The guard follows a policy that is not the deployed one');
+            } catch (PolicyException $failure) {
+                self::assertSame('configuration_invalid', $failure->reasonCode());
+                self::assertStringStartsWith($explanation, $failure->explanation);
+            }
         }
         self::assertSame($before, $GLOBALS['TYPO3_CONF_VARS']);
     }
@@ -309,7 +312,7 @@ final class MiddlewareRegistryContractTest extends TestCase
             return $fixture->guarded;
         };
         $registration = new RawRequestFactoryRegistration($lookup, static fn (): RequestFactory => $fixture->guarded);
-        $middleware   = new MiddlewareRegistry($fixture->factory, $fixture->loader, new GlobalHttpDefaults(), $registration);
+        $middleware   = $fixture->anotherRegistry(registration: $registration);
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
         $middleware->register();

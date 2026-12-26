@@ -46,8 +46,8 @@ final readonly class DiagnosticsService
         private Closure $engine,
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
-        private GuzzleClientFactory $clientFactory,
-        private ContainerInterface $container,
+        private ?GuzzleClientFactory $clientFactory = null,
+        private ?ContainerInterface $container = null,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -140,13 +140,14 @@ final readonly class DiagnosticsService
                 'refusedHttpSettings' => $settings,
             ];
         }
+        // The container of a former release does not have this name: its HTTP client may send without the guard while TYPO3 boots.
+        $clients = $this->container?->has('nr_http_guard.guarded_clients') === true ? $this->clientFactory : null;
         try {
             $message = match (true) {
-                // Without this name, the HTTP client in the container may send without the guard while TYPO3 boots.
-                !$this->container->has('nr_http_guard.guarded_clients') => RegistrationMessage::OUTDATED_CONTAINER,
+                !$clients instanceof GuzzleClientFactory => RegistrationMessage::OUTDATED_CONTAINER,
                 // The request factory and the container take their clients from this service, which a project can replace.
-                !MiddlewareRegistry::guards($this->clientFactory->getClient()) => RegistrationMessage::clients($this->clientFactory::class),
-                default                                                        => '',
+                !MiddlewareRegistry::guards($clients->getClient()) => RegistrationMessage::clients($clients::class),
+                default                                            => '',
             };
         } catch (Throwable) {
             $message = 'TYPO3 cannot create an HTTP client, so every request fails in every mode.' . ($settings === [] ? '' : ' Correct these HTTP settings of TYPO3: ' . $named);

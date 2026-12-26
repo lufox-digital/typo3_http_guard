@@ -9,12 +9,6 @@ Changelog
 Unreleased
 ==========
 
-After an update without Composer, for example in the Extension Manager, reload
-PHP-FPM and flush all caches at once; :ref:`installation-update` names all
-steps. TYPO3 keeps its former service container, which does not fit the new
-files, so the website and the backend answer with HTTP 500 until the flush. The
-command :literal:`cache:flush` and the Install Tool still work.
-
 On the 8.x line of Guzzle, Composer installs 8.5.5 or later. Guzzle 8.0.0 to
 8.5.4 can send a request to another host or port than an application has read
 from the URI of another PSR-7 library
@@ -22,6 +16,18 @@ from the URI of another PSR-7 library
 The guard is not bypassed, because it judges the finished request, but a check
 of the application itself is. Without Composer, an update of TYPO3 to 13.4.42 or
 14.3.14 brings a corrected Guzzle. See :ref:`installation-requirements`.
+
+Enforce mode refuses a URL in the request options :literal:`verify`,
+:literal:`cert` and :literal:`ssl_key` and an FTP URL in :literal:`sink` with
+:literal:`option_forbidden`. To look at such a file, PHP logs in to the server
+of an :literal:`ftp://` URL, and nothing had judged that server. An extension
+that takes one of these options from foreign input could reach an internal
+server that way. No such URL ever worked there: libcurl reads certificates from
+local files only, and Guzzle cannot write to an FTP server.
+
+Guarded sockets open on 32-bit PHP. :php:`openSocket()` and
+:php:`openSshSocket()` failed there with a :php:`TypeError` before the first
+connection attempt.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
