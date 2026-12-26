@@ -10,10 +10,9 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard;
 
 use DateTimeInterface;
-use Throwable;
 use WeakMap;
 
-final class PolicyEngine implements OutboundPolicyEvaluatorInterface
+final class PolicyEngine
 {
     /**
      * @var WeakMap<ConnectionPlan,RequestPolicyContext>
@@ -25,44 +24,36 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
      */
     private WeakMap $connectionPlans;
 
+    private readonly DecisionEventQueue $events;
+
     public function __construct(
         private readonly TargetNormalizer $normalizer,
         private readonly AddressClassifier $classifier,
         private readonly ResolverInterface $resolver,
         private readonly PolicyRegistry $registry,
         private readonly ClockInterface $clock,
-        private readonly DecisionReporterInterface $reporter,
+        DecisionReporterInterface $reporter,
     ) {
+        $this->events          = new DecisionEventQueue($reporter);
         $this->plans           = new WeakMap();
         $this->connectionPlans = new WeakMap();
     }
 
     /**
-     * What a log writer records at this moment, see DecisionReporter::writing(). Whoever decides about a request later than
-     * it starts takes this list at the start.
-     *
-     * @return array<string,true>
-     */
-    public function writing(): array
-    {
-        return $this->reporter instanceof DecisionReporter ? $this->reporter->writing() : [];
-    }
-
-    /**
-     * @param 'v4'|'v6'|null          $addressFamily the family that the request option "force_ip_resolve" chooses
-     * @param array<string,true>|null $writing       the list of writing() at the start of the request
+     * @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses
+     * @param string|null    $correlationId the identifier that the events of this request share, null for a new one
      */
     public function plan(
         \Psr\Http\Message\RequestInterface $request,
         RequestPolicyContext $context,
         ?string $addressFamily = null,
-        ?array $writing = null,
+        ?string $correlationId = null,
     ): ConnectionPlan {
         $target   = null;
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
             $plan = $this->buildPlan($request, $context, $target, $metadata, $addressFamily);
-            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class'], $writing);
+            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class'], $correlationId);
 
             return $plan;
         } catch (PolicyException $e) {
@@ -73,23 +64,27 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
                 $target,
                 $metadata['source'],
                 $metadata['class'],
-                $writing,
+                $correlationId,
             );
             throw $e;
         }
     }
 
-    /** @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses */
+    /**
+     * @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses
+     * @param string|null    $correlationId the identifier that the events of this request share, null for a new one
+     */
     public function evaluate(
         \Psr\Http\Message\RequestInterface $request,
         RequestPolicyContext $context,
         ?string $addressFamily = null,
+        ?string $correlationId = null,
     ): PolicyDecision {
         $target   = null;
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
             $plan = $this->buildPlan($request, $context, $target, $metadata, $addressFamily);
-            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class']);
+            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class'], $correlationId);
 
             return new PolicyDecision($context->mode, 'allow', null, $plan->profileId, $context->policyRevision);
         } catch (PolicyException $e) {
@@ -104,6 +99,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
                 $target,
                 $metadata['source'],
                 $metadata['class'],
+                $correlationId,
             );
 
             return new PolicyDecision(
@@ -124,58 +120,40 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         $this->registry->validateContext($context);
     }
 
-    public function hostAllowed(string $host, RequestPolicyContext $context): bool
-    {
-        try {
-            $profile   = $this->registry->validateContext($context);
-            $canonical = TargetNormalizer::host($host);
-            if ($profile instanceof EndpointProfile) {
-                $origin = new \GuzzleHttp\Psr7\Uri($profile->origin);
-                if (TargetNormalizer::host($origin->getHost()) !== $canonical) {
-                    return false;
-                }
-            }
-            $addresses = str_contains($canonical, ':') || preg_match('/^[0-9.]+$/D', $canonical) === 1 ? [Cidr::address($canonical)] : $this->resolver->resolve($canonical)->addresses;
-            $this->validateAddresses($addresses, $profile);
-            $this->registry->validateContext($context);
-
-            return true;
-        } catch (PolicyException) {
-            return false;
-        }
-    }
-
     /**
      * Resolves the bound destination, classifies every address and returns the addresses a
      * transport may connect to. The caller supplies no target: the profile is the target.
+     *
+     * @param string|null $correlationId the identifier that the events of this operation share, null for a new one
      */
-    public function planConnection(ConnectionPolicyContext $context): PinnedConnectionPlan
+    public function planConnection(ConnectionPolicyContext $context, ?string $correlationId = null): PinnedConnectionPlan
     {
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
             $plan = $this->buildConnectionPlan($context, $metadata);
-            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class']);
+            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class'], $correlationId);
 
             return $plan;
         } catch (PolicyException $e) {
-            $this->reportConnectionDiagnostic($context, 'deny', $e->reasonCode(), $metadata['source'], $metadata['class']);
+            $this->reportConnectionDiagnostic($context, 'deny', $e->reasonCode(), $metadata['source'], $metadata['class'], $correlationId);
             throw $e;
         }
     }
 
     /**
-     * @param list<string> $approved Receives the addresses a plan would pin when the decision is allow
+     * @param list<string> $approved      Receives the addresses a plan would pin when the decision is allow
+     * @param string|null  $correlationId the identifier that the events of this operation share, null for a new one
      *
      * @param-out list<string> $approved
      */
-    public function evaluateConnection(ConnectionPolicyContext $context, array &$approved = []): PolicyDecision
+    public function evaluateConnection(ConnectionPolicyContext $context, array &$approved = [], ?string $correlationId = null): PolicyDecision
     {
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         $profile  = $this->registry->issuedConnectionProfile($context)?->id;
         $approved = [];
         try {
             $approved = $this->buildConnectionPlan($context, $metadata)->addresses;
-            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class']);
+            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class'], $correlationId);
 
             return new PolicyDecision($context->mode, 'allow', null, $profile, $context->policyRevision);
         } catch (PolicyException $e) {
@@ -183,7 +161,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             if (in_array($e->reasonCode(), ['resolution_unverified', 'transport_unsupported'], true)) {
                 $decision = 'unverifiable';
             }
-            $this->reportConnectionDiagnostic($context, $decision, $e->reasonCode(), $metadata['source'], $metadata['class']);
+            $this->reportConnectionDiagnostic($context, $decision, $e->reasonCode(), $metadata['source'], $metadata['class'], $correlationId);
 
             return new PolicyDecision($context->mode, $decision, $e->reasonCode(), $profile, $context->policyRevision);
         }
@@ -198,16 +176,19 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         $this->registry->validateConnectionContext($context);
     }
 
+    /** @param string|null $correlationId the identifier that the events of one operation share, null for a new one */
     public function reportConnectionDiagnostic(
         ConnectionPolicyContext $context,
         string $decision,
         ?string $reasonCode = null,
         string $resolverSource = 'none',
         string $addressClass = 'unknown',
+        ?string $correlationId = null,
     ): void {
         $profile = $this->registry->issuedConnectionProfile($context);
-        $event   = new DecisionEvent(
-            1,
+        $correlationId ??= $this->newCorrelationId();
+        $this->events->report(new DecisionEvent(
+            DecisionEvent::VERSION,
             $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             $context->mode,
             $decision,
@@ -218,17 +199,13 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             $profile?->scheme,
             $profile?->port,
             $resolverSource,
-            bin2hex(random_bytes(12)),
+            $correlationId,
             $profile?->host,
-        );
-        try {
-            $this->reporter->report($event);
-        } catch (Throwable) {
-            // A reporter of the caller that fails loses this event; the decision stands as it is.
-        }
+            $this->events->isNested($correlationId, $decision),
+        ));
     }
 
-    /** @param array<string,true>|null $writing the list of writing() at the start of the request */
+    /** @param string|null $correlationId the identifier that the events of one request share, null for a new one */
     public function reportDiagnostic(
         RequestPolicyContext $context,
         string $decision,
@@ -236,10 +213,11 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         ?Target $target = null,
         string $resolverSource = 'none',
         string $addressClass = 'unknown',
-        ?array $writing = null,
+        ?string $correlationId = null,
     ): void {
-        $event = new DecisionEvent(
-            1,
+        $correlationId ??= $this->newCorrelationId();
+        $this->events->report(new DecisionEvent(
+            DecisionEvent::VERSION,
             $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             $context->mode,
             $decision,
@@ -250,19 +228,22 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             $target?->scheme,
             $target?->port,
             $resolverSource,
-            bin2hex(random_bytes(12)),
+            $correlationId,
             $target?->host,
-        );
-        try {
-            if ($this->reporter instanceof DecisionReporter) {
-                $this->reporter->report($event, $writing);
-            } else {
-                $this->reporter->report($event);
-            }
-        } catch (Throwable) {
-            // The report only records the decision. A failing reporter must not change it, nor what the
-            // caller of the decision receives: an allowed request proceeds and a refusal keeps its reason.
-        }
+            $this->events->isNested($correlationId, $decision),
+        ));
+    }
+
+    /** An identifier for the events of one request or operation, taken when it starts. */
+    public function newCorrelationId(): string
+    {
+        return $this->events->newCorrelationId();
+    }
+
+    /** Notes the response or the failure that a request ended with, see DecisionEventQueue. */
+    public function ended(mixed $outcome, ?string $correlationId): void
+    {
+        $this->events->ended($outcome, $correlationId);
     }
 
     /** @param array{source:string,class:string} $metadata
@@ -359,7 +340,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
     private function validateAddresses(
         array $addresses,
         EndpointProfile|ConnectionProfile|null $profile,
-        array &$metadata = ['source' => 'none', 'class' => 'unknown'],
+        array &$metadata,
     ): array {
         if (!array_is_list($addresses) || $addresses === []) {
             throw new PolicyException('resolution_unverified');
@@ -367,50 +348,56 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         if (count($addresses) > $this->registry->configuration()->data['resolver']['maxAddresses']) {
             throw new PolicyException('resolution_limit');
         }
-        [$result, $classes] = [[], []];
+        // All addresses are classified before the first one is judged, and a forbidden address outweighs one that the
+        // profile does not name. The reported class and reason then do not depend on the order of the answer.
+        [$classified, $classes] = [[], []];
         foreach ($addresses as $address) {
             if (!is_string($address)) {
                 throw new PolicyException('resolution_unverified');
             }
             try {
-                [$classification, $classes] = $this->classifyForMetadata($address, $classes, $metadata);
+                [$classified[], $classes] = $this->classifyForMetadata($address, $classes, $metadata);
             } catch (PolicyException) {
                 throw new PolicyException('resolution_unverified');
             }
-            foreach ($this->registry->configuration()->data['deniedCidrs'] as $deny) {
-                if ($this->classifier->contains($deny, $classification->canonicalIp)) {
-                    throw new PolicyException('address_forbidden');
-                }
-            }
-            if ($classification->hardDenied) {
+        }
+        foreach ($classified as $classification) {
+            if ($this->isForbidden($classification, $profile)) {
                 throw new PolicyException('address_forbidden');
             }
-            if ($profile === null) {
-                if (!$classification->public) {
-                    throw new PolicyException('address_forbidden');
-                }
-            } else {
-                if (!$classification->public && !$classification->endpointExceptable) {
-                    throw new PolicyException('address_forbidden');
-                }
-                if ($classification->addressClass === 'loopback' && !$profile->allowLoopback) {
-                    throw new PolicyException('address_forbidden');
-                }
-                $matches = false;
-                foreach ($profile->allowedCidrs as $cidr) {
-                    if ($this->classifier->contains($cidr, $classification->canonicalIp)) {
-                        $matches = true;
-                        break;
-                    }
-                }
-                if (!$matches) {
-                    throw new PolicyException('endpoint_mismatch');
-                }
+        }
+        foreach ($classified as $classification) {
+            if ($profile !== null && !$this->isWithin($profile->allowedCidrs, $classification)) {
+                throw new PolicyException('endpoint_mismatch');
             }
-            $result[] = $classification->canonicalIp;
         }
 
-        return array_values(array_unique($result));
+        return array_values(array_unique(array_map(static fn (AddressClassification $classification): string => $classification->canonicalIp, $classified)));
+    }
+
+    private function isForbidden(AddressClassification $classification, EndpointProfile|ConnectionProfile|null $profile): bool
+    {
+        if ($classification->hardDenied || $this->isWithin($this->registry->configuration()->data['deniedCidrs'], $classification)) {
+            return true;
+        }
+        if ($profile === null) {
+            return !$classification->public;
+        }
+
+        return !$classification->public && !$classification->endpointExceptable
+            || $classification->addressClass === 'loopback' && !$profile->allowLoopback;
+    }
+
+    /** @param list<string> $cidrs */
+    private function isWithin(array $cidrs, AddressClassification $classification): bool
+    {
+        foreach ($cidrs as $cidr) {
+            if ($this->classifier->contains($cidr, $classification->canonicalIp)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function profileId(RequestPolicyContext $context): ?string

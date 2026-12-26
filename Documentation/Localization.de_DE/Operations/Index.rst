@@ -35,7 +35,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
         Enforce-Modus ohne Proxykonflikt und nur, wenn die Client-Factory von
-        TYPO3 Clients erzeugt, die die Handler des Guards enthalten.
+        TYPO3 Clients erzeugt, die die Handler des Guards enthalten. Nach einem
+        Update von 0.2.0 oder früher gilt es erst, wenn die Caches geleert sind;
+        siehe :ref:`installation-update`.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.
@@ -112,7 +114,7 @@ keinen Registry-/Client-Austausch.
 .. _operations-logging:
 
 Entscheidungsprotokolle
-======================
+=======================
 
 Die TYPO3-Integration schreibt über den Loggerkanal
 :literal:`Netresearch.HttpGuard`. Der Reporter verwendet Ereignisversion 1
@@ -124,52 +126,44 @@ im Klartext stehen.
 
 Bodies, Headers, Cookies, Zugangsdaten, Querys, vollständige URLs,
 Zertifikat-/Key-Pfade und Requestobjekte gehören nicht zum Ereignisformat.
-Die Korrelations-ID stammt nicht aus einem beliebigen eingehenden Header.
+Die Korrelations-ID ist zufällig und stammt nicht aus einem eingehenden
+Header. Alle Ereignisse, die eine Anfrage verursacht, tragen dieselbe ID, zum
+Beispiel ihr :literal:`allow` und die spätere Ablehnung ihres Redirects. Ein
+Redirect, dem gefolgt wird, ist eine eigene Anfrage mit eigener ID. Die ID hat
+24 Hexadezimalziffern. Bei einer Anfrage, die ein Log-Writer sendet, während er
+ein solches Ereignis schreibt, sind es 26, und eine ID mit 28 Ziffern gehört zu
+einer Anfrage, die vielleicht eine von diesen ist, siehe :ref:`api-sdk-options`.
+
 Für erlaubte Entscheidungen gilt standardmäßig keine Logstichprobe.
 Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
-weiterhin jede Entscheidung mit begrenzten Labels. Reporterzähler leben
-in der Instanz und benötigen für eine zentrale Langzeitauswertung eine
-eigene Metrik-Anbindung. Loggerfehler verändern die Autorisierung nicht.
-Lässt sich ein Log-Writer nicht erzeugen, zum Beispiel weil seine Logdatei einem
-anderen Benutzer gehört, loggt der Guard keine seiner Entscheidungen, und keine
-Meldung nennt die Ursache: Nach der Einrichtung ist zu prüfen, ob ein
-abgelehnter Request einen Eintrag hinterlässt.
-Eine Middleware zwischen den beiden Schichten des Guards, die synchron auf den
-Request wartet, kann zwei Ereignisse für eine Ablehnung verursachen.
+weiterhin jede Entscheidung mit begrenzten Labels. Diese Zähler enden mit dem
+PHP-Prozess: :php:`DecisionReporter::metrics()` gibt sie an Code desselben
+Prozesses zurück, und eine Auswertung über längere Zeit braucht das Log.
+Loggerfehler verändern die Autorisierung nicht. Lässt sich ein Log-Writer nicht
+erzeugen, zum Beispiel weil seine Logdatei einem anderen Benutzer gehört, loggt
+der Guard keine seiner Entscheidungen, und keine Meldung nennt die Ursache: Nach
+der Einrichtung ist zu prüfen, ob ein abgelehnter Request einen Eintrag
+hinterlässt. Eine Middleware zwischen den beiden Schichten des Guards, die
+synchron auf den Request wartet, kann zwei Ereignisse für eine Ablehnung
+verursachen.
 
 Bei :literal:`observe` zeigt :literal:`would_deny` eine festgestellte
 Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus
 :literal:`enforce` ablehnen würde: Sie wird mit :literal:`redirect_forbidden`
 gemeldet. Ob er befolgt wird, bleibt Guzzle überlassen, das den Request
 weiterhin beenden kann, etwa bei der Höchstzahl der Redirects. Ein folgender
-Request wird für sich bewertet. Der Modus observe behält die Redirect-Vorgaben von Guzzle und des
-TYPO3 Core; :ref:`security-redirects` beschreibt, was er meldet, wo der
-Modus :literal:`enforce` andere Vorgaben setzt. :literal:`unverifiable`
-kennzeichnet fehlende überprüfbare Transportbindung oder Auflösung. Diese
-Ereignisse stellen keinen Nachweis einer erzwungenen sicheren Verbindung
-dar.
-
-.. _operations-language-packs:
-
-Sprachpakete und der Scheduler
-==============================
-
-Unter TYPO3 13.4 und 14.3.0 bis 14.3.7 scheitert ein Scheduler-Task, der den
-Befehl :literal:`language:update` ausführt, mit
-:literal:`configuration_invalid`.
-Der Befehl baut dann im laufenden Prozess einen zweiten Service-Container
-auf, und der Guard akzeptiert nur die Registrierung des ersten. Der Befehl
-ist stattdessen direkt auszuführen, zum Beispiel über die Cron-Tabelle des
-Systems:
-
-.. code-block:: bash
-    :caption: Befehl anstelle des Scheduler-Tasks
-
-    vendor/bin/typo3 language:update
-
-Ab TYPO3 14.3.8 akzeptiert der Guard den Task. Ob der Befehl direkt oder im
-Task läuft: Die Policy bewertet seine Requests und kann den Server der
-Sprachpakete ablehnen.
+Request wird für sich bewertet. Der Modus observe behält die Redirect-Vorgaben
+von Guzzle und des TYPO3 Core; :ref:`security-redirects` beschreibt, was er
+meldet, wo der Modus :literal:`enforce` andere Vorgaben setzt. Ebenso gehört
+eine Anfrage dazu, die eine Middleware zwischen den beiden Handlern des Guards
+so ändert, dass der Modus :literal:`enforce` sie ablehnt: ein anderer Origin
+(:literal:`authority_mismatch`), ersetzte Optionen (:literal:`grant_invalid`)
+oder eine Methode, ein Body oder ein Header, die Public Fetch nicht zulässt
+(:literal:`option_forbidden`). Eine solche Anfrage wird einmal gemeldet, mit
+dem Ursachencode, den der Modus :literal:`enforce` melden würde, und trotzdem
+gesendet. :literal:`unverifiable` kennzeichnet fehlende überprüfbare
+Transportbindung oder Auflösung. Diese Ereignisse stellen keinen Nachweis einer
+erzwungenen sicheren Verbindung dar.
 
 .. _operations-rollback:
 

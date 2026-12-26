@@ -70,8 +70,9 @@ export function classify(ip) {
 }
 export function normalize(raw) {
   if(typeof raw!=='string'||!raw||raw.length>4096) fail('Enter a target of 1–4096 characters.');
+  // No client sends a fragment: what a request goes to ends before the first number sign.
+  raw=raw.split('#',1)[0];
   if(/[\s\\\u0000-\u001f\u007f]/.test(raw)) fail('Whitespace, controls and backslashes are forbidden.');
-  if(raw.includes('#')) fail('URL fragments are forbidden.');
   let s=raw,assumed=false;
   const bareIP=parseIP(s);
   if(bareIP) { s='https://'+(bareIP.family===6?'['+s+']':s);assumed=true; }

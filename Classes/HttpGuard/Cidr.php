@@ -26,12 +26,24 @@ final readonly class Cidr
         if ($packed === false) {
             throw new PolicyException('invalid_target');
         }
-        if (strlen($packed) === 16 && substr($packed, 0, 12) === str_repeat(chr(0), 10) . chr(255) . chr(255)) {
-            $packed = substr($packed, 12);
-        }
-        $text = (string) inet_ntop($packed);
+        $packed = self::unmapped($packed);
+        $text   = (string) inet_ntop($packed);
 
         return strlen($packed) === 16 && str_contains($text, '.') ? self::ipv6($packed) : $text;
+    }
+
+    /**
+     * An IPv4 address that is written as an IPv6 address (::ffff:0:0/96) is judged as the IPv4 address: a
+     * connection to it goes there. Every other packed address stays as it is.
+     */
+    public static function unmapped(string $packed): string
+    {
+        return self::isMapped($packed) ? substr($packed, 12) : $packed;
+    }
+
+    public static function isMapped(string $packed): bool
+    {
+        return strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff");
     }
 
     public static function parse(string $value, bool $strict = true): self
@@ -52,8 +64,8 @@ final readonly class Cidr
         if ($network !== $raw) {
             throw new PolicyException('configuration_invalid');
         }
-        if (strlen($raw) === 16 && substr($raw, 0, 12) === str_repeat(chr(0), 10) . chr(255) . chr(255) && $prefix >= 96) {
-            $raw = substr($raw, 12);
+        if ($prefix >= 96 && self::isMapped($raw)) {
+            $raw = self::unmapped($raw);
             $prefix -= 96;
         }
 

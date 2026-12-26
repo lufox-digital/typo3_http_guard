@@ -13,6 +13,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use LogicException;
 use Throwable;
+use WeakMap;
 
 final class TransferDriver implements TransferDriverInterface
 {
@@ -25,6 +26,29 @@ final class TransferDriver implements TransferDriverInterface
     private int $released           = 0;
     private int $peak               = 0;
     private ?TransferLease $awaited = null;
+
+    /** @var WeakMap<self,true> */
+    private readonly WeakMap $clients;
+
+    public function __construct()
+    {
+        $this->clients = new WeakMap();
+    }
+
+    /**
+     * A driver for one of the clients that share the handlers of the guard, as all clients of TYPO3 do.
+     *
+     * As with Guzzle's own handler, a client that waits then drives its own transfers only. A request whose promise was
+     * dropped, for example by an exception, is not sent because other code waits for a request of its own. The handler
+     * stack of the client holds this driver, and the driver holds the transfers, so they are gone when the client is.
+     */
+    public function forClient(): self
+    {
+        $client                 = new self();
+        $this->clients[$client] = true;
+
+        return $client;
+    }
 
     public function register(TransferLease $lease): void
     {
@@ -43,11 +67,27 @@ final class TransferDriver implements TransferDriverInterface
 
     public function tick(): void
     {
-        // A by-value foreach walks the registrations as they were when the tick began.
-        foreach ($this->leases as $lease) {
+        $leases = $this->registered();
+        // A lookup blocks the process, while the timeouts of running transfers go on. So the names of all waiting
+        // transfers are resolved before the first of them starts.
+        foreach ($leases as $lease) {
+            $lease->prepare();
+        }
+        foreach ($leases as $lease) {
             $lease->tick();
         }
         Utils::queue()->run();
+    }
+
+    /** @return list<TransferLease> the registrations at this moment, with those of the clients */
+    private function registered(): array
+    {
+        $leases = array_values($this->leases);
+        foreach ($this->clients as $client => $ignored) {
+            array_push($leases, ...$client->registered());
+        }
+
+        return $leases;
     }
 
     public function waitFor(TransferLease $lease): void
@@ -70,11 +110,26 @@ final class TransferDriver implements TransferDriverInterface
                     $lease->abandon();
                     throw $error;
                 }
+                $this->rest($lease);
             }
         } finally {
             $this->awaited = $outer;
         }
         Utils::queue()->run();
+    }
+
+    /** Sleeps, a second at most, while the awaited transfer and all others that can be driven wait for their delay. */
+    private function rest(TransferLease $awaited): void
+    {
+        $seconds = $awaited->pending() ? min(1.0, $awaited->startsIn()) : 0.0;
+        foreach ($this->leases as $lease) {
+            if ($lease->pending() && !$lease->busy()) {
+                $seconds = min($seconds, $lease->startsIn());
+            }
+        }
+        if ($seconds > 0) {
+            usleep((int) ceil($seconds * 1e6));
+        }
     }
 
     /**
@@ -100,16 +155,32 @@ final class TransferDriver implements TransferDriverInterface
         return self::AWAITED_SELECT_SECONDS;
     }
 
-    /** @return array{created:int,released:int,active:int,peak:int,nativeConstructed:int} */
+    /**
+     * The counters of this driver and of the clients that still exist. The peak is the highest one of a single client.
+     *
+     * @return array{created:int,released:int,active:int,peak:int,nativeConstructed:int}
+     */
     public function counters(): array
     {
-        return [
+        $counters = [
             'created'           => $this->created,
             'released'          => $this->released,
             'active'            => count($this->leases),
             'peak'              => $this->peak,
             'nativeConstructed' => $this->nativeConstructed,
         ];
+        foreach ($this->clients as $client => $ignored) {
+            $of       = $client->counters();
+            $counters = [
+                'created'           => $counters['created'] + $of['created'],
+                'released'          => $counters['released'] + $of['released'],
+                'active'            => $counters['active'] + $of['active'],
+                'peak'              => max($counters['peak'], $of['peak']),
+                'nativeConstructed' => $counters['nativeConstructed'] + $of['nativeConstructed'],
+            ];
+        }
+
+        return $counters;
     }
     private int $nativeConstructed = 0;
 

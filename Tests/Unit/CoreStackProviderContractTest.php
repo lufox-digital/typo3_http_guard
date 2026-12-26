@@ -13,6 +13,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\RejectionException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Netresearch\HttpGuard\Client\GuardedClientBinding;
@@ -95,43 +96,58 @@ final class CoreStackProviderContractTest extends TestCase
         yield 'SDK client with a callable leaf instead of stack' => ['nonstack-handler'];
     }
 
-    #[DataProvider('assertionSites')]
-    public function testProviderAndBothInjectedGuardsRetainLiveRegistryAssertions(string $site): void
+    /** A client that exists already sends nothing more once the guard is no longer registered. */
+    #[DataProvider('modes')]
+    public function testAnExistingClientStopsWhenTheRegistrationIsGone(string $mode): void
     {
-        $this->fixture = new AdapterRuntimeFixture(['mode' => 'disabled']);
-        $pair          = $this->fixture->factory->middlewarePair();
-        $provided      = (new CoreStackProvider(new GuzzleClientFactory(), $this->fixture->middleware))->create(
-            $pair->boundary,
-            $pair->terminal,
-        );
+        $this->fixture = new AdapterRuntimeFixture(['mode' => $mode]);
+        $binding       = $this->clientFactory($this->fixture)->createTransport();
         unset($GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'][MiddlewareRegistry::TERMINAL]);
-        $calls = 0;
         try {
-            if ($site === 'provider') {
-                self::assertNotNull($provided->registryAssertion);
-                ($provided->registryAssertion)();
-            } else {
-                $next = static function () use (&$calls) {
-                    ++$calls;
-
-                    return Create::promiseFor(new Response(204));
-                };
-                $guard = $site === 'boundary' ? $pair->boundary : $pair->terminal;
-                $guard($next)(new Request('GET', 'https://8.8.8.8/'), [])->wait();
-            }
-            self::fail('Context provider lost registry validation');
+            // Nothing listens there, so that a request that is sent by mistake stays on this machine.
+            $binding->client->request('GET', 'http://127.0.0.1:1/');
+            self::fail('The client ignores the registration');
         } catch (PolicyException $failure) {
             self::assertSame('configuration_invalid', $failure->reasonCode());
         }
-        self::assertSame(0, $calls);
+        self::assertSame(0, $binding->driver->counters()['created']);
     }
 
     /** @return iterable<string,array{string}> */
-    public static function assertionSites(): iterable
+    public static function modes(): iterable
     {
-        yield 'returned assertion' => ['provider'];
-        yield 'injected boundary' => ['boundary'];
-        yield 'injected terminal' => ['terminal'];
+        yield 'enforce' => ['enforce'];
+
+        yield 'observe' => ['observe'];
+
+        yield 'disabled' => ['disabled'];
+    }
+
+    /** The host list that TYPO3 itself offers for a context applies in front of the guard. */
+    public function testTheHostListOfTheCoreAppliesToAGuardedClient(): void
+    {
+        $this->fixture = new AdapterRuntimeFixture([], ['allowed_hosts' => ['nr_http_guard' => ['api.example']]]);
+        $binding       = $this->clientFactory($this->fixture)->createTransport();
+        $handler       = $binding->client->getConfig('handler');
+        self::assertInstanceOf(HandlerStack::class, $handler);
+        self::assertContains('typo3_allowed_hosts', array_column($this->entries($handler), 1));
+        try {
+            $binding->client->request('GET', 'https://other.example/');
+            self::fail('The host is not on the list');
+        } catch (RejectionException $failure) {
+            self::assertStringContainsString('other.example', $failure->getMessage());
+        }
+        self::assertSame([0, 0], [$this->fixture->dnsQueries, $binding->driver->counters()['created']]);
+    }
+
+    private function clientFactory(AdapterRuntimeFixture $fixture): GuardedClientFactory
+    {
+        return new GuardedClientFactory(
+            $fixture->engine,
+            $fixture->config,
+            $fixture->policy,
+            new CoreStackProvider(new GuzzleClientFactory(), $fixture->middleware),
+        );
     }
 
     /** @return array<array-key,mixed> */
@@ -146,13 +162,7 @@ final class CoreStackProviderContractTest extends TestCase
     public function testActualCoreStackPassesTheKernelTransportPositionContractWithoutSending(): void
     {
         $this->fixture = new AdapterRuntimeFixture();
-        $factory       = new GuardedClientFactory(
-            $this->fixture->engine,
-            $this->fixture->config,
-            $this->fixture->policy,
-            new CoreStackProvider(new GuzzleClientFactory(), $this->fixture->middleware),
-        );
-        $binding = $factory->createTransport();
+        $binding       = $this->clientFactory($this->fixture)->createTransport();
         self::assertInstanceOf(Client::class, $binding->client);
         self::assertSame('enforce', $this->fixture->config->mode);
     }
@@ -171,13 +181,8 @@ final class CoreStackProviderContractTest extends TestCase
         $_SERVER['HTTPS_PROXY'] = 'http://proxy.invalid:3128';
         try {
             $this->fixture = new AdapterRuntimeFixture(['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]], $http);
-            $factory       = new GuardedClientFactory(
-                $this->fixture->engine,
-                $this->fixture->config,
-                $this->fixture->policy,
-                new CoreStackProvider(new GuzzleClientFactory(), $this->fixture->middleware),
-            );
-            $publicFetch = (new ReflectionProperty(PublicFetchClient::class, 'binding'))->getValue($factory->publicFetch());
+            $factory       = $this->clientFactory($this->fixture);
+            $publicFetch   = (new ReflectionProperty(PublicFetchClient::class, 'binding'))->getValue($factory->publicFetch());
             self::assertInstanceOf(GuardedClientBinding::class, $publicFetch);
             $clients = [
                 'Core'         => (new GuzzleClientFactory())->getClient('fixture-context'),

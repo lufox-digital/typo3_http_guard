@@ -16,6 +16,7 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -77,6 +78,7 @@ final class DiagnosticsServiceTest extends TestCase
             static fn () => throw new LogicException('Forbidden raw syntax reached policy engine'),
             static fn () => throw new LogicException('Forbidden raw syntax reached registry'),
             $clock,
+            container: AdapterRuntimeFixture::currentContainer(),
         );
     }
 
@@ -91,9 +93,10 @@ final class DiagnosticsServiceTest extends TestCase
 
     public static function forbiddenRawTargets(): iterable
     {
-        yield 'empty fragment' => ['http://guard.test:8080/a#'];
-        yield 'nonempty fragment' => ['http://guard.test:8080/a#fragment'];
         yield 'backslash' => ['http://guard.test:8080/a\b'];
+        yield 'backslash before a fragment' => ['http://guard.test:8080/a\b#fragment'];
+        yield 'space' => ['http://guard.test:8080/a b'];
+        yield 'nothing but a fragment' => ['#http://guard.test:8080/a'];
     }
 
     public function testOverdueReviewWarnsWithoutDisablingConfiguredProfile(): void

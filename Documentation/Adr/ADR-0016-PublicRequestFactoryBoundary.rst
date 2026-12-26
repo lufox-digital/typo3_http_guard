@@ -34,8 +34,11 @@ Decision
 :literal:`GuardedRequestFactory14` according to the actual supported Core
 shape, when no existing mapping is present. Registration is validated on
 every request, including Disabled mode. Conflicts are neither overwritten
-nor silently accepted. The Core factory and the PSR factory alias must
-resolve to the same expected instance.
+nor silently accepted. The Core factory must resolve to the expected
+instance. So must the PSR-17 alias
+:php:`Psr\Http\Message\RequestFactoryInterface` while it belongs to a factory
+of the Core. Another package may take that alias over with a factory of its own:
+such a factory only creates request objects and sends nothing.
 
 While TYPO3 loads the :file:`ext_localconf.php` files, the mapping can still be
 missing for an extension that TYPO3 loads before HTTP Guard. Observe and
@@ -91,6 +94,18 @@ calls working without opening a path around the policy.
   of the guard. TYPO3 replaces a class only in this method: a factory from
   :php:`new RequestFactory()` or of an own subclass stays the class of the Core,
   which only the registered handlers guard.
+* **A second container in the same process uses the registered handlers.** In
+  TYPO3 13.4, and in 14.3 before 14.3.8, the command :literal:`language:update`
+  boots TYPO3 a second time with a container of its own when the scheduler runs
+  it. The guard recognizes the handlers that this process registered for the
+  same policy. Handlers of any other origin, a missing or replaced handler and
+  a changed policy are still refused.
+* **A fragment is not part of the target.** RFC 9110, section 7.1, excludes it,
+  and no client sends it. The guard removes everything from the first number
+  sign on before it checks a target, and it requests exactly what it checked.
+  The parser itself and its corpus are unchanged and still refuse a number
+  sign, so an application cannot check one string and request another by
+  mistake.
 
 .. _adr-0016-alternatives:
 

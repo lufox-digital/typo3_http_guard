@@ -52,7 +52,7 @@ final class LogWriterRequestTest extends TestCase
         RuntimeSupport::assertSupported();
     }
 
-    /** With every permission in the log, each entry causes a request and each request an entry. */
+    /** With every permission in the log, each entry causes a request. The entry about that request would cause the next one. */
     public function testAPermittedLogServerEndsTheChain(): void
     {
         $driver   = new TransferDriver();
@@ -69,8 +69,7 @@ final class LogWriterRequestTest extends TestCase
             self::assertLessThan(20, count($this->entries));
             self::assertSame(200, array_shift($open)?->wait()->getStatusCode());
         }
-        // For each request of the application one entry, and one about the request that sends it.
-        self::assertSame(['logs.example' => 2, 'one.example' => 1, 'two.example' => 1], $this->hosts());
+        self::assertSame(['one.example' => 1, 'two.example' => 1], $this->hosts());
         self::assertSame(0, $driver->counters()['active']);
     }
 

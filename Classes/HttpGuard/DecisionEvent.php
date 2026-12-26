@@ -11,6 +11,9 @@ namespace Netresearch\HttpGuard;
 
 final readonly class DecisionEvent
 {
+    /** The version of the event format, in the event as in its log record. */
+    public const VERSION = 1;
+
     public function __construct(
         public int $version,
         public string $time,
@@ -25,5 +28,10 @@ final readonly class DecisionEvent
         public ?string $resolverSource,
         public string $correlationId,
         public ?string $host = null,
+        /**
+         * A request of the decision reporter itself, for example of a log writer that sends its records over HTTP. A
+         * permitted request of unclear origin counts as one of these, because logging it could go on for ever.
+         */
+        public bool $nested = false,
     ) {}
 }

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
+use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Handler\CurlFactory;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -149,6 +151,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame(0, $handler->leaf['curl'][CURLOPT_DNS_CACHE_TIMEOUT]);
         self::assertSame(123, $handler->leaf['curl'][CURLOPT_CONNECTTIMEOUT_MS]);
         self::assertSame('', $handler->leaf['proxy']);
+        self::assertSame(2, $handler->leaf['_curl_retries'], 'Guzzle would ask for a second native handle');
         if ($pin === null) {
             self::assertArrayNotHasKey(CURLOPT_RESOLVE, $handler->leaf['curl']);
             self::assertSame([], $policy->resolver->calls);
@@ -381,7 +384,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
             $lease->promise()->cancel();
         };
         // The driver would run the queue after its tick.
-        $lease->tick();
+        $lease->prepare();
         self::assertTrue(Utils::queue()->isEmpty());
         $this->assertReleased($lease, $driver);
     }
@@ -935,7 +938,8 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 },
             ],
         );
-        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), []);
+        // The delay lets the outer attempt be prepared after the first one has failed, on a busy machine as well.
+        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), ['delay' => 100]);
         $response = $outer->promise()->wait();
         self::assertCount(2, OfflineCurlMultiHandler::$instances);
         [$firstHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
@@ -1177,6 +1181,41 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $this->assertReleased($lease, $driver, $stage === 'constructor' ? 0 : 1);
     }
 
+    /** Guzzle writes of three attempts, blames the body and advises to use the debug option. The lease has sent the request once. */
+    #[DataProvider('failuresOfTheOnlyAttempt')]
+    public function testTheTextOfAFailureNamesItsCause(int $errno, ?string $cause): void
+    {
+        $native      = new CurlFactory(0);
+        $easy        = $native->create(new Request('POST', 'http://public.example/orders', [], 'order'), ['proxy' => '', '_curl_retries' => 2]);
+        $easy->errno = $errno;
+        $failure     = null;
+        CurlFactory::finish(static fn (): never => self::fail('Guzzle repeats the request'), $easy, $native)
+            ->then(null, static function (mixed $error) use (&$failure): void {
+                $failure = $error;
+            });
+        Utils::queue()->run();
+        self::assertInstanceOf(RequestException::class, $failure);
+        $text = $failure->getMessage();
+        self::assertSame($cause !== null, str_contains($text, 'was retried 3 times'), $text);
+        OfflineCurlMultiHandler::$reject = true;
+        OfflineCurlMultiHandler::$reason = $failure;
+        [$lease, $driver]                = $this->lease(new LifecyclePolicy());
+        $driver->tick();
+        self::assertSame($failure, $this->rejectReason($lease));
+        self::assertSame(
+            $cause === null ? $text : 'cURL error ' . $errno . ': ' . $cause . ' (see https://curl.se/libcurl/c/libcurl-errors.html) for http://public.example/orders',
+            $failure->getMessage(),
+        );
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function failuresOfTheOnlyAttempt(): iterable
+    {
+        yield 'the server broke off its answer' => [0, 'The connection closed before a complete response header block was received'];
+        yield 'the body was asked for again' => [65, 'cURL had to send the body of the request once more and was unable to rewind it'];
+        yield 'any other failure' => [CURLE_WRITE_ERROR, null];
+    }
+
     public static function nativeFailures(): iterable
     {
         foreach (['constructor', 'tick', 'inner', 'on_headers', 'progress', 'on_trailers', 'on_stats'] as $stage) {
@@ -1336,10 +1375,10 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $policy                         = new LifecyclePolicy();
         [$refused, $driver]             = $this->lease($policy);
         $policy->reporter->duringReport = static function (DecisionEvent $event) use ($policy): void {
-            if ($event->decision !== 'allow' || count($policy->reporter->events) !== 1) {
+            if ($event->decision !== 'allow' || count($policy->reporter->events) !== 2) {
                 return;
             }
-            // The first attempt is allowed; a process proxy then refuses it before it is sent.
+            // Both attempts are allowed; a process proxy then refuses the first one before it is sent.
             putenv('https_proxy=http://synthetic.invalid:9');
             $policy->clock->duringNow = static function () use ($policy): never {
                 putenv('https_proxy');

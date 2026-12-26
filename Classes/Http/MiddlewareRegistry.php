@@ -19,12 +19,16 @@ use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
+use WeakMap;
+use WeakReference;
 
 final class MiddlewareRegistry
 {
-    public const BOUNDARY         = 'nr/http-guard-boundary';
-    public const TERMINAL         = 'nr/http-guard-terminal';
+    public const BOUNDARY         = BoundaryMiddleware::NAME;
+    public const TERMINAL         = TerminalGuardMiddleware::NAME;
     private ?MiddlewarePair $pair = null;
+    /** @var WeakMap<BoundaryMiddleware, WeakReference<self>>|null what this PHP process registered, and through which object */
+    private static ?WeakMap $registrations = null;
 
     public function __construct(
         private readonly GuardedClientFactory $globalFactory,
@@ -34,13 +38,16 @@ final class MiddlewareRegistry
     ) {}
 
     /**
-     * TYPO3 has completed booting. It can do so again in the same process with the same container,
-     * as "typo3 setup" does, after ext_localconf.php of every extension ran once more.
+     * TYPO3 has completed booting. It can do so again in the same process, after ext_localconf.php of
+     * every extension ran once more: "typo3 setup" with the same container, the scheduler task
+     * "language:update" with a second one. The handlers of the first boot are still registered then.
      */
     public function bootCompleted(): void
     {
-        if ($this->pair instanceof MiddlewarePair) {
-            $this->renew($this->pair);
+        $pair = $this->pair ?? $this->registeredInThisProcess();
+        if ($pair instanceof MiddlewarePair) {
+            $this->renew($pair);
+            $this->pair = $pair;
 
             return;
         }
@@ -48,8 +55,24 @@ final class MiddlewareRegistry
     }
 
     /**
-     * Accepts the registration of this object only, for the policy it was made for. The other
-     * handlers are judged and placed as on the first boot.
+     * The registered handlers when another container of this process registered them for the same
+     * policy. Both containers then use them: new ones would make the first container refuse every request.
+     */
+    private function registeredInThisProcess(): ?MiddlewarePair
+    {
+        $handlers = self::httpConfiguration()['handler'] ?? null;
+        $boundary = is_array($handlers) ? $handlers[self::BOUNDARY] ?? null : null;
+        if (!$boundary instanceof BoundaryMiddleware) {
+            return null;
+        }
+        $registry = (self::$registrations[$boundary] ?? null)?->get();
+
+        return $registry instanceof self && $registry->config->revision === $this->config->revision ? $registry->pair : null;
+    }
+
+    /**
+     * Accepts only the given registration, for the policy it was made for. The other handlers are
+     * judged and placed as on the first boot.
      */
     private function renew(MiddlewarePair $pair): void
     {
@@ -82,6 +105,8 @@ final class MiddlewareRegistry
         $this->pair = $pair;
         $this->storeRegistry([self::BOUNDARY => $pair->boundary] + $registry + [self::TERMINAL => $pair->terminal]);
         $this->assertValid();
+        self::$registrations ??= new WeakMap();
+        self::$registrations[$pair->boundary] = WeakReference::create($this);
     }
 
     /** @param array<array-key, mixed> $handlers */

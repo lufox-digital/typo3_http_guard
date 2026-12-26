@@ -153,8 +153,8 @@ Verify the installation
 =======================
 
 :literal:`config-check` validates the schema and reports the policy
-revision. :literal:`doctor` checks the mode, registry, Core and SDK
-versions, cURL capabilities and proxy variables. Neither command sends
+revision. :literal:`doctor` checks the mode, registry, service container, Core
+and SDK versions, cURL capabilities and proxy variables. Neither command sends
 HTTP to a target. Exit code 0 from :literal:`doctor` confirms the
 supported protected mode. Exit code 2 identifies an explicitly
 unprotected mode; exit code 3 indicates invalid configuration or an
@@ -189,37 +189,72 @@ Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
 
-Without Composer, TYPO3 keeps its former service container after an update of
-the extension, also after one in the Extension Manager. After an update from
-0.1.5 the site keeps running with it, but the guard then judges the HTTP client
-in the container only as 0.1.5 did. Flush all caches right after the update,
-with the command :literal:`cache:flush` or with
-:guilabel:`Flush TYPO3 and PHP Cache` in the Maintenance module
-(:guilabel:`System > Maintenance` on TYPO3 14.3,
-:guilabel:`Admin Tools > Maintenance` on TYPO3 13.4). The cache menu in the
-header of the backend flushes the service container only in the development
-context.
+When the files of the extension change in a running installation, take these
+steps in this order:
 
-Two limits apply to an update from 0.1.5 without Composer:
+1.  Reload PHP-FPM. OPcache can still hold the former PHP files. TYPO3 would
+    build its new service container from them and keep it until the next flush.
+2.  Flush all caches with the command :literal:`cache:flush`.
+3.  If OPcache does not check the files
+    (:literal:`opcache.validate_timestamps=0`), reload PHP-FPM once more. It can
+    still hold the former service container.
+4.  Run :literal:`http-guard:doctor`. If the service container still comes from
+    the files of 0.2.0 or earlier, the command reports
+    :literal:`protected: false` and :literal:`configuration_invalid`. Then
+    repeat the steps.
 
-*   Until the flush, :literal:`http-guard:doctor` does not show that state. It can
-    answer :literal:`protected: true` although nothing judges the requests of the
-    HTTP client in the container, when an extension needed this client while
-    TYPO3 booted.
-*   The Extension Manager can update HTTP Guard together with another extension
-    that needs the new version. If that extension sends a request with the HTTP
-    client in the container during its own setup, the installation ends with the
-    error :literal:`Call to undefined method` for :php:`guardLayers()`. The
-    request is not sent and the site keeps running, but the setup of the other
-    extension is incomplete. Flush all caches and then run
-    :literal:`extension:setup`. To avoid the error, update HTTP Guard on its own
-    first, flush the caches and then install the other extension.
+Without access to PHP-FPM or without a command line, replace the steps:
 
-The way back to an earlier version needs the same flush. Until then every page
-and every command that needs the HTTP client in the container, a bound client or
-Public Fetch ends with an error. If an extension needs one of them at each start
-of TYPO3, that is the complete site. The command :literal:`cache:flush` works in
-this state as well.
+*   In place of a reload, choose :guilabel:`Flush all caches` in the cache menu
+    at the top of the backend. This empties OPcache, but the service container
+    only in the development context.
+*   In place of :literal:`cache:flush`, choose
+    :guilabel:`Flush TYPO3 and PHP Cache` in the Maintenance module twice
+    (:guilabel:`System > Maintenance` on TYPO3 14.3,
+    :guilabel:`Admin Tools > Maintenance` on TYPO3 13.4). The button empties
+    OPcache last, so the first time TYPO3 can still build the service container
+    from the former files.
+*   If the backend answers with an error, use the Install Tool. It opens in this
+    state as well. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`, open
+    :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
+    on TYPO3 13.4, log in with the password of the Install Tool and choose
+    :guilabel:`Maintenance > Flush cache` twice.
+*   If this ends with an error too, OPcache still holds former PHP files, and
+    TYPO3 cannot build its container from them. Wait as long as
+    :literal:`opcache.revalidate_freq` says, 2 seconds by default, and try
+    again. With :literal:`opcache.validate_timestamps=0`, only a reload of PHP
+    helps then.
+
+If you replace the folder :file:`typo3conf/ext/nr_http_guard` by hand, stop the
+cron job of the TYPO3 scheduler first. If you have just flushed the caches, open
+a page before you remove the old folder. Run no command and do not use the
+Install Tool until the new folder is complete. Otherwise TYPO3 can remove the
+extension from :file:`typo3conf/PackageStates.php` for good, and the site then
+runs without the guard. Step 4 shows this, because the command
+:literal:`http-guard:doctor` does not exist then. The Extension Manager lists
+the extension as inactive in this state.
+
+Without Composer, TYPO3 keeps its former service container until the flush, also
+after an update in the Extension Manager. After an update from 0.1.5 or 0.2.x the
+site keeps running with it, but the guard then judges the HTTP client in the
+container only as that version did.
+
+The Extension Manager can update HTTP Guard together with another extension that
+needs the new version. If that extension sends a request with the HTTP client in
+the container during its own setup, the installation can end with the error
+:literal:`Call to undefined method`. The request is not sent then and the site
+keeps running, but the setup of the other extension is incomplete. Flush all
+caches, then deactivate the other extension in the Extension Manager and
+activate it again, together with the extensions that depend on it. The command
+:literal:`extension:setup` does not repeat all steps of an activation. To avoid
+the error, update HTTP Guard on its own first, flush the caches and then install
+the other extension.
+
+The way back to an earlier version needs the same steps. Until the flush every
+page and every command that needs the HTTP client in the container, a bound
+client or Public Fetch can end with an error. If an extension needs one of them
+at each start of TYPO3, that is the complete site. The command
+:literal:`cache:flush` works in this state as well.
 
 If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
@@ -229,12 +264,6 @@ included. Before you remove the key, change or disable each service that uses
 :php:`ConnectionClientFactoryInterface`, such as the example in
 :ref:`connections-usage`. Without its profile a service gets no client, and a
 version before 0.2.0 does not have this interface.
-
-Without a command line, use the Install Tool. It also opens while the website
-answers with an error. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
-open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
-on TYPO3 13.4, log in with the password of the Install Tool and choose
-:guilabel:`Maintenance > Flush cache`.
 
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the

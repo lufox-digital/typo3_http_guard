@@ -34,8 +34,11 @@ Entscheidung
 :literal:`GuardedRequestFactory13` oder :literal:`GuardedRequestFactory14`,
 sofern noch keine fremde Registrierung vorliegt. Die Registrierung wird
 vor jedem Aufruf überprüft, auch in Disabled; ein Konflikt wird nicht
-überschrieben oder still akzeptiert. Core-Factory und PSR-Factory müssen
-dieselbe erwartete Instanz liefern.
+überschrieben oder still akzeptiert. Die Core-Factory muss die erwartete
+Instanz liefern, ebenso der PSR-17-Alias
+:php:`Psr\Http\Message\RequestFactoryInterface`, solange er zu einer Factory des
+Core gehört. Ein anderes Paket darf diesen Alias mit einer eigenen Factory
+übernehmen: Sie erzeugt nur Anfrage-Objekte und sendet nichts.
 
 Solange TYPO3 die Dateien :file:`ext_localconf.php` lädt, kann die Registrierung
 für eine Extension noch fehlen, die TYPO3 vor HTTP Guard lädt. Die Modi
@@ -93,6 +96,19 @@ herum zu öffnen.
   Handler des Guards enthalten. TYPO3 ersetzt eine Klasse nur in dieser Methode:
   Eine Factory aus :php:`new RequestFactory()` oder einer eigenen Unterklasse
   bleibt die Klasse des Core, die nur die registrierten Handler schützen.
+* **Ein zweiter Container im selben Prozess verwendet die registrierten
+  Handler.** In TYPO3 13.4 und in 14.3 vor 14.3.8 bootet das Kommando
+  :literal:`language:update` TYPO3 ein zweites Mal mit einem eigenen Container,
+  wenn der Scheduler es ausführt. Der Guard erkennt die Handler, die dieser
+  Prozess für dieselbe Policy registriert hat. Handler anderer Herkunft, einen
+  fehlenden oder ersetzten Handler und eine geänderte Policy lehnt er weiterhin
+  ab.
+* **Ein Fragment gehört nicht zum Ziel.** RFC 9110, Abschnitt 7.1, schließt es
+  aus, und kein Client sendet es. Der Guard entfernt alles ab dem ersten
+  Rautezeichen, bevor er ein Ziel prüft, und fragt genau das an, was er geprüft
+  hat. Der Parser selbst und sein Korpus sind unverändert und lehnen ein
+  Rautezeichen weiterhin ab. So kann eine Anwendung nicht versehentlich eine
+  Zeichenkette prüfen und eine andere anfragen.
 
 .. _adr-0016-alternatives:
 

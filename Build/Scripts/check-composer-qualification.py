@@ -11,6 +11,7 @@ import re
 ROOT = Path(__file__).resolve().parents[2]
 SDK = ('guzzlehttp/guzzle', 'guzzlehttp/promises', 'guzzlehttp/psr7')
 CORE = 'typo3/cms-core'
+MESSAGE = 'psr/http-message'
 
 
 def exact_versions(constraint):
@@ -59,8 +60,22 @@ def selected_range(ranges, selection):
     return version_tuple(selection)
 
 
-def check(root, core=None, sdk=None):
+def check_message_rows(root, constraint):
+    """Require a unit row for the lowest version of every declared major family of the PSR-7 interfaces."""
+    rows = re.search(r'^ +extra-matrix: \|-\n((?: +[\[{].+\n)+)', (root / '.github/workflows/ci.yml').read_text(), re.MULTILINE)
+    if rows is None:
+        raise ValueError('ci.yml: the matrix rows are not readable')
+    selected = {row.get('message') for row in json.loads(rows[1])}
+    for lower, _ in caret_ranges(constraint):
+        if '.'.join(map(str, lower)) not in selected:
+            raise ValueError(f'ci.yml: no row for {MESSAGE} {".".join(map(str, lower))}')
+
+
+def check(root, core=None, sdk=None, message=None):
     requested = json.loads((root / 'composer.json').read_text())['require']
+    check_message_rows(root, requested[MESSAGE])
+    if message is not None:
+        selected_range(caret_ranges(requested[MESSAGE]), message)
     manifests = [root / 'Build/Fixtures' / cell / 'composer.json'
                  for cell in ('core13g7', 'core13g8', 'core14g7', 'core14g8')]
     required = [json.loads(path.read_text())['require'] for path in manifests]
@@ -120,9 +135,10 @@ def main():
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--core')
     parser.add_argument('--sdk', nargs=3, metavar=('GUZZLE', 'PROMISES', 'PSR7'))
+    parser.add_argument('--message')
     arguments = parser.parse_args()
     try:
-        report = check(arguments.root, arguments.core, arguments.sdk)
+        report = check(arguments.root, arguments.core, arguments.sdk, arguments.message)
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, SyntaxError) as error:
         raise SystemExit(f'FAIL: Composer qualification consistency: {error}') from None
     print(json.dumps(report, sort_keys=True))

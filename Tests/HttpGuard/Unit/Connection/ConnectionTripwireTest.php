@@ -102,6 +102,7 @@ final class ConnectionTripwireTest extends TestCase
         $expected = $refused ? null : 'contents';
         self::assertSame($expected, $body);
         self::assertSame($refused ? [['allow', null], ['deny', 'transport_unsupported']] : [['allow', null]], $harness->outcomes());
+        self::assertCount(1, array_unique($harness->operations()));
 
         // In a mode that does not pin there is no approved address to compare with.
         $observing = $this->harness('ftp://127.0.0.1:' . $this->server->port, ['mode' => 'observe']);
@@ -120,6 +121,7 @@ final class ConnectionTripwireTest extends TestCase
         NativeProbe::$transferPeer = '';
         self::assertSame(['policy', 'transport_unsupported'], self::outcome(static fn () => $client->delete('/export/old.csv')));
         self::assertSame([['allow', null], ['deny', 'transport_unsupported']], $harness->outcomes());
+        self::assertCount(1, array_unique($harness->operations()));
     }
 
     public static function foreignTransferPeers(): iterable
@@ -161,6 +163,7 @@ final class ConnectionTripwireTest extends TestCase
         });
         self::assertSame($refused ? ['policy', 'transport_unsupported'] : ['none', null], $outcome);
         self::assertSame($refused ? [['allow', null], ['deny', 'transport_unsupported']] : [['allow', null]], $harness->outcomes());
+        self::assertCount(1, array_unique($harness->operations()));
         $peer = stream_socket_accept($this->listener, 2);
         self::assertIsResource($peer);
         if ($refused) {
@@ -191,6 +194,7 @@ final class ConnectionTripwireTest extends TestCase
         // A stream to a peer that was not approved is closed before the SSH library sees it.
         self::assertSame($refused ? [['policy', 'transport_unsupported'], 0] : [['none', null], 1], [$outcome, $exchanges]);
         self::assertSame($refused ? [['allow', null], ['deny', 'transport_unsupported']] : [['allow', null]], $harness->outcomes());
+        self::assertCount(1, array_unique($harness->operations()));
     }
 
     public static function foreignSocketPeers(): iterable
@@ -277,6 +281,7 @@ final class ConnectionTripwireTest extends TestCase
         self::assertSame(['policy', 'transport_unsupported'], self::outcome(static fn () => $transfer->download('/export/report.csv', 10)));
         self::assertFalse(@stream_socket_accept($this->listener, 0.05), 'The listener received a connection.');
         self::assertSame([['allow', null], ['deny', 'transport_unsupported']], $harness->outcomes());
+        self::assertCount(1, array_unique($harness->operations()));
         // The same profile with the IPv6 feature reaches the network, where the listener never greets.
         RuntimeCapabilityProbe::$overrides = ['curl_version' => ['version_number' => 0x073C00, 'protocols' => ['ftp'], 'features' => CURL_VERSION_SSL | CURL_VERSION_IPV6]];
         self::assertSame(['connection', 'timeout'], self::outcome(static fn () => $transfer->download('/export/report.csv', 10)));

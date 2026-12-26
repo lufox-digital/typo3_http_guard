@@ -79,6 +79,22 @@ final class FileTransferWireTest extends TestCase
     }
 
     /**
+     * @param array<string,mixed> $options
+     *
+     * @return array{0:FakeFtpProcess,1:array<string,mixed>} The server, and what the profile needs to trust it
+     */
+    private function tlsServer(string $tls, string $name, array $options): array
+    {
+        if ($tls === 'none') {
+            return [$this->server($options), []];
+        }
+        $certificate          = ConnectionHarness::certificate($name);
+        $this->certificates[] = $certificate['directory'];
+
+        return [$this->server($options + ['tls' => $tls, 'certificate' => $certificate['server']]), ['caFile' => $certificate['authority']]];
+    }
+
+    /**
      * @param array<string,mixed>             $profile
      * @param array<string,mixed>             $extra
      * @param array<string,list<string>>|null $hosts   Replaces the static host table
@@ -92,6 +108,9 @@ final class FileTransferWireTest extends TestCase
         ?array $hosts = null,
         string $username = 'transfer',
     ): FileTransferClientInterface {
+        if ($scheme === 'ftpes' && !self::libcurlHasExplicitTls()) {
+            self::markTestSkipped('The guard refuses ftpes with libcurl before 7.79.0');
+        }
         $this->harness?->restore();
         $this->harness = new ConnectionHarness(array_replace_recursive(
             [
@@ -186,6 +205,7 @@ final class FileTransferWireTest extends TestCase
             self::essential($server),
         );
         self::assertSame([['allow', null], ['allow', null]], $this->harness()->outcomes());
+        self::assertSame([0, 1], $this->harness()->operations());
     }
 
     public function testAPassiveReplyWithTheAddressOfTheServerOpensTheDataConnection(): void
@@ -204,6 +224,7 @@ final class FileTransferWireTest extends TestCase
         $client = $this->client($server);
         self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
         self::assertSame([['allow', null], ['deny', 'endpoint_mismatch']], $this->harness()->outcomes());
+        self::assertSame([0, 0], $this->harness()->operations());
         $events = $server->events();
         $decoys = array_values(array_filter($events, static fn (array $event): bool => $event['event'] === 'decoy-listener'));
         if ($decoys === [] || $decoys[0]['bound'] !== true) {
@@ -292,6 +313,9 @@ final class FileTransferWireTest extends TestCase
         // Without a pin the client resolves the target itself, so the target is an address there. The
         // certificate names the host, so TLS is covered in enforce mode.
         foreach ([['ftp', 'none', 'enforce'], ['ftpes', 'explicit', 'enforce'], ['ftps', 'implicit', 'enforce'], ['ftp', 'none', 'observe'], ['ftp', 'none', 'disabled']] as [$scheme, $tls, $mode]) {
+            if ($scheme === 'ftpes' && !self::libcurlHasExplicitTls()) {
+                continue;
+            }
             $server  = $this->server($options + ['tls' => $tls, 'certificate' => $certificate['server'], 'files' => ['/export/ten.bin' => '0123456789']]);
             $target  = $scheme . '://' . ($mode === 'enforce' ? 'files.fixture.test' : '127.0.0.1') . ':' . $server->port;
             $client  = $this->client($server, $scheme, ['target' => $target] + ($scheme === 'ftp' ? [] : ['caFile' => $certificate['authority']]), ['mode' => $mode]);
@@ -388,6 +412,12 @@ final class FileTransferWireTest extends TestCase
         return (string) $version['version'];
     }
 
+    /** Before 7.79.0 a reply of the server can cancel the upgrade to TLS, so the guard refuses ftpes there. */
+    private static function libcurlHasExplicitTls(): bool
+    {
+        return version_compare(self::libcurlVersion(), '7.79.0', '>=');
+    }
+
     public function testASizeInTheOpeningReplyOfAListingIsNotCompared(): void
     {
         // What a server counts there is not always what it sends: line endings are converted.
@@ -464,22 +494,6 @@ final class FileTransferWireTest extends TestCase
         self::assertSame('transfer_failed', self::outcome(static fn () => $client->uploadFrom('/export/short.bin', $short, 4096))[0]);
         self::assertSame(['policy', 'option_forbidden'], self::outcome(static fn () => $client->uploadFrom('/export/short.bin', 'not a stream', 1)));
         self::assertSame(['policy', 'option_forbidden'], self::outcome(static fn () => $client->uploadFrom('/export/short.bin', $short, -1)));
-    }
-
-    /**
-     * @param array<string,mixed> $options
-     *
-     * @return array{0:FakeFtpProcess,1:array<string,mixed>} The server, and what the profile needs to trust it
-     */
-    private function tlsServer(string $tls, string $name, array $options): array
-    {
-        if ($tls === 'none') {
-            return [$this->server($options), []];
-        }
-        $certificate          = ConnectionHarness::certificate($name);
-        $this->certificates[] = $certificate['directory'];
-
-        return [$this->server($options + ['tls' => $tls, 'certificate' => $certificate['server']]), ['caFile' => $certificate['authority']]];
     }
 
     /**
@@ -592,6 +606,16 @@ final class FileTransferWireTest extends TestCase
         self::assertSame('transfer_failed', self::outcome(static fn () => $client->downloadTo('/export/large.bin', $readOnly, 60000))[0]);
     }
 
+    public function testAFileAndAListingThatArriveInSeveralPartsAreReturnedCompletely(): void
+    {
+        $contents = str_repeat('0123456789', 4000);
+        $names    = array_map(static fn (int $number): string => sprintf('a-name-of-thirty-characters-%05d', $number), range(1, 700));
+        $server   = $this->server(['files' => ['/large.bin' => $contents] + array_fill_keys(array_map(static fn (string $name): string => '/export/' . $name, $names), '')]);
+        $client   = $this->client($server);
+        self::assertSame($contents, $client->download('/large.bin', 40000));
+        self::assertSame($names, $client->listDirectory('/export'));
+    }
+
     public function testRemoteFailuresAreCategoriesWithoutServerText(): void
     {
         $server = $this->server();
@@ -611,6 +635,160 @@ final class FileTransferWireTest extends TestCase
         }
         // The transfer was permitted: the decision is "allow", the failure is not a policy decision.
         self::assertSame([['allow', null]], $this->harness()->outcomes());
+    }
+
+    /**
+     * ProFTPD closes the data connection together with the refusal. With TLS, libcurl meets the broken
+     * handshake first: a download ends there, and an upload or a listing asks for another passive
+     * reply and reads the refusal instead. The category is the same as without TLS.
+     *
+     * @param array<string,string> $refuse
+     */
+    #[DataProvider('refusals')]
+    public function testARefusedFileHasItsCategoryAlsoWhenTheDataConnectionBreaks(string $scheme, string $tls, string $mode, array $refuse = []): void
+    {
+        // Outside enforcing mode the operating system resolves the name.
+        [$server, $profile] = $this->tlsServer($tls, 'localhost', ['refuse' => $refuse + [
+            // A reply has one code, also with several lines or with a number in its text.
+            'TYPE' => "200-the type\r\n200 ok",
+            'SIZE' => "550-not one of the 150 files\r\n550 no such file",
+            'RETR' => '550 no such file',
+            'STOR' => "553-not one of the 150 names\r\n553 could not create file",
+            'NLST' => '550 permission denied',
+        ]]);
+        $profile['target'] = $scheme . '://localhost:' . $server->port;
+        $client            = $this->client($server, $scheme, $profile, ['mode' => $mode], 'fixture pass 9', ['localhost' => ['127.0.0.1']]);
+        self::assertSame(['remote_not_found', 78], self::outcome(static fn () => $client->download('/export/missing.csv', 10)));
+        self::assertSame(['remote_denied', 25], self::outcome(static fn () => $client->upload('/export/report.csv', 'x')));
+        self::assertSame(['remote_not_found', 19], self::outcome(static fn () => $client->listDirectory('/export')));
+        // Each operation got as far as its data connection.
+        self::assertCount(3, array_keys($server->names(), 'data-contact', true), self::transcript($server->events()));
+        // The transfers were permitted: the refusal of the server is no decision of the policy.
+        self::assertSame($mode === 'disabled' ? [] : array_fill(0, 3, ['allow', null]), $this->harness()->outcomes());
+    }
+
+    public static function refusals(): iterable
+    {
+        yield 'without TLS' => ['ftp', 'none', 'enforce'];
+        yield 'explicit TLS' => ['ftpes', 'explicit', 'enforce'];
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            yield 'implicit TLS, ' . $mode => ['ftps', 'implicit', $mode];
+        }
+        yield 'implicit TLS, PASV refused as well' => ['ftps', 'implicit', 'enforce', ['PASV' => '550 permission denied']];
+    }
+
+    /** After a refused EPSV libcurl has asked for a passive reply twice and does not do it again. */
+    public function testAMissingFileHasItsCategoryAlsoWhenTheServerRefusesEpsv(): void
+    {
+        [$server, $profile] = $this->tlsServer('implicit', 'files.fixture.test', ['refuse' => [
+            'EPSV' => '550 permission denied',
+            'SIZE' => '550 no such file',
+            'RETR' => '550 no such file',
+        ]]);
+        $client = $this->client($server, 'ftps', $profile);
+        self::assertSame(['remote_not_found', 78], self::outcome(static fn () => $client->download('/export/missing.csv', 10)), self::transcript($server->events()));
+    }
+
+    /**
+     * ProFTPD answers 450 when its configuration forbids the list, and libcurl takes this code for a directory
+     * without files. With TLS and a new libcurl the broken handshake comes first and is no refusal of the file.
+     */
+    #[DataProvider('listsAnsweredWith450')]
+    public function testAListAnsweredWith450IsEmptyOrFails(string $scheme, string $tls): void
+    {
+        [$server, $profile] = $this->tlsServer($tls, 'files.fixture.test', ['refuse' => ['NLST' => '450 /export: No such file or directory']]);
+        $client             = $this->client($server, $scheme, $profile);
+        $names              = null;
+        $expected           = $tls === 'none' || version_compare(self::libcurlVersion(), '7.87.0', '<') ? [['none', null], []] : [['transfer_failed', 13], null];
+        $outcome            = self::outcome(static function () use ($client, &$names): void {
+            $names = $client->listDirectory('/export');
+        });
+        self::assertSame($expected, [$outcome, $names], self::transcript($server->events()));
+    }
+
+    public static function listsAnsweredWith450(): iterable
+    {
+        yield 'without TLS' => ['ftp', 'none'];
+        yield 'implicit TLS' => ['ftps', 'implicit'];
+    }
+
+    /**
+     * The handshake of the data connection breaks, and libcurl has read no refusal of the file: the
+     * server opened the transfer, or its reply to RETR comes too late.
+     *
+     * @param array<string,mixed> $options
+     */
+    #[DataProvider('brokenHandshakes')]
+    public function testABrokenHandshakeWithoutARefusalStaysAFailureOfTls(array $options, bool $refused = false): void
+    {
+        [$server, $profile] = $this->tlsServer('implicit', 'files.fixture.test', $options);
+        $client             = $this->client($server, 'ftps', $profile);
+        $libcurl            = self::libcurlVersion();
+        $expected           = match (true) {
+            // libcurl before 7.87.0 starts the handshake after the reply to RETR, so it reads the refusal.
+            $refused && version_compare($libcurl, '7.87.0', '<') => ['remote_not_found', 78],
+            // This release waits until its time limit when the server has opened a transfer.
+            !$refused && $libcurl === '8.6.0' => ['timeout', 28],
+            default                           => ['tls_failed', 35],
+        };
+        self::assertSame($expected, self::outcome(static fn () => $client->download('/export/report.csv', 100)), self::transcript($server->events()));
+    }
+
+    public static function brokenHandshakes(): iterable
+    {
+        yield 'an opened transfer' => [['refuse' => ['RETR' => '150 opening data connection']]];
+        yield 'an opened transfer after a refused SIZE' => [['refuse' => ['SIZE' => '550 not allowed', 'RETR' => '150 opening data connection']]];
+        yield 'a late refusal after a stated size' => [['refuse' => ['RETR' => '550 permission denied']], true];
+        yield 'a late refusal by a server without SIZE' => [['size' => false, 'refuse' => ['RETR' => '550 permission denied']], true];
+    }
+
+    /**
+     * The code 55x also answers a passive command that the server does not permit. It says nothing about
+     * the file then, which exists here.
+     *
+     * @param array<string,mixed>                $options
+     * @param list<array{0:string,1:string|int}> $expected
+     */
+    #[DataProvider('refusedPassiveCommands')]
+    public function testARefusedPassiveCommandIsNoRefusalOfTheFile(string $operation, string $scheme, string $tls, array $options, array $expected): void
+    {
+        [$server, $profile] = $this->tlsServer($tls, 'files.fixture.test', $options);
+        $client             = $this->client($server, $scheme, $profile);
+        $outcome            = self::outcome(static fn () => match ($operation) {
+            'download' => $client->download('/export/report.csv', 100),
+            'upload'   => $client->upload('/export/new.csv', 'x'),
+            'list'     => $client->listDirectory('/export'),
+        });
+        self::assertContains($outcome, $expected, self::transcript($server->events()));
+        self::assertSame([['allow', null]], $this->harness()->outcomes());
+    }
+
+    public static function refusedPassiveCommands(): iterable
+    {
+        foreach (['download', 'upload', 'list'] as $operation) {
+            // When libcurl notices the broken handshake only after the reply to TYPE, it asks for PASV again and takes the next reply for the one to PASV.
+            yield $operation . ', EPSV refused, and the data port breaks the handshake' => [$operation, 'ftps', 'implicit', ['refuse' => ['EPSV' => '550 permission denied'], 'brokenData' => true], [['tls_failed', 35], ['transfer_failed', 13]]];
+            yield $operation . ', EPSV and PASV refused' => [$operation, 'ftp', 'none', ['refuse' => ['EPSV' => '550 permission denied', 'PASV' => '550 permission denied']], [['transfer_failed', 13]]];
+            yield $operation . ', PASV refused, after EPSV named a closed port' => [$operation, 'ftp', 'none', ['refuse' => ['PASV' => '550 permission denied'], 'epsvReply' => '229 Entering Extended Passive Mode (|||65535|)'], [['transfer_failed', 13]]];
+        }
+    }
+
+    /** The data port breaks the handshake before a download gets as far as its file, and PASV is refused. */
+    public function testADownloadThatNeverAskedForItsFileIsNotRefused(): void
+    {
+        [$server, $profile] = $this->tlsServer('implicit', 'files.fixture.test', ['refuse' => ['PASV' => '550 permission denied'], 'brokenData' => true]);
+        $client             = $this->client($server, 'ftps', $profile);
+        // libcurl before 7.87.0 starts the handshake after the reply to RETR and does not ask for PASV.
+        $expected = version_compare(self::libcurlVersion(), '7.87.0', '<') ? ['tls_failed', 35] : ['transfer_failed', 13];
+        self::assertSame($expected, self::outcome(static fn () => $client->download('/export/report.csv', 100)), self::transcript($server->events()));
+    }
+
+    /** Without TLS libcurl reads the reply to RETR. Its own number stays, whatever SIZE was answered with. */
+    public function testTheNumberOfLibcurlStaysWhenItReadsTheRefusal(): void
+    {
+        $server = $this->server(['refuse' => ['SIZE' => '550 not allowed', 'RETR' => '450 file busy']]);
+        $client = $this->client($server);
+        self::assertSame(['remote_not_found', 19], self::outcome(static fn () => $client->download('/export/report.csv', 100)), self::transcript($server->events()));
     }
 
     public function testAnUnreachableServerIsAConnectFailure(): void
@@ -680,7 +858,7 @@ final class FileTransferWireTest extends TestCase
         yield 'loopback without the switch' => [['allowedCidrs' => ['10.23.5.0/24'], 'allowLoopback' => false], [], null, 'address_forbidden', 'loopback'];
         yield 'address outside the bound network' => [['allowedCidrs' => ['127.0.0.2/32']], [], null, 'endpoint_mismatch', 'loopback'];
         yield 'operator deny' => [[], ['deniedCidrs' => ['127.0.0.1/32']], null, 'address_forbidden', 'loopback'];
-        yield 'one of two addresses outside' => [[], [], ['files.fixture.test' => ['127.0.0.1', '10.23.5.12']], 'endpoint_mismatch', 'private_ipv4'];
+        yield 'one of two addresses outside' => [[], [], ['files.fixture.test' => ['127.0.0.1', '10.23.5.12']], 'endpoint_mismatch', 'mixed'];
         yield 'name the resolver does not know' => [[], [], ['other.fixture.test' => ['127.0.0.1']], 'resolution_unverified', 'unknown'];
     }
 
@@ -723,6 +901,7 @@ final class FileTransferWireTest extends TestCase
         self::assertSame(['policy', 'grant_invalid'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
         self::assertSame(0, $server->connectionsSoFar());
         self::assertSame([['allow', null], ['deny', 'grant_invalid']], $harness->outcomes());
+        self::assertSame([0, 0], $harness->operations());
     }
 
     public function testAServerThatNeverGreetsEndsInATimeoutWithinTheConnectBudget(): void
@@ -735,6 +914,41 @@ final class FileTransferWireTest extends TestCase
         // The server stays silent for four seconds; the connect budget ends the wait long before.
         self::assertLessThan(2.0, (hrtime(true) - $started) / 1e9);
         self::assertSame([['allow', null]], $this->harness()->outcomes());
+    }
+
+    /** libcurl before 8.6.0 looks at its time limit only when it waits, and more lines of the reply have come by then. */
+    public function testAReplyWithoutAnEndDoesNotOutlastTheTimeLimit(): void
+    {
+        $server = $this->server(['endless' => ['PWD' => '257-more']]);
+        $this->client($server);
+        $client = $this->harness()->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 1000, 1000);
+        foreach ([
+            'download' => static fn () => $client->download('/export/report.csv', 1024),
+            'upload'   => static fn () => $client->upload('/export/new.csv', 'x'),
+            'list'     => static fn () => $client->listDirectory('/export'),
+            'delete'   => static fn () => $client->delete('/export/report.csv'),
+        ] as $operation => $run) {
+            $started = hrtime(true);
+            $outcome = self::outcome($run);
+            // The server sends for four seconds.
+            self::assertLessThan(3.0, (hrtime(true) - $started) / 1e9, $operation);
+            // A libcurl that limits the length of a reply ends the operation earlier, for example that of Debian 12.
+            self::assertContains($outcome, [['timeout', 28], ['transfer_failed', 56]], $operation);
+        }
+        self::assertSame(array_fill(0, 4, ['allow', null]), $this->harness()->outcomes());
+    }
+
+    /** Some versions of libcurl wait for the reply to QUIT. The operation has its result by then and keeps it. */
+    public function testAGoodbyeWithoutAnEndChangesNoResult(): void
+    {
+        $server = $this->server(['endless' => ['QUIT' => '221-more']]);
+        $this->client($server);
+        $client  = $this->harness()->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 1000, 1000);
+        $started = hrtime(true);
+        self::assertSame(self::FILES['/export/report.csv'], $client->download('/export/report.csv', 1024));
+        self::assertSame(['remote_not_found', 78], self::outcome(static fn () => $client->download('/export/missing.csv', 1024)));
+        // The server sends for four seconds each time.
+        self::assertLessThan(6.0, (hrtime(true) - $started) / 1e9);
     }
 
     public function testObservingModeReportsAndTransfersWithoutThePin(): void
@@ -756,12 +970,14 @@ final class FileTransferWireTest extends TestCase
         putenv('ftp_proxy');
         putenv('all_proxy');
         self::assertSame([['would_deny', 'endpoint_mismatch'], ['unverifiable', 'proxy_unsupported']], $harness->outcomes());
+        self::assertSame([0, 0], $harness->operations());
 
         // The protections of the client itself hold in every mode.
         $harness->rows = [];
         self::assertSame(['policy', 'invalid_target'], self::outcome(static fn () => $client->download("/export/report.csv\r\nDELE /export/report.csv", 10)));
         self::assertSame(['size_limit_exceeded', 63], self::outcome(static fn () => $client->download('/export/report.csv', 3)));
         self::assertSame([['deny', 'invalid_target'], ['would_deny', 'endpoint_mismatch']], $harness->outcomes());
+        self::assertSame([0, 1], $harness->operations());
         self::assertNotContains('deleted', $server->names());
     }
 
@@ -1108,6 +1324,7 @@ final class FileTransferWireTest extends TestCase
         $client = $this->client($server, 'ftp', ['target' => 'ftp://127.0.0.1:' . $server->port, 'dataPorts' => [1, 1023]], ['mode' => 'observe']);
         self::assertSame("id;amount\r\n1;10\r\n", $client->download('/export/report.csv', 1024));
         self::assertSame([['allow', null], ['would_deny', 'endpoint_mismatch']], $this->harness()->outcomes());
+        self::assertSame([0, 0], $this->harness()->operations());
     }
 
     /**

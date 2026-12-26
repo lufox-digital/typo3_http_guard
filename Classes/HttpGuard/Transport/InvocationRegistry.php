@@ -39,8 +39,9 @@ final class InvocationRegistry
         string $scheme,
         ?HandlerStack $handler,
         bool $publicFetch = false,
+        ?string $correlationId = null,
     ): array {
-        $envelope              = new RequestEnvelope($origin, $scheme, $handler, $publicFetch);
+        $envelope              = new RequestEnvelope($origin, $scheme, $handler, $publicFetch, $correlationId);
         $token                 = new InvocationToken();
         $this->live[$envelope] = ['token' => $token, 'context' => $context];
 

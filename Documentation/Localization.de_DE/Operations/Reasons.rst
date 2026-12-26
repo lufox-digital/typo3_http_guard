@@ -15,14 +15,16 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Auslöser
       - Nächster Prüfschritt
     * - :literal:`invalid_target`
-      - Ungültige URI, verbotene rohe Syntax, Userinfo oder Fragment.
+      - Ungültige URI, verbotene rohe Syntax oder Userinfo.
       - Ursprünglichen String vor PSR-7-Erstellung untersuchen.
     * - :literal:`scheme_forbidden`
       - Anderes Scheme als HTTP/HTTPS.
       - Tatsächlichen Anwendungspfad korrigieren.
     * - :literal:`authority_mismatch`
-      - Host-Header passt nicht zur kanonischen URI-Authority.
-      - Host-/Port-Overrides im aufrufenden Code entfernen.
+      - Host-Header passt nicht zur kanonischen URI-Authority, oder eine
+        Middleware hat den Origin eines Requests nach seiner Prüfung geändert.
+      - Host-/Port-Overrides im aufrufenden Code oder in der Middleware
+        entfernen.
     * - :literal:`address_forbidden`
       - Verbotene Adressklasse, Betreiber-Sperre oder Kandidat außerhalb
         eines gebundenen Netzes.
@@ -59,11 +61,15 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Verbotene Redirect-Origin, Downgrade oder ungültige Redirectoption.
       - Tatsächliche Location und Profilregeln untersuchen.
     * - :literal:`configuration_invalid`
-      - Schemafehler, widersprüchliche Registry oder Middlewareposition oder ein
-        Request der RequestFactory oder des HTTP-Clients im Container, bevor
-        der Guard registriert ist.
+      - Schemafehler, widersprüchliche Registry oder Middlewareposition, eine
+        Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
+        erzeugt hat, oder ein Request der RequestFactory oder des HTTP-Clients
+        im Container, bevor der Guard registriert ist. Bei
+        :literal:`http-guard:doctor` auch ein Service-Container aus den Dateien
+        von 0.2.0 oder früher nach einem Update.
       - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
-        prüfen; fehlerhaften Deploymentstand beheben. Scheitert nur
+        prüfen; fehlerhaften Deploymentstand beheben. Nach einem Update zuerst
+        die Schritte unter :ref:`installation-update` ausführen. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine
         :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen, zum
         Beispiel weil sie das ganze Array :literal:`HTTP.handler` zuweist,

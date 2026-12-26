@@ -206,7 +206,7 @@ final class ContainerClientTest extends TestCase
         self::assertSame('project', $client->sendRequest(new Request('GET', self::ALLOWED))->getHeaderLine('X-Handler'));
         $client->getConfig('handler')->setHandler($this->network()(static fn (): null => null));
         self::assertSame($mode === 'enforce' ? 'authority_mismatch' : null, $this->refusal($client, self::ALLOWED . 'moved'));
-        self::assertSame(['enforce' => ['authority_mismatch'], 'observe' => ['address_forbidden'], 'disabled' => []][$mode], ClientLogWriter::$reasons);
+        self::assertSame($mode === 'disabled' ? [] : ['authority_mismatch'], ClientLogWriter::$reasons);
     }
 
     /**
@@ -514,6 +514,20 @@ final class ContainerClientTest extends TestCase
         self::assertSame([false, 'configuration_invalid', 3], [$result->payload['protected'], $result->payload['reasonCode'], $result->exitCode]);
     }
 
+    /**
+     * Without Composer, a process of PHP-FPM can build the service container after an update from the former Services.php that
+     * OPcache still holds. The client of such a container sends without the guard when it is needed before the registration.
+     */
+    public function testTheDoctorReportsAContainerFromTheFilesOfRelease015(): void
+    {
+        $container = $this->container('enforce', ['network' => $this->network()], file: dirname(__DIR__) . '/Fixtures/ServicesOfRelease015.php');
+        $early     = $container->get(ClientInterface::class);
+        $this->boot($container);
+        self::assertSame([null, 1], [$this->refusal($early), $this->sent]);
+        $result = $container->get(DiagnosticsService::class)->doctor();
+        self::assertSame([false, 'configuration_invalid', 3], [$result->payload['protected'], $result->payload['reasonCode'], $result->exitCode]);
+    }
+
     public static function usualClientFactory(): GuzzleClientFactory
     {
         return self::clientFactory((new GuzzleClientFactory())->getClient(...));
@@ -614,14 +628,15 @@ final class ContainerClientTest extends TestCase
         ClientLogWriter::$sends = true;
         self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
         self::assertSame(['address_forbidden', 'address_forbidden'], ClientLogWriter::$reasons);
-        // The limit ends with the entry.
+        // The refusal of the log server is logged once a minute.
         self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
-        self::assertCount(4, ClientLogWriter::$reasons);
+        self::assertCount(3, ClientLogWriter::$reasons);
     }
 
     /**
      * The guard decides about the request of such a writer only after the writer has returned. An endless chain of these
      * decisions would use up the entries of a minute, and the refusals of the application would be missing in the log.
+     * The refusal of the log server is logged once a minute.
      */
     public function testALogWriterThatDoesNotWaitLeavesTheRefusalsOfTheApplicationInTheLog(): void
     {
@@ -639,7 +654,7 @@ final class ContainerClientTest extends TestCase
                 self::assertSame('address_forbidden', $refusal->reasonCode());
             }
         }
-        self::assertSame([7001 => 5, 7002 => 5], array_count_values(ClientLogWriter::$ports));
+        self::assertSame([7001 => 5, 7002 => 1], array_count_values(ClientLogWriter::$ports));
     }
 
     /**
@@ -731,7 +746,7 @@ final class ContainerClientTest extends TestCase
         $client  = $client->getProperties()['inner'] ?? $client;
         $factory = $client->getFactory();
         $factory = is_array($factory) ? $factory[0] : null;
-        self::assertSame($created, $factory instanceof Definition && $factory->getClass() === ContainerClientFactory::class);
+        self::assertSame($created, $factory instanceof Reference && (string) $factory === 'nr_http_guard.guarded_clients');
     }
 
     public static function definitions(): iterable
@@ -784,11 +799,11 @@ final class ContainerClientTest extends TestCase
      * @param array<string, callable>                 $handlers the handlers of other extensions
      * @param (Closure(ContainerBuilder): mixed)|null $project  the services of a project
      */
-    private function container(string $mode, array $handlers = [], ?Closure $project = null): ContainerInterface
+    private function container(string $mode, array $handlers = [], ?Closure $project = null, string $file = 'Services.php'): ContainerInterface
     {
         $class = 'ContainerWithClient' . ++self::$containers;
         // TYPO3 changes and runs the exported code in the same way.
-        $code = preg_replace('/new ([^\(\s]+)\(/', '\\' . GeneralUtility::class . '::makeInstanceForDi(\\1::class, ', (new PhpDumper($this->services($mode, $handlers, $project)))->dump(['class' => $class]));
+        $code = preg_replace('/new ([^\(\s]+)\(/', '\\' . GeneralUtility::class . '::makeInstanceForDi(\\1::class, ', (new PhpDumper($this->services($mode, $handlers, $project, $file)))->dump(['class' => $class]));
         $file = tmpfile();
         fwrite($file, $code);
         require stream_get_meta_data($file)['uri'];
@@ -802,12 +817,13 @@ final class ContainerClientTest extends TestCase
      * @param array<string, callable>                 $handlers the handlers of other extensions
      * @param (Closure(ContainerBuilder): mixed)|null $project  the services of a project
      */
-    private function services(string $mode, array $handlers = [], ?Closure $project = null): ContainerBuilder
+    private function services(string $mode, array $handlers = [], ?Closure $project = null, string $file = 'Services.php'): ContainerBuilder
     {
         $this->fixture                                                                        = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $handlers], register: false);
         $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [LogLevel::WARNING => [ClientLogWriter::class => []]];
         // What the Core provides, as far as HTTP Guard needs it.
         $services = new ContainerBuilder();
+        $services->setAlias(ContainerInterface::class, 'service_container');
         $services->register(LogManager::class);
         $services->register(GuzzleClientFactory::class)->setPublic(true);
         $services->register(RequestFactory::class)->setFactory([ServiceProvider::class, 'getRequestFactory'])->setArguments([new Reference('service_container')])->setPublic(true);
@@ -816,7 +832,7 @@ final class ContainerClientTest extends TestCase
         $services->setAlias(ClientInterface::class, Client::class)->setPublic(true);
         $services->setAlias(GuzzleClientInterface::class, Client::class)->setPublic(true);
         $files = new FileLocator(dirname(__DIR__, 2) . '/Configuration');
-        (new PhpFileLoader($services, $files))->load('Services.php');
+        (new PhpFileLoader($services, $files))->load($file);
         (new YamlFileLoader($services, $files))->load('Services.yaml');
         $services->getDefinition(RegisterGuardListener::class)->setPublic(true);
         $services->getDefinition(PolicyRegistry::class)->setPublic(true);

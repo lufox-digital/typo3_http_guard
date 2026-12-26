@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
+use GuzzleHttp\Psr7\HttpFactory;
 use LogicException;
 use Netresearch\HttpGuard\AddressClassifier;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
@@ -169,6 +170,33 @@ final class CoreConfigurationShapeTest extends TestCase
         yield 'scalar' => [false];
         yield 'array' => [[]];
         yield 'same wrong object at both interfaces' => [new stdClass()];
+    }
+
+    public function testRawRegistrationAcceptsAPsr17FactoryOfAnotherPackage(): void
+    {
+        $replacement                = RequestFactoryCompatibility::replacementClass();
+        $factory                    = (new ReflectionClass($replacement))->newInstanceWithoutConstructor();
+        $GLOBALS['TYPO3_CONF_VARS'] = ['SYS' => ['Objects' => [RequestFactory::class => ['className' => $replacement]]]];
+        $asked                      = 0;
+        $psrFactory                 = static function () use (&$asked): object {
+            ++$asked;
+
+            return new HttpFactory();
+        };
+        (new RawRequestFactoryRegistration(static fn (): object => $factory, $psrFactory))->assertValid();
+        self::assertSame(1, $asked);
+    }
+
+    public function testRawRegistrationRejectsAnUnguardedFactoryOfTheCoreForPsr17(): void
+    {
+        $replacement                = RequestFactoryCompatibility::replacementClass();
+        $factory                    = (new ReflectionClass($replacement))->newInstanceWithoutConstructor();
+        $unguarded                  = (new ReflectionClass(RequestFactory::class))->newInstanceWithoutConstructor();
+        $GLOBALS['TYPO3_CONF_VARS'] = ['SYS' => ['Objects' => [RequestFactory::class => ['className' => $replacement]]]];
+        $registration               = new RawRequestFactoryRegistration(static fn (): object => $factory, static fn (): object => $unguarded);
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('configuration_invalid');
+        $registration->assertValid();
     }
 
     public function testRawRegistrationRejectsDistinctGuardedFactoryInstances(): void

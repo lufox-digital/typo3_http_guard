@@ -118,7 +118,7 @@ final class OfflineCurlMultiHandler
             if (!self::$autoResolve || $this->inner?->getState() !== PromiseInterface::PENDING) {
                 return;
             }
-            if (self::$emitHeaders) {
+            if (self::$emitHeaders && isset($this->leaf['on_headers'])) {
                 $this->callback('on_headers', $this->response, 'native-header-context');
             }
             if ($this->callbackFailure === null && isset($this->leaf['progress'])) {

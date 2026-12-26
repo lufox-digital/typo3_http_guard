@@ -18,6 +18,7 @@ use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\ReporterFunctionProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -159,6 +160,43 @@ final class DecisionReporterContractTest extends TestCase
         );
     }
 
+    /**
+     * A log writer can send its records over HTTP, for example to a central log system. It must not be called again for the
+     * decisions on its own requests: with a refused log system that would never end.
+     */
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testALogWriterIsNotCalledForTheRequestsThatItSendsItself(bool $fails): void
+    {
+        $rows     = [];
+        $reporter = null;
+        $reporter = new DecisionReporter(
+            GuardConfig::fromArray(['logging' => ['denyRateLimitPerMinute' => 2, 'allowedSampleRate' => 1]]),
+            new ReporterContractClock(),
+            function (array $row) use (&$rows, &$reporter, $fails): void {
+                $rows[] = $row['decision'];
+                if (count($rows) > 5) {
+                    return;
+                }
+                $reporter->report($this->event('allow'));
+                $reporter->report($this->event('deny'));
+                if ($fails) {
+                    throw new RuntimeException('The log system refused the record');
+                }
+            },
+        );
+        foreach (['deny', 'deny', 'allow'] as $decision) {
+            $reporter->report($this->event($decision));
+        }
+        self::assertSame(['deny', 'deny', 'allow'], $rows, 'The writer is called for the application only, and its own requests use up no budget');
+        self::assertSame($fails ? 3 : 0, $reporter->loggerFailureCount());
+        $counts = array_combine(
+            array_map(static fn (array $metric): string => $metric['labels']['decision'], $reporter->metrics()),
+            array_column($reporter->metrics(), 'count'),
+        );
+        self::assertSame(['deny' => 5, 'allow' => 4], $counts, 'Every decision is counted');
+    }
+
     public function testAbsentLoggerKeepsCountersWithoutAnInvocationFailure(): void
     {
         $reporter = new DecisionReporter(
@@ -212,7 +250,7 @@ final class DecisionReporterContractTest extends TestCase
         self::assertSame(1, ReporterFunctionProbe::$wipes);
     }
 
-    private function event(string $decision, string $host = 'api.example'): DecisionEvent
+    private function event(string $decision): DecisionEvent
     {
         return new DecisionEvent(
             1,
@@ -227,54 +265,8 @@ final class DecisionReporterContractTest extends TestCase
             443,
             'static',
             str_repeat('a', 24),
-            $host,
+            'api.example',
         );
-    }
-
-    /**
-     * A log writer may send its records to a server whose requests are decided on as well. While it waits, other
-     * requests of the application may be refused, and none of these servers may be missing in the log.
-     */
-    #[DataProvider('writers')]
-    public function testOnlyTheDecisionThatIsBeingWrittenIsNotWrittenAgain(string $hostMode, bool $fails): void
-    {
-        $waiting  = ['two.example', 'three.example'];
-        $written  = 0;
-        $reporter = null;
-        $reporter = new DecisionReporter(
-            GuardConfig::fromArray(['logging' => ['hostMode' => $hostMode, 'denyRateLimitPerMinute' => 13]]),
-            new ReporterContractClock(),
-            function () use (&$waiting, &$written, &$reporter, $fails): void {
-                ++$written;
-                $host = array_shift($waiting);
-                if ($host !== null) {
-                    $reporter?->report($this->event('deny', $host));
-                }
-                $reporter?->report($this->event('deny', 'logs.example'));
-                if ($fails) {
-                    throw new RuntimeException('A writer that fails');
-                }
-            },
-        );
-        $reporter->report($this->event('deny', 'one.example'));
-        // Each of the three servers of the application, and each time the log server.
-        self::assertSame(6, $written);
-        $reporter->report($this->event('deny', 'one.example'));
-        self::assertSame(8, $written);
-        // What is not written does not count for the limit of 13 records either.
-        for ($i = 0; $i < 5; ++$i) {
-            $reporter->report($this->event('deny', 'one.example'));
-        }
-        self::assertSame(13, $written);
-        self::assertSame($fails ? 13 : 0, $reporter->loggerFailureCount());
-    }
-
-    /** @return iterable<string,array{string,bool}> */
-    public static function writers(): iterable
-    {
-        yield 'with the host in the log' => ['plain', false];
-        yield 'without the host in the log' => ['hash', false];
-        yield 'a writer that fails' => ['plain', true];
     }
 
     #[DataProvider('hostPolicies')]

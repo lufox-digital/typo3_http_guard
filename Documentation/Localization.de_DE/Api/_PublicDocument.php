@@ -14,7 +14,8 @@ final readonly class PublicDocument
     }
     public function fetch(string $rawUrl): ResponseInterface
     {
-        (new TargetNormalizer())->assertRawUri($rawUrl);
-        return $this->client->fetch(new Uri($rawUrl));
+        $url = TargetNormalizer::withoutFragment($rawUrl);
+        (new TargetNormalizer())->assertRawUri($url);
+        return $this->client->fetch(new Uri($url));
     }
 }

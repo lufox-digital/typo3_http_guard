@@ -89,13 +89,16 @@ Public Fetch
         Accepts only GET or HEAD and creates its own public request
         without inherited credentials or a body.
 
-Public Fetch does not inherit authentication, cookies, client certificates,
-SSL keys, custom headers, bodies or query defaults from another client.
-Its fixed header list consists of :literal:`Accept`,
-:literal:`Accept-Encoding` and :literal:`User-Agent`. The query of an
-accepted target URI remains part of that URI and is not logged.
-Permitted public redirects can reach another origin without forwarding
-the secrets of an original integration request.
+Public Fetch does not inherit authentication, cookies, client certificates, SSL
+keys, custom headers, bodies or query defaults from another client. In observe
+and disabled mode, the native options in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['curl']` apply to it all the same, as
+to every request of TYPO3, including a login that is set there. Enforce mode
+refuses a request with such options. Its fixed header list consists of
+:literal:`Accept`, :literal:`Accept-Encoding` and :literal:`User-Agent`. The
+query of an accepted target URI remains part of that URI and is not logged.
+Permitted public redirects can reach another origin without forwarding the
+secrets of an original integration request.
 
 .. literalinclude:: _PublicDocument.php
     :language: php
@@ -111,16 +114,22 @@ Raw URLs and PSR-7
 =================
 
 :php:`TargetNormalizer::assertRawUri(string $uri)` checks forbidden syntax
-while the original string is still available. Reject fragments,
-including an empty :literal:`#`, backslashes, control characters and
-invalid raw forms before constructing a URI object.
+while the original string is still available. Reject backslashes, control
+characters and invalid raw forms before constructing a URI object.
 
-A PSR-7 URI object may already have discarded an empty fragment marker
-or encoded input. A later PSR-18 client cannot reconstruct that
-information. The TYPO3 RequestFactory adapter therefore checks raw
-strings before Guzzle. Custom PSR-18 applications validate the original
-URL themselves, as shown in the Public Fetch example. The same boundary
-applies to raw Vault resource URLs before constructing a
+A fragment such as :literal:`#prices` is for the browser that shows the page.
+No client sends it, so it is not part of the target. The guard removes it from
+the URL of a RequestFactory call, from a PSR-7 request and from the
+:literal:`Location` of a redirect, and judges and requests the rest.
+:php:`assertRawUri()` refuses every :literal:`#`. For a link that may have an
+anchor, call :php:`TargetNormalizer::withoutFragment(string $url)` first, check
+its result and use only this result.
+
+A PSR-7 URI object may already have encoded input. A later PSR-18 client
+cannot reconstruct that information. The TYPO3 RequestFactory adapter
+therefore checks raw strings before Guzzle. Custom PSR-18 applications
+validate the original URL themselves, as shown in the Public Fetch example.
+The same boundary applies to raw Vault resource URLs before constructing a
 RequestInterface object.
 
 .. _api-errors:
@@ -166,7 +175,9 @@ non-negative numbers, including zero. :literal:`verify` accepts a
 boolean or a readable CA bundle, subject to the TLS policy. Readable
 client certificates and SSL keys enable mTLS. :literal:`sink` can
 write to a file path, resource or PSR-7 stream without creating an
-additional response copy inside the guard.
+additional response copy inside the guard. Enforce mode refuses a URL in
+place of a certificate, a key or a CA bundle, and an FTP URL in
+:literal:`sink`: to look at such a file, PHP would connect to that server.
 
 Supported callbacks such as :literal:`on_headers`, :literal:`on_stats`
 and :literal:`progress` remain available; exceptions terminate the
@@ -182,30 +193,43 @@ A callback, resolver, decision reporter or log writer may send another
 guarded request through the same client. That nested request runs as its
 own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
-The nested request uses the same resolver and decision reporter. One of these
+The nested request uses the same resolver, decision reporter and log writer.
+
+The guard only counts the decisions on requests that a log writer sends while it
+writes a decision event of the guard, and on the requests that follow from their
+answers, such as a redirect. Otherwise each event would cause the next one. Once
+a minute it logs a refusal of such a request, so that the log shows when the
+policy refuses the log system.
+
+A request with which a log writer sends an entry of other code is an ordinary
+one. The log holds each refusal of it, up to
+:literal:`logging.denyRateLimitPerMinute`. When a refused log system uses up
+this limit, further refusals of that minute are missing in the log. Check the
+address of the log system with :literal:`http-guard:policy-check` first.
+
+While the log writer waits for its request, promise callbacks of the application
+can send further requests. Their refusals are logged. The guard recognizes whose
+request a callback sends when the callback gets the response or the failure
+itself. It cannot tell when the callback gets a value made from them, such as a
+token or the list of :php:`Utils::settle()`. Then it only counts a permission,
+and it logs a refusal once a minute for each server and reason.
+
+A log writer that collects its records and sends them later, for example at the
+end of the process, sends requests like any other code: the guard logs the
+decisions on them. The same holds for a request that such a callback sends after
+the writer has returned. Such a writer should send once and not until nothing is
+left, because with :literal:`logging.allowedSampleRate` set to 1 each request
+causes the next record.
+
+A decision reporter of your own that sends a request for every event has to skip
+the events whose property :php:`nested` is :php:`true`. A resolver of your own
 that sends a request for every call has to skip the calls that its own request
-causes; otherwise the requests nest without end.
+causes. Otherwise the requests nest without end. The events of other requests
+that are judged in the meantime reach the reporter after it has returned.
+
 A promise callback may also wait for another pending transfer of the same
 client, unless that transfer is being prepared or inside one of its
 callbacks at that moment, as described below.
-
-A log writer of TYPO3 that sends each entry with such a client is called once
-more, for the decision about its own request, but not for the decision about the
-request with which it sends this second entry, whether or not it waits for the
-answers. A request that it sends later, such as from a promise callback or at
-the end of the web request, counts as one of the application, so each logged
-decision about it causes the next entry. For such a writer, the policy has to
-permit the log server, an internal one with an endpoint profile, and
-:literal:`logging.allowedSampleRate` has to stay 0.
-
-While a log writer sends an entry with any Guzzle client, waiting promise
-callbacks of the application can run. When such a callback starts a request to
-the same server and port as the one in the entry, and the policy refuses it for
-the same reason, the log misses this refusal, also when the guard decides only
-after the writer has returned. A single request is enough, and a pool that sends
-many requests to one server is the common case. No log writer gets the missing
-entry, a file writer beside it included. The request is refused and counted as
-usual.
 
 A log writer that sends the log entries to a server in the internal network
 needs the client that is bound to an endpoint profile, see
@@ -287,13 +311,80 @@ guard is driving or awaiting at that moment, which need not be the one
 whose callback failed. The guard rejects that transfer and stops it, and a
 synchronous wait for it throws the library's :php:`LogicException`.
 
-Raw :literal:`curl` or cURL-multi options, :literal:`stream_context`,
-Unix sockets, proxy routes, custom handlers, transport sharing,
-delayed transport sends, debug dumps, unknown options and
-:literal:`stream=true` are rejected in the protected path. A response
+.. _api-refused-options:
+
+Options that the guard refuses
+------------------------------
+
+An option that could change the route of a request, or that the guard does not
+know, is refused in enforce mode before the request is sent. The reason code is
+:literal:`option_forbidden` unless the table names another one.
+
+..  list-table::
+    :header-rows: 1
+    :widths: 35 65
+
+    * - Option
+      - Refused value
+    * - :literal:`proxy`
+      - Every proxy, with :literal:`proxy_unsupported`. An empty string, an
+        empty array and :php:`null` are accepted.
+    * - :literal:`curl`, :literal:`curl_multi`, :literal:`stream_context`,
+        :literal:`transport_sharing`
+      - Every value, also an empty array. Digest and NTLM logins of Guzzle 7
+        set :literal:`curl` themselves; the guard recognizes exactly these two
+        settings.
+    * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion`
+      - Every value except :php:`false`
+    * - :literal:`read_timeout`, :literal:`crypto_method`,
+        :literal:`crypto_method_max`
+      - Every value
+    * - :literal:`allow_redirects`
+      - More redirects than :literal:`redirects.max`, with
+        :literal:`redirect_forbidden`
+    * - :literal:`verify`
+      - :php:`false` when :literal:`tls.requireVerification` is set
+    * - :literal:`auth`
+      - Everything except a list of user name, password and, optionally,
+        :literal:`basic`, :literal:`digest` or :literal:`ntlm`
+    * - :literal:`cert`, :literal:`ssl_key`
+      - A file that PHP cannot read, and an array without a passphrase
+    * - Options that the guard does not know
+      - Every value
+
+The type of a value counts: :literal:`http_errors` accepts :php:`false`, but not
+:php:`0`. Guzzle 8 rejects such a value itself, with an
+:php:`InvalidArgumentException`. Guzzle 7 converts a number that is given as
+text, such as :php:`'5'` for :literal:`timeout`; Guzzle 8 rejects it. A response
 sink file does not provide an alternative stream HTTP handler.
-Guzzle-internal Digest and NTLM control options, inspected at source
-level for Guzzle 7, are distinguished from arbitrary raw cURL options.
+
+Guzzle 8 also rejects a :literal:`handler` request option. With Guzzle 7 this
+option replaces the handlers of the client, and the request is sent without the
+guard.
+
+.. _api-concurrency:
+
+Several requests at the same time
+---------------------------------
+
+The requests of one client progress together, as with Guzzle. This holds for
+:php:`requestAsync()`, :php:`GuzzleHttp\Pool` and
+:php:`GuzzleHttp\Promise\Utils::settle()`: a wait for one promise also drives
+the other requests of the same client. Each client drives only its own
+requests, also when TYPO3 creates several clients. A request whose promise was
+dropped, for example because an exception left the method before
+:php:`wait()`, is therefore not sent by other code.
+
+A lookup blocks the PHP process. The guard resolves the names of all waiting
+requests before it sends the first of them. When a pool adds a request later,
+its lookup still counts against the :literal:`timeout` of the requests that are
+running then. Choose a longer :literal:`timeout` for a pool with many
+different host names; :ref:`security` names the time that a lookup can take.
+
+The option :literal:`delay` holds a request back for a number of milliseconds.
+Guzzle's retry middleware sets it for every further attempt. The guard resolves
+and judges the request after the delay, so a permission that has expired
+meanwhile refuses it.
 
 Cancellation and incremental streaming require an adapter that uses
 the associated internal progress driver. The recorded nr-vault reference

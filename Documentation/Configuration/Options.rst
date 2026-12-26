@@ -108,7 +108,8 @@ Redirects and TLS
     With 0, Public Fetch and, in :literal:`enforce` mode, clients built by
     the kernel and TYPO3 Core clients that set no redirects of their own
     follow no redirect, and a redirect response reaches the caller
-    unchanged.
+    unchanged. TYPO3 Core clients also follow none when the TYPO3 setting
+    :literal:`HTTP.allow_redirects` is :php:`false` or :php:`null`.
 
 .. confval:: tls.requireVerification
     :type: boolean

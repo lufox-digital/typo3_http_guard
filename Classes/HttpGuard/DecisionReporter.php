@@ -22,10 +22,15 @@ final class DecisionReporter implements DecisionReporterInterface
     private array $counts       = [];
     private float $windowStart  = -1;
     private int $windowCount    = 0;
+    private bool $windowNested  = false;
     private int $loggerFailures = 0;
+    private bool $logging       = false;
 
-    /** @var array<string,true> the decisions that the logger writes at this moment */
-    private array $writing = [];
+    /** @var array<string,true> the refusals whose origin the guard cannot tell and that have a record in this window */
+    private array $windowUnclear = [];
+
+    /** @var array<string,mixed>|null the record about a refused request of the log writer itself, until the writer has returned */
+    private ?array $nestedRecord = null;
 
     /** @param (Closure(array<string,mixed>): void)|null $logger */
     public function __construct(
@@ -40,21 +45,8 @@ final class DecisionReporter implements DecisionReporterInterface
         }
     }
 
-    /**
-     * The decisions that the logger writes at this moment. A request that starts now is one of the log writer, but the
-     * guard may decide about it only when the writer has returned. This list then belongs to its decision.
-     *
-     * @return array<string,true>
-     */
-    public function writing(): array
+    public function report(DecisionEvent $event): void
     {
-        return $this->writing;
-    }
-
-    /** @param array<string,true>|null $writing the list of writing() at the start of the request, null for the current one */
-    public function report(DecisionEvent $event, ?array $writing = null): void
-    {
-        $writing ??= $this->writing;
         $mode     = in_array($event->mode, ['enforce', 'observe', 'disabled'], true) ? $event->mode : 'enforce';
         $decision = in_array($event->decision, ['allow', 'deny', 'would_deny', 'unverifiable'], true) ? $event->decision : 'unverifiable';
         $reason   = $event->reasonCode === null ? null : (in_array($event->reasonCode, PolicyException::REASONS, true) ? $event->reasonCode : 'configuration_invalid');
@@ -65,10 +57,9 @@ final class DecisionReporter implements DecisionReporterInterface
         $key        = json_encode($labels, JSON_THROW_ON_ERROR);
         $this->counts[$key] ??= ['labels' => $labels, 'count' => 0];
         ++$this->counts[$key]['count'];
-        // A log writer may send each record with a guarded request. The decision about that request is a record as well,
-        // but not once more for the request that sends this second record: they would never end.
-        $record = serialize([$key, $event->scheme, $event->host, $event->port]);
-        if (isset($writing[$record])) {
+        if ($event->nested ? $decision === 'allow' : $this->logging) {
+            // The log writer itself sends a request, for example to a central log system. Its permission is only counted,
+            // because each record would cause the next one.
             return;
         }
         $logging = $this->config->data['logging'];
@@ -80,20 +71,33 @@ final class DecisionReporter implements DecisionReporterInterface
         } else {
             $now = $this->clock->monotonic();
             if ($this->windowStart < 0 || $now - $this->windowStart >= 60) {
-                $this->windowStart = $now;
-                $this->windowCount = 0;
+                $this->windowStart   = $now;
+                $this->windowCount   = 0;
+                $this->windowNested  = false;
+                $this->windowUnclear = [];
             }
-            if ($this->windowCount >= $logging['denyRateLimitPerMinute']) {
+            // The log writer can have sent this request. One record in this time then names the server that it did not reach.
+            $unclear = DecisionEventQueue::isUnclear($event->correlationId) ? implode(' ', [$reason, $event->scheme, $event->host, $event->port]) : null;
+            if ($unclear !== null && isset($this->windowUnclear[$unclear])) {
+                return;
+            }
+            // One record in this time says that the policy refuses the log system. A further one would cause the next.
+            if ($this->windowCount >= $logging['denyRateLimitPerMinute'] || $event->nested && $this->windowNested) {
                 return;
             }
             ++$this->windowCount;
+            $this->windowNested = $this->windowNested || $event->nested;
+            if ($unclear !== null) {
+                $this->windowUnclear[$unclear] = true;
+            }
         }
         if (!$this->logger instanceof Closure) {
             return;
         }
         $row = [
-            'version'        => 1,
-            'time'           => $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
+            'version' => DecisionEvent::VERSION,
+            // An event of another request may have waited until the log writer had returned.
+            'time'           => preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d\d:\d\d$/D', $event->time) === 1 ? $event->time : $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             'mode'           => $mode,
             'decision'       => $decision,
             'reasonCode'     => $reason,
@@ -120,13 +124,31 @@ final class DecisionReporter implements DecisionReporterInterface
                 }
             }
         }
-        [$outer, $this->writing] = [$this->writing, $writing + [$record => true]];
+        if ($this->logging) {
+            $this->nestedRecord = $row;
+
+            return;
+        }
+        $this->write($this->logger, $row);
+        if ($this->nestedRecord !== null) {
+            [$row, $this->nestedRecord] = [$this->nestedRecord, null];
+            $this->write($this->logger, $row);
+        }
+    }
+
+    /**
+     * @param Closure(array<string,mixed>): void $logger
+     * @param array<string,mixed>                $record
+     */
+    private function write(Closure $logger, array $record): void
+    {
+        $this->logging = true;
         try {
-            ($this->logger)($row);
+            $logger($record);
         } catch (Throwable) {
             ++$this->loggerFailures;
         } finally {
-            $this->writing = $outer;
+            $this->logging = false;
         }
     }
 

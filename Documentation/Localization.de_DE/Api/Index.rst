@@ -91,12 +91,15 @@ Public Fetch
         öffentlichen Request ohne geerbte Zugangsdaten oder Body auf.
 
 Public Fetch übernimmt keine Authentifizierung, Cookies, Clientzertifikate,
-SSL-Keys, benutzerdefinierte Headers, Bodies oder Query-Defaults eines
-anderen Clients. Seine feste Headerliste besteht aus :literal:`Accept`,
-:literal:`Accept-Encoding` und :literal:`User-Agent`. Die Query einer
-zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht geloggt.
-Erlaubte öffentliche Redirects können eine andere Origin erreichen, ohne
-dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
+SSL-Keys, benutzerdefinierte Headers, Bodies oder Query-Defaults eines anderen
+Clients. In den Modi observe und disabled gelten die nativen Optionen in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['curl']` trotzdem auch hier wie für
+jeden Request von TYPO3, auch ein dort gesetztes Login. Der Modus enforce lehnt
+einen Request mit solchen Optionen ab. Seine feste Headerliste besteht aus
+:literal:`Accept`, :literal:`Accept-Encoding` und :literal:`User-Agent`. Die
+Query einer zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht
+geloggt. Erlaubte öffentliche Redirects können eine andere Origin erreichen,
+ohne dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
 
 .. literalinclude:: _PublicDocument.php
     :language: php
@@ -112,16 +115,25 @@ Roh-URLs und PSR-7
 =================
 
 :php:`TargetNormalizer::assertRawUri(string $uri)` prüft verbotene Syntax,
-solange die unveränderte Zeichenkette vorhanden ist. Fragmente einschließlich
-eines leeren :literal:`#`, Backslashes, Steuerzeichen und ungültige rohe
-Schreibweisen sind vor der URI-Erstellung abzulehnen.
+solange die unveränderte Zeichenkette vorhanden ist. Backslashes,
+Steuerzeichen und ungültige rohe Schreibweisen sind vor der URI-Erstellung
+abzulehnen.
 
-Ein PSR-7-URI-Objekt kann ein leeres Fragmentkennzeichen bereits verworfen
-oder Eingaben kodiert haben. Ein späterer PSR-18-Client kann diese Information
-nicht rekonstruieren. Deshalb prüft der TYPO3-RequestFactory-Adapter rohe
-Strings vor Guzzle. Eigene PSR-18-Anwendungen prüfen die ursprüngliche URL
-selbst, wie im Public-Fetch-Beispiel. Diese Grenze gilt auch für rohe
-Vault-Resource-URLs vor Erstellung eines RequestInterface-Objekts.
+Ein Fragment wie :literal:`#preise` ist für den Browser bestimmt, der die Seite
+anzeigt. Kein Client sendet es, deshalb gehört es nicht zum Ziel. Der Guard
+entfernt es aus der URL eines RequestFactory-Aufrufs, aus einer PSR-7-Anfrage
+und aus dem :literal:`Location`-Header eines Redirects; den Rest prüft er und
+fragt ihn an. :php:`assertRawUri()` lehnt jedes :literal:`#` ab. Kann ein Link
+einen Anker haben, dann rufen Sie zuerst
+:php:`TargetNormalizer::withoutFragment(string $url)` auf, prüfen das Ergebnis
+und verwenden nur dieses Ergebnis.
+
+Ein PSR-7-URI-Objekt kann Eingaben bereits kodiert haben. Ein späterer
+PSR-18-Client kann diese Information nicht rekonstruieren. Deshalb prüft der
+TYPO3-RequestFactory-Adapter rohe Strings vor Guzzle. Eigene
+PSR-18-Anwendungen prüfen die ursprüngliche URL selbst, wie im
+Public-Fetch-Beispiel. Diese Grenze gilt auch für rohe Vault-Resource-URLs vor
+Erstellung eines RequestInterface-Objekts.
 
 .. _api-errors:
 
@@ -167,7 +179,10 @@ einschließlich null. :literal:`verify` akzeptiert Boolean oder ein lesbares
 CA-Bundle, unter Beachtung der TLS-Policy. Lesbare Clientzertifikate und
 SSL-Keys ermöglichen mTLS. :literal:`sink` kann in einen Dateipfad, eine
 Resource oder einen PSR-7-Stream schreiben, ohne eine zweite eigene
-Responsekopie im Guard anzulegen.
+Responsekopie im Guard anzulegen. Der Modus enforce verweigert eine URL an der
+Stelle eines Zertifikats, eines Schlüssels oder eines CA-Bundles und eine
+FTP-URL in :literal:`sink`: Um eine solche Datei anzusehen, würde PHP sich mit
+diesem Server verbinden.
 
 Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 :literal:`progress` bleiben erhalten; ihre Exceptions beenden den
@@ -184,31 +199,49 @@ denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
-Request nutzt denselben Resolver und Decision-Reporter. Sendet einer davon bei
-jedem Aufruf einen Request, muss er die Aufrufe überspringen, die sein eigener
-Request auslöst; sonst verschachteln sich die Requests ohne Ende.
+Request nutzt denselben Resolver, Decision-Reporter und Log-Writer.
+
+Entscheidungen über Anfragen, die ein Log-Writer sendet, während er ein
+Entscheidungsereignis des Guards schreibt, zählt der Guard nur, ebenso
+Entscheidungen über Anfragen, die aus deren Antworten folgen, etwa durch einen
+Redirect. Sonst würde jedes Ereignis das nächste verursachen. Einmal je Minute
+steht die Ablehnung einer solchen Anfrage im Log, damit zu erkennen ist, dass
+die Policy das Log-System ablehnt.
+
+Eine Anfrage, mit der ein Log-Writer einen Eintrag von anderem Code sendet, ist
+eine gewöhnliche Anfrage. Jede ihrer Ablehnungen steht im Log, bis zur
+Obergrenze :literal:`logging.denyRateLimitPerMinute`. Verbraucht ein abgelehntes
+Log-System diese Obergrenze, fehlen weitere Ablehnungen derselben Minute im Log.
+Die Adresse des Log-Systems am besten vorher mit
+:literal:`http-guard:policy-check` prüfen.
+
+Während der Log-Writer auf seine Anfrage wartet, können Promise-Callbacks der
+Anwendung weitere Anfragen senden. Deren Ablehnungen stehen im Log. Der Guard
+erkennt, wessen Anfrage ein Callback sendet, wenn der Callback die Antwort oder
+den Fehler selbst erhält. Erhält der Callback einen daraus gebildeten Wert, etwa
+ein Token oder die Liste von :php:`Utils::settle()`, erkennt der Guard das
+nicht. Dann zählt er eine Erlaubnis nur, und eine Ablehnung steht je Server und
+Grund einmal pro Minute im Log.
+
+Ein Log-Writer, der seine Einträge sammelt und später sendet, zum Beispiel am
+Ende des Prozesses, sendet Anfragen wie jeder andere Code: Der Guard
+protokolliert die Entscheidungen darüber. Das gilt auch für eine Anfrage, die
+ein solcher Callback sendet, nachdem der Writer zurückgekehrt ist. Ein solcher
+Writer sollte einmal senden und nicht so lange, bis nichts mehr übrig ist, denn
+mit dem Wert 1 für :literal:`logging.allowedSampleRate` verursacht jede Anfrage
+den nächsten Eintrag.
+
+Ein eigener Decision-Reporter, der bei jedem Ereignis eine Anfrage sendet, muss
+die Ereignisse überspringen, deren Eigenschaft :php:`nested` den Wert
+:php:`true` hat. Ein eigener Resolver, der bei jedem Aufruf eine Anfrage sendet,
+muss die Aufrufe überspringen, die seine eigene Anfrage auslöst. Sonst
+verschachteln sich die Anfragen ohne Ende. Die Ereignisse anderer Anfragen, über
+die der Guard in der Zwischenzeit entscheidet, erhält der Reporter nach seiner
+Rückkehr.
+
 Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer desselben
 Clients warten, außer dieser wird in diesem Moment vorbereitet oder steckt in
 einem seiner Callbacks, wie unten beschrieben.
-
-Ein Log-Writer von TYPO3, der jeden Eintrag mit einem solchen Client sendet,
-wird noch einmal aufgerufen, für die Entscheidung über seinen eigenen Request,
-aber nicht für die Entscheidung über den Request, mit dem er diesen zweiten
-Eintrag sendet, auch wenn er nicht auf die Antworten wartet. Ein Request, den er
-später sendet, etwa aus einem Promise-Callback oder am Ende des Web-Requests,
-zählt als Request der Anwendung, sodass jede geloggte Entscheidung darüber den
-nächsten Eintrag auslöst. Für einen solchen Writer muss die Policy den
-Log-Server erlauben, einen internen mit einem Endpoint-Profil, und
-:literal:`logging.allowedSampleRate` muss 0 bleiben.
-
-Während ein Log-Writer mit einem beliebigen Guzzle-Client einen Eintrag sendet,
-können wartende Promise-Callbacks der Anwendung laufen. Startet ein solcher
-Callback einen Request an denselben Server und Port wie den im Eintrag und lehnt
-die Policy ihn aus demselben Grund ab, fehlt diese Ablehnung im Log, auch wenn
-der Guard erst entscheidet, nachdem der Writer zurückgekehrt ist. Ein einzelner
-Request genügt; der übliche Fall ist ein Pool, der viele Requests an einen
-Server sendet. Kein Log-Writer erhält den fehlenden Eintrag, auch kein
-File-Writer daneben. Der Request wird wie üblich abgelehnt und gezählt.
 
 Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
 braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
@@ -337,13 +370,81 @@ den er wartet, auch wenn der fehlgeschlagene Callback zu einem anderen
 Transfer gehört. Der Guard weist diesen Transfer ab und bricht ihn ab, und ein
 synchrones Warten auf ihn wirft die :php:`LogicException` der Bibliothek.
 
-Rohe :literal:`curl`-/cURL-multi-Optionen, :literal:`stream_context`,
-Unix-Sockets, Proxy-Routen, eigene Handler, Transport-Sharing,
-verzögerter Transportversand, Debug-Dumps, unbekannte Optionen und
-:literal:`stream=true` werden im geschützten Pfad abgelehnt. Eine
-Response-Sink-Datei ist kein alternativer Stream-HTTP-Handler.
-Guzzle-intern erzeugte und quellgeprüfte Digest-/NTLM-Steuerung unter
-Guzzle 7 ist von beliebigen rohen cURL-Optionen unterschieden.
+.. _api-refused-options:
+
+Optionen, die der Guard ablehnt
+-------------------------------
+
+Eine Option, die den Weg einer Anfrage ändern könnte oder die der Guard nicht
+kennt, lehnt er im Durchsetzungsmodus ab, bevor die Anfrage gesendet wird. Der
+Ursachencode ist :literal:`option_forbidden`, sofern die Tabelle keinen anderen
+nennt.
+
+..  list-table::
+    :header-rows: 1
+    :widths: 35 65
+
+    * - Option
+      - Abgelehnter Wert
+    * - :literal:`proxy`
+      - Jeder Proxy, mit :literal:`proxy_unsupported`. Eine leere Zeichenkette,
+        ein leeres Array und :php:`null` sind erlaubt.
+    * - :literal:`curl`, :literal:`curl_multi`, :literal:`stream_context`,
+        :literal:`transport_sharing`
+      - Jeder Wert, auch ein leeres Array. Für Digest- und NTLM-Anmeldungen
+        setzt Guzzle 7 :literal:`curl` selbst; der Guard erkennt genau diese
+        beiden Einstellungen.
+    * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion`
+      - Jeder Wert außer :php:`false`
+    * - :literal:`read_timeout`, :literal:`crypto_method`,
+        :literal:`crypto_method_max`
+      - Jeder Wert
+    * - :literal:`allow_redirects`
+      - Mehr Redirects als :literal:`redirects.max`, mit
+        :literal:`redirect_forbidden`
+    * - :literal:`verify`
+      - :php:`false`, wenn :literal:`tls.requireVerification` gesetzt ist
+    * - :literal:`auth`
+      - Alles außer einer Liste aus Benutzername, Passwort und, wenn
+        gewünscht, :literal:`basic`, :literal:`digest` oder :literal:`ntlm`
+    * - :literal:`cert`, :literal:`ssl_key`
+      - Eine Datei, die PHP nicht lesen kann, und ein Array ohne Passphrase
+    * - Optionen, die der Guard nicht kennt
+      - Jeder Wert
+
+Der Typ eines Werts zählt: :literal:`http_errors` akzeptiert :php:`false`, aber
+nicht :php:`0`. Guzzle 8 weist einen solchen Wert selbst ab, mit einer
+:php:`InvalidArgumentException`. Eine als Text angegebene Zahl, zum Beispiel
+:php:`'5'` für :literal:`timeout`, wandelt Guzzle 7 um; Guzzle 8 weist sie ab.
+Eine Response-Sink-Datei ist kein alternativer Stream-HTTP-Handler.
+
+Guzzle 8 weist auch die Anfrageoption :literal:`handler` ab. Bei Guzzle 7 ersetzt
+sie die Handler des Clients, und die Anfrage wird ohne den Guard gesendet.
+
+.. _api-concurrency:
+
+Mehrere Anfragen gleichzeitig
+-----------------------------
+
+Die Anfragen eines Clients kommen gemeinsam voran, wie bei Guzzle. Das gilt für
+:php:`requestAsync()`, :php:`GuzzleHttp\Pool` und
+:php:`GuzzleHttp\Promise\Utils::settle()`: Wer auf ein Promise wartet, treibt
+auch die übrigen Anfragen desselben Clients an. Jeder Client treibt nur seine
+eigenen Anfragen an, auch wenn TYPO3 mehrere Clients erzeugt. Eine Anfrage, deren
+Promise verworfen wurde, etwa weil eine Exception die Methode vor
+:php:`wait()` verlassen hat, sendet daher kein anderer Code.
+
+Eine Namensauflösung blockiert den PHP-Prozess. Der Guard löst die Namen aller
+wartenden Anfragen auf, bevor er die erste von ihnen sendet. Fügt ein Pool später
+eine Anfrage hinzu, zählt deren Namensauflösung trotzdem zum
+:literal:`timeout` der Anfragen, die dann bereits laufen. Wählen Sie für einen
+Pool mit vielen verschiedenen Hostnamen einen längeren :literal:`timeout`; wie
+lange eine Namensauflösung dauern kann, steht unter :ref:`security`.
+
+Die Option :literal:`delay` hält eine Anfrage um eine Anzahl Millisekunden
+zurück. Die Retry-Middleware von Guzzle setzt sie für jeden weiteren Versuch. Der
+Guard löst den Namen erst nach dieser Zeit auf und beurteilt die Anfrage dann.
+Ist eine Freigabe inzwischen abgelaufen, lehnt er die Anfrage ab.
 
 Abbruch und inkrementelles Streaming benötigen einen Adapter, der den
 zugehörigen internen Fortschrittstreiber verwendet. Der aufgezeichnete

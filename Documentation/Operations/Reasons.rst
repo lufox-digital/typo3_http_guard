@@ -15,14 +15,15 @@ investigation; it does not permit an automatic replacement transport.
       - Trigger
       - Next check
     * - :literal:`invalid_target`
-      - Invalid URI, forbidden raw syntax, userinfo or fragment.
+      - Invalid URI, forbidden raw syntax or userinfo.
       - Inspect the original string before PSR-7 construction.
     * - :literal:`scheme_forbidden`
       - Scheme other than HTTP or HTTPS.
       - Correct the actual application path.
     * - :literal:`authority_mismatch`
-      - Host header does not match the canonical URI authority.
-      - Remove host or port overrides from the calling code.
+      - Host header does not match the canonical URI authority, or a
+        middleware changed the origin of a request after its check.
+      - Remove host or port overrides from the calling code or the middleware.
     * - :literal:`address_forbidden`
       - Forbidden address class, operator restriction or candidate outside
         a bound network.
@@ -57,11 +58,14 @@ investigation; it does not permit an automatic replacement transport.
       - Forbidden redirect origin, downgrade or invalid redirect option.
       - Inspect the actual Location and profile rules.
     * - :literal:`configuration_invalid`
-      - Schema error, inconsistent registry or middleware position, or a
+      - Schema error, inconsistent registry or middleware position, a request
+        factory that code created with a client factory class of its own, or a
         request of the RequestFactory or of the container's HTTP client before
-        the guard is registered.
+        the guard is registered. In :literal:`http-guard:doctor` also a service
+        container from the files of 0.2.0 or earlier after an update.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
-        correct the invalid deployment configuration. If only
+        correct the invalid deployment configuration. After an update, first
+        take the steps in :ref:`installation-update`. If only
         :literal:`typo3 setup` fails, check whether an
         :file:`ext_localconf.php` does not tolerate running twice, for
         example because it assigns the whole array :literal:`HTTP.handler`

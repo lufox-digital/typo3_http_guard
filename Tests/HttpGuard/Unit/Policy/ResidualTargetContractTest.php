@@ -73,6 +73,48 @@ final class ResidualTargetContractTest extends TestCase
         yield 'above HTTP default' => ['http', 81];
     }
 
+    #[DataProvider('urlsWithFragments')]
+    public function testAFragmentIsNotPartOfTheTarget(string $url, string $target): void
+    {
+        self::assertSame($target, TargetNormalizer::withoutFragment($url));
+        (new TargetNormalizer())->assertRawUri(TargetNormalizer::withoutFragment($url));
+        $normalized = (new TargetNormalizer())->normalize(new Request('GET', $url));
+        self::assertSame('api.example', $normalized->host);
+        self::assertSame($target, (string) $normalized->canonicalRequest->getUri());
+    }
+
+    /** @return iterable<string,array{string,string}> */
+    public static function urlsWithFragments(): iterable
+    {
+        yield 'none' => ['https://api.example/a?b=c', 'https://api.example/a?b=c'];
+        yield 'anchor' => ['https://api.example/a?b=c#part', 'https://api.example/a?b=c'];
+        yield 'empty' => ['https://api.example/a#', 'https://api.example/a'];
+        yield 'more than one number sign' => ['https://api.example/a#b#c', 'https://api.example/a'];
+        yield 'what looks like another authority' => ['https://api.example#@erp.test/', 'https://api.example'];
+        yield 'what looks like another URL' => ['https://api.example/#https://erp.test/', 'https://api.example/'];
+        yield 'characters that a target may not have' => ["https://api.example/a#b\\c d\t", 'https://api.example/a'];
+    }
+
+    public function testAnEncodedNumberSignIsPartOfTheTarget(): void
+    {
+        self::assertSame('https://api.example/a%23b', TargetNormalizer::withoutFragment('https://api.example/a%23b'));
+        $target = (new TargetNormalizer())->normalize(new Request('GET', 'https://api.example/a%23b'));
+        self::assertSame('https://api.example/a%23b', (string) $target->canonicalRequest->getUri());
+    }
+
+    public function testAUriThatKeepsItsFragmentIsRefused(): void
+    {
+        $uri = new class ('https://api.example/a#part') extends Uri {
+            public function withFragment($fragment): \Psr\Http\Message\UriInterface
+            {
+                return $this;
+            }
+        };
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('invalid_target');
+        (new TargetNormalizer())->normalize(new Request('GET', $uri));
+    }
+
     public function testUriObjectCannotHideMalformedRawAuthorityFromNormalization(): void
     {
         $uri = new class ('https://api.example') extends Uri {

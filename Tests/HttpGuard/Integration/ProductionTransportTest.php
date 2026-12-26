@@ -12,6 +12,7 @@ namespace Netresearch\HttpGuard\Tests\Integration;
 use Closure;
 use DateTimeImmutable;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\Create;
@@ -22,8 +23,8 @@ use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\Utils;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
-use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
+use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
+use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory, Psr18Client};
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\{PreserveGlobalState, RunInSeparateProcess};
 use PHPUnit\Framework\TestCase;
@@ -139,6 +140,7 @@ final class ProductionTransportTest extends TestCase
         ?TransportResolver $resolver = null,
         ?TransportStackProvider $provider = null,
         ?TransportClock $clock = null,
+        ?DecisionReporterInterface $reporter = null,
     ): array {
         $config = GuardConfig::fromArray($input);
         $clock ??= new TransportClock();
@@ -150,7 +152,7 @@ final class ProductionTransportTest extends TestCase
             $resolver,
             $registry,
             $clock,
-            new NullDecisionReporter(),
+            $reporter ?? new NullDecisionReporter(),
         );
 
         return [new GuardedClientFactory($engine, $config, $registry, $provider), $resolver, $clock, $registry];
@@ -266,7 +268,7 @@ final class ProductionTransportTest extends TestCase
         $resolver->answers['erp.test'] = [['10.23.4.12']];
         [$factory]                     = $this->fixture($this->endpoint(), $resolver);
         $request                       = new Request('POST', 'http://erp.test:8090/echo', ['X-Synthetic-Secret' => 'test-only'], 'body-secret');
-        $this->zeroContact(fn () => $factory->publicClient()->sendRequest($request), 'address_forbidden');
+        $this->zeroContact(fn () => (new Psr18Client($factory->createTransport()))->sendRequest($request), 'address_forbidden');
         $response = $factory->forEndpoint('erp')->sendRequest($request);
         $echo     = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('private', $echo['label']);
@@ -296,8 +298,7 @@ final class ProductionTransportTest extends TestCase
         );
         [$factory] = $this->fixture($this->endpoint(), $resolver);
         $this->zeroContact(
-            fn () => $factory
-                ->publicClient()
+            fn () => (new Psr18Client($factory->createTransport()))
                 ->sendRequest(new Request('POST', 'http://erp.test:8090/echo', ['nr_http_guard_grant' => 'erp'])),
             'address_forbidden',
         );
@@ -387,6 +388,22 @@ final class ProductionTransportTest extends TestCase
         self::assertSame(0, $binding->driver->counters()['active']);
     }
 
+    /** The middleware asks for the second attempt after one second unless the caller sets another delay. */
+    public function testTheRetryMiddlewareOfGuzzleWorksWithItsDefaultDelay(): void
+    {
+        $retry     = Middleware::retry(static fn (int $retries, mixed $request, mixed $response = null): bool => $retries === 0 && $response?->getStatusCode() === 200);
+        [$factory] = $this->fixture([], null, new TransportStackProvider([$retry]));
+        $binding   = $factory->createTransport();
+        $before    = $this->counters();
+        $start     = hrtime(true);
+        $response  = $binding->client->request('GET', 'http://guard.test:8090/echo?retry');
+        $elapsed   = (hrtime(true) - $start) / 1e9;
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame($before['public-a']['requests'] + 2, $this->counters()['public-a']['requests']);
+        self::assertGreaterThanOrEqual(1.0, $elapsed);
+        self::assertLessThan(1.5, $elapsed, 'The delay counts once');
+    }
+
     public function testRetryAfterGrantExpiryCannotContactAgain(): void
     {
         $clock                         = new TransportClock();
@@ -463,9 +480,28 @@ final class ProductionTransportTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(2, $binding->driver->counters()['created']);
         $before   = $this->counters();
-        $response = $factory->publicClient()->sendRequest(new Request('GET', 'http://guard.test:8090/redirect-same'));
+        $response = (new Psr18Client($factory->createTransport()))->sendRequest(new Request('GET', 'http://guard.test:8090/redirect-same'));
         self::assertSame(302, $response->getStatusCode());
         self::assertSame($before['public-a']['requests'] + 1, $this->counters()['public-a']['requests']);
+    }
+
+    public function testAnAnchorIsNeitherRefusedNorSent(): void
+    {
+        $rewrite = static fn (
+            callable $next,
+        ) => static fn (RequestInterface $request, array $options) => $next($request, $options)->then(
+            static fn (
+                ResponseInterface $response,
+            ) => $response->hasHeader('Location') ? $response->withHeader('Location', '/echo?after=1#https://erp.test/') : $response,
+        );
+        [$factory] = $this->fixture([], null, new TransportStackProvider([$rewrite]));
+        $before    = $this->counters();
+        $binding   = $factory->createTransport();
+        foreach (['/echo?plain=1#@erp.test/' => '/echo?plain=1', '/redirect-same' => '/echo?after=1'] as $asked => $served) {
+            $response = $binding->client->request('GET', 'http://guard.test:8090' . $asked);
+            self::assertSame($served, json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR)['path']);
+        }
+        self::assertSame($before['private']['tcp'], $this->counters()['private']['tcp']);
     }
 
     public function testLateResponseLocationAndSecretCrossOriginCannotFollow(): void
@@ -593,6 +629,36 @@ final class ProductionTransportTest extends TestCase
         $this->assertConnectionClosed($this->connectionForPath($path), $path);
     }
 
+    /** Guzzle repeats such a request itself, which one decision does not permit. The policy allows the server, so it is no refusal. */
+    public function testAnAnswerThatBreaksOffIsAFailureOfTheServer(): void
+    {
+        $reporter = new class implements DecisionReporterInterface {
+            /** @var list<string> */
+            public array $decisions = [];
+
+            public function report(DecisionEvent $event): void
+            {
+                $this->decisions[] = $event->decision;
+            }
+        };
+        [$factory] = $this->fixture(reporter: $reporter);
+        $client    = $factory->createTransport()->client;
+        $requests  = fn (): int => $this->counters()['public-a']['paths']['/cut'] ?? 0;
+        foreach (['GET' => null, 'POST' => 'order'] as $method => $body) {
+            $before = $requests();
+            try {
+                $client->request($method, 'http://guard.test:8090/cut', ['body' => $body]);
+                self::fail('An answer without its headers was accepted');
+            } catch (GuzzleException $failure) {
+                self::assertNotInstanceOf(PolicyException::class, $failure);
+                // Guzzle itself writes of three attempts here and blames the body of the request.
+                self::assertStringStartsWith('cURL error 0: The connection closed before a complete response header block was received (', $failure->getMessage());
+            }
+            self::assertSame(1, $requests() - $before, $method);
+        }
+        self::assertSame(['allow', 'allow'], $reporter->decisions);
+    }
+
     public function testParallelSameAuthorityPlansCannotContaminate(): void
     {
         $resolver                        = new TransportResolver();
@@ -618,6 +684,76 @@ final class ProductionTransportTest extends TestCase
         self::assertSame(4, $binding->driver->counters()['nativeConstructed']);
         self::assertSame(4, $binding->driver->counters()['peak']);
         self::assertSame(0, $binding->driver->counters()['active']);
+    }
+
+    /** An ordinary client resolves names in the background. Here the lookup of the second request blocks the process. */
+    public function testASlowLookupDoesNotUseUpTheTimeoutOfTheRequestBeforeIt(): void
+    {
+        $resolver                        = new TransportResolver();
+        $resolver->answers['other.test'] = [['203.0.115.101']];
+        $resolver->after                 = static function () use ($resolver): void {
+            if ($resolver->calls === 2) {
+                usleep(1_200_000);
+            }
+        };
+        [$factory] = $this->fixture([], $resolver);
+        $binding   = $factory->createTransport();
+        $first     = $binding->client->requestAsync('GET', 'http://guard.test:8090/slow?first', ['timeout' => 1.0]);
+        $second    = $binding->client->requestAsync('GET', 'http://other.test:8090/echo?second');
+        self::assertSame('first-middle-last', (string) $first->wait()->getBody());
+        self::assertSame(200, $second->wait()->getStatusCode());
+        self::assertSame(2, $resolver->calls);
+    }
+
+    /**
+     * TYPO3 builds a client for every use, and all of them share one pair of handlers. The first client starts a request,
+     * and an exception in its caller drops the promise. The second client belongs to other code.
+     */
+    public function testARequestWhosePromiseWasDroppedIsNotSentByAnotherClientWithTheSameHandlers(): void
+    {
+        [$factory] = $this->fixture();
+        $pair      = $factory->middlewarePair();
+        $client    = static function () use ($pair): Client {
+            $stack = HandlerStack::create();
+            $stack->push($pair->boundary, 'nr/http-guard-boundary');
+            $stack->push($pair->terminal, 'nr/http-guard-terminal');
+
+            return new Client(['handler' => $stack]);
+        };
+        $before = $this->counters();
+        $client()->requestAsync('POST', 'http://guard.test:8090/echo?dropped', ['body' => 'synthetic-order']);
+        self::assertSame(200, $client()->request('GET', 'http://guard.test:8090/echo?next')->getStatusCode());
+        $after = $this->counters();
+        self::assertSame($before['public-a']['tcp'] + 1, $after['public-a']['tcp']);
+        self::assertSame($before['public-a']['requests'] + 1, $after['public-a']['requests']);
+    }
+
+    /** Guzzle 8 logs in with a request of its own and hands the sink of the caller on under an internal name. */
+    public function testADigestLoginWritesTheFinalResponseToTheSinkOfTheCaller(): void
+    {
+        [$factory] = $this->fixture();
+        $binding   = $factory->createTransport();
+        $sink      = tempnam(sys_get_temp_dir(), 'nr-http-guard-');
+        try {
+            $response = $binding->client->request('GET', 'http://guard.test:8090/digest', ['auth' => ['synthetic-user', 'synthetic-password', 'digest'], 'sink' => $sink]);
+            self::assertSame(200, $response->getStatusCode());
+            $answer = json_decode((string) file_get_contents($sink), true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame('/digest', $answer['path']);
+            self::assertStringContainsString('uri="/digest"', $answer['headers']['Authorization']);
+        } finally {
+            // Delete exactly the file this test created with tempnam; no response controls its path.
+            // nosemgrep: php.lang.security.unlink-use.unlink-use
+            unlink($sink);
+        }
+    }
+
+    public function testEveryMultiplexValueThatNeedsNoSecondRequestCanBeSent(): void
+    {
+        [$factory] = $this->fixture();
+        $client    = $factory->createTransport()->client;
+        foreach (['none', 'eager', 'wait'] as $value) {
+            self::assertSame(200, $client->request('GET', 'http://guard.test:8090/echo', ['multiplex' => $value])->getStatusCode(), $value);
+        }
     }
 
     public function testNestedGuardedRequestDuringResolutionSendsEachRequestExactlyOnce(): void
@@ -921,7 +1057,6 @@ final class ProductionTransportTest extends TestCase
         foreach ([
             ['stream' => true],
             ['stream_context' => []],
-            ['delay' => 1],
             ['transport_sharing' => 'persistent'],
             ['unknown-route' => 'synthetic'],
         ] as $options) {
@@ -1187,8 +1322,7 @@ final class ProductionTransportTest extends TestCase
         [$factory] = $this->fixture();
         foreach (['other.test:8090', 'guard.test:8092'] as $host) {
             $this->zeroContact(
-                fn () => $factory
-                    ->publicClient()
+                fn () => (new Psr18Client($factory->createTransport()))
                     ->sendRequest(new Request('GET', 'http://guard.test:8090/echo', ['Host' => $host])),
                 'authority_mismatch',
             );
@@ -1375,7 +1509,7 @@ final class ProductionTransportTest extends TestCase
             ];
             [$factory] = $this->fixture(['endpoints' => ['loop' => $profile]]);
             $this->zeroContact(
-                fn () => $factory->publicClient()->sendRequest(new Request('GET', $origin . '/echo')),
+                fn () => (new Psr18Client($factory->createTransport()))->sendRequest(new Request('GET', $origin . '/echo')),
                 'address_forbidden',
             );
             $binding  = $factory->createTransport([], 'loop');
@@ -1469,10 +1603,10 @@ final class ProductionTransportTest extends TestCase
         $config   = GuardConfig::fromArray(['mode' => 'observe']);
         $clock    = new TransportClock();
         $registry = new PolicyRegistry($config, $clock);
-        $reporter = new class implements \Netresearch\HttpGuard\DecisionReporterInterface {
+        $reporter = new class implements DecisionReporterInterface {
             public array $events = [];
 
-            public function report(\Netresearch\HttpGuard\DecisionEvent $event): void
+            public function report(DecisionEvent $event): void
             {
                 $this->events[] = $event;
             }

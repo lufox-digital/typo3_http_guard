@@ -100,11 +100,12 @@ try {
         'address_forbidden',
         'directly_made_factory_is_guarded',
     );
-    rejected(
-        fn () => $requestFactory->request('http://guard.test:8080/a#', 'GET', ['allow_redirects' => false], 'request'),
-        'invalid_target',
-        'core_raw_empty_fragment_denied_before_uri_construction',
-    );
+    record(GeneralUtility::getUrl('http://erp.test:8080/a') === false, 'core_get_url_treats_a_refusal_as_a_failed_request');
+    foreach (['', 'part', "\u{fc}ber uns"] as $fragment) {
+        $response = $direct->request('http://guard.test:8080/a#' . $fragment, 'GET', ['allow_redirects' => false], 'request');
+        $body     = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        record($body['server'] === 'U' && $body['path'] === '/a', 'core_raw_fragment_is_dropped_before_the_request');
+    }
     rejected(
         fn () => $requestFactory->request('http://guard.test:8080/a\b', 'GET', ['allow_redirects' => false], 'request'),
         'invalid_target',
@@ -231,7 +232,6 @@ try {
     $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = $registry;
     foreach ([
         ['stream' => true],
-        ['delay' => 1],
         ['unknown_transport_option' => true],
         ['curl' => [CURLOPT_CONNECT_TO => ['guard.test:8080:10.23.5.12:8080']]],
     ] as $options) {

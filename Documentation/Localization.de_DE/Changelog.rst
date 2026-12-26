@@ -4,6 +4,180 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+In der Reihe 8.x von Guzzle installiert Composer 8.5.5 oder später. Guzzle 8.0.0
+bis 8.5.4 kann einen Request an einen anderen Host oder Port senden, als eine
+Anwendung aus der URI einer anderen PSR-7-Bibliothek gelesen hat
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_).
+Der Guard wird dabei nicht umgangen, denn er beurteilt den fertigen Request,
+wohl aber eine eigene Prüfung der Anwendung. Ohne Composer bringt ein Update von
+TYPO3 auf 13.4.42 oder 14.3.14 ein korrigiertes Guzzle mit. Siehe
+:ref:`installation-requirements`.
+
+Der Modus :literal:`enforce` verweigert eine URL in den Request-Optionen
+:literal:`verify`, :literal:`cert` und :literal:`ssl_key` und eine FTP-URL in
+:literal:`sink` mit :literal:`option_forbidden`. Um eine solche Datei anzusehen,
+meldet PHP sich am Server einer URL mit :literal:`ftp://` an, und diesen Server
+hatte nichts geprüft. Eine Extension, die eine dieser Optionen aus fremden
+Eingaben übernimmt, konnte so einen internen Server erreichen. Funktioniert hat
+eine solche URL dort nie: libcurl liest Zertifikate nur aus lokalen Dateien, und
+Guzzle kann nicht auf einen FTP-Server schreiben.
+
+Geschützte Sockets lassen sich auch mit 32-Bit-PHP öffnen. :php:`openSocket()`
+und :php:`openSshSocket()` scheiterten dort mit einem :php:`TypeError`, bevor
+der erste Verbindungsversuch begann.
+
+Das Kommando :literal:`language:update` läuft als Scheduler-Aufgabe. Unter TYPO3
+13.4 und unter 14.3 vor 14.3.8 brach es mit :literal:`configuration_invalid`
+ab, weil der Core dafür einen zweiten Container im selben Prozess bootet und der
+Guard die Handler des ersten ablehnte. Der Guard erkennt die Handler, die
+derselbe Prozess für dieselbe Policy registriert hat.
+
+Eine URL mit Anker, zum Beispiel
+:literal:`https://www.example.org/page#prices`, ist in einer Anfrage, einem
+Redirect und bei :literal:`http-guard:policy-check` erlaubt. Der Guard lehnte
+sie ab, sodass der Linkvalidator von TYPO3 funktionierende Links als defekt
+meldete. Das Fragment gehört nicht zum Ziel: Der Guard entfernt es vor der
+Prüfung und fragt genau das an, was er geprüft hat. Siehe :ref:`api-raw-uri`.
+
+Jeder Client sendet nur seine eigenen Anfragen. TYPO3 erzeugt fast für jede
+Anfrage einen Client, und alle teilten sich eine Liste der wartenden Anfragen.
+Verwarf Code das Promise eines Aufrufs von :php:`requestAsync()`, etwa weil eine
+Exception die Methode vor :php:`wait()` verließ, sendete die nächste geschützte
+Anfrage irgendeines anderen Codes die verworfene mit. Anfragen, die mehrere
+Clients mit :php:`requestAsync()` senden, kommen nicht mehr gleichzeitig voran;
+für parallele Anfragen einen gemeinsamen Client verwenden. Siehe
+:ref:`api-concurrency`.
+
+Die Namen aller wartenden Anfragen werden aufgelöst, bevor die erste von ihnen
+gesendet wird. Bei zwei parallelen Anfragen lief die Namensauflösung der zweiten,
+während die erste schon auf ihre Antwort wartete. Ein langsamer Nameserver ließ
+die erste Anfrage dadurch an ihrem Timeout scheitern, obwohl deren Server
+geantwortet hatte.
+
+Der Guard akzeptiert vier Optionen, die er bisher ablehnte. Die Retry-Middleware
+von Guzzle setzt :literal:`delay` für jeden weiteren Versuch, daher gelang keine
+Wiederholung; eine verzögerte Anfrage wird aufgelöst und beurteilt, wenn sie
+gesendet wird. Drei weitere können den Weg einer Anfrage nicht ändern: die
+Einstellung :literal:`allowed_hosts` in einem Client, den eine Extension aus den
+vollständigen :literal:`HTTP`-Einstellungen baut, der :literal:`sink` des
+Aufrufers während einer Digest-Anmeldung mit Guzzle 8 und
+:literal:`multiplex` mit dem Wert :literal:`none`. Siehe
+:ref:`api-refused-options`.
+
+Das Paket lässt sich neben Paketen installieren, die noch
+:literal:`psr/http-message` 1.1 brauchen, wie es TYPO3 13.4 und 14.3 zulassen.
+Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
+
+Die Log-Writer werden nicht mehr für jede Entscheidung über eine Anfrage
+aufgerufen, die ein Log-Writer sendet, während er ein Ereignis des Guards
+schreibt, auch wenn er nicht auf die Antwort wartet. Solche Entscheidungen
+werden nur noch gezählt, bis auf eine Ablehnung je Minute. Bisher löste jeder
+Eintrag über eine Ablehnung einen zweiten aus, wenn die Policy den Log-Server
+ablehnte. Erkennt der Guard nicht, wessen Anfrage es ist, weil ein
+Promise-Callback einen aus der Antwort gebildeten Wert erhält, etwa ein Token,
+steht eine Ablehnung je Server und Grund einmal pro Minute im Log. Ein eigener
+Decision-Reporter erkennt die Anfragen des Log-Writers an der neuen Eigenschaft
+:php:`nested` von :php:`DecisionEvent`. Siehe :ref:`api-sdk-options`.
+
+Eine Ablehnung der Anwendung steht auch dann im Log, wenn gerade ein Log-Writer
+einen Eintrag sendet, zum Beispiel in einem Pool von Anfragen. Bisher fehlte
+sie, wenn ein Promise-Callback die Anfrage an den Server startete, den dieser
+Eintrag nennt, und die Policy sie aus demselben Grund ablehnte. Siehe
+:ref:`api-sdk-options`.
+
+Die Zahl :php:`1.0` wird als HTTP-Version akzeptiert, wie von Guzzle allein. Mit
+ihr als Wert von :literal:`HTTP.version` scheiterten :php:`send()`,
+:php:`sendRequest()`, gebundene Clients und Public Fetch mit
+:literal:`option_forbidden`.
+
+Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
+dieselbe Korrelations-ID, ebenso die Ereignisse einer Operation zur
+Dateiübertragung oder eines Socket-Aufrufs. Bisher hatte jedes Ereignis eine
+eigene, sodass niemand erkennen konnte, dass ein :literal:`allow` und die
+spätere Ablehnung des Redirects zu einer Anfrage gehören. Siehe
+:ref:`operations-logging`.
+
+:php:`PolicyEngine::hostAllowed()`,
+:php:`OutboundPolicyEvaluatorInterface` und
+:php:`GuardedClientFactory::publicClient()` sind entfernt. Nichts verwendete sie,
+und keine Seite dieses Handbuchs nannte sie.
+
+Der Modus observe meldet jede Anfrage, die der Modus enforce wegen einer
+Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer Host,
+Port oder ein anderes Schema (:literal:`authority_mismatch`), ersetzte Optionen
+oder eine dem Guard vorbehaltene Option (:literal:`grant_invalid`) und eine
+Methode, einen Body oder einen Header, die Public Fetch nicht zulässt
+(:literal:`option_forbidden`). Bisher meldete er solche Anfragen als erlaubt
+oder eine Option als :literal:`unverifiable`, sodass sie erst nach dem Wechsel
+in den Modus enforce scheiterten. Die Anfragen werden weiterhin gesendet. Siehe
+:ref:`operations-logging`.
+
+Mit :literal:`redirects.max` von 1 bis 4 meldet der Modus observe nur noch die
+Anfragen jenseits dieses Maximums. Bisher löste jede Anfrage ein zusätzliches
+Ereignis :literal:`unverifiable` mit :literal:`redirect_forbidden` aus, obwohl
+der Modus enforce die Vorgabe von TYPO3 und Guzzle selbst senkt und die Anfrage
+sendet. Siehe :ref:`security-redirects`.
+
+Der gemeldete Ursachencode und die Adressklasse sind für jede Reihenfolge der
+Adressen in einer DNS-Antwort gleich. Die Prüfung endete bei der ersten
+abgelehnten Adresse, daher wurde derselbe Name einmal als
+:literal:`private_ipv4` und einmal als :literal:`mixed` gemeldet und bei einem
+Endpunktprofil einmal mit :literal:`endpoint_mismatch` und einmal mit
+:literal:`address_forbidden`. Die Entscheidung selbst hing nicht von der
+Reihenfolge ab.
+
+Bricht ein Server seine Antwort innerhalb der Header ab, gilt das nicht mehr als
+Ablehnung. Guzzle vor 7.17.3 und 8.6.3 wiederholt einen solchen Request selbst.
+Der Guard erlaubt einen Versuch je Entscheidung, deshalb scheiterte der Request
+im Modus enforce mit :literal:`transport_unsupported`, obwohl die Policy den
+Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, die diese
+Ursache nennt, wie mit einem neueren Guzzle, und wird weiterhin einmal gesendet.
+In den Modi observe und disabled wiederholt Guzzle ihn wie bisher.
+
+Downloads und Verzeichnislisten über :literal:`ftps` funktionieren auch mit
+libcurl vor 7.63.0, zum Beispiel unter RHEL 8. In 0.2.0 endete jede dieser
+Operationen mit :literal:`transfer_failed`, wenn der Server vsftpd oder ProFTPD
+in der Voreinstellung war, denn diese Version von libcurl nimmt eine Session in
+TLS 1.3 nicht wieder auf. Diese Operationen nutzen dort jetzt TLS 1.2. Siehe
+:ref:`connections-operations-requirements`.
+
+Eine Datei, die der Server über :literal:`ftps` oder :literal:`ftpes`
+verweigert, wird auch dann als :literal:`remote_not_found` oder
+:literal:`remote_denied` gemeldet, wenn der Server die Datenverbindung zusammen
+mit seiner Ablehnung schließt, wie es ProFTPD tut. Mit libcurl ab 7.87.0 meldete
+0.2.0 den Download einer fehlenden Datei als :literal:`tls_failed` und einen
+verweigerten Upload oder eine mit dem Code 550 verweigerte Verzeichnisliste als
+:literal:`transfer_failed`. Siehe :ref:`connections-operations-failures`.
+
+Der Timeout einer Dateiübertragung gilt auch dann, wenn der Server die Zeilen
+einer Antwort ohne Ende sendet. Mit libcurl vor 8.6.0 konnte ein solcher Server
+den Client in 0.2.0 festhalten, solange er sendete, bei voller Prozessorlast.
+
+Der Befehl :literal:`http-guard:doctor` meldet einen Service-Container, der aus
+den Dateien von 0.2.0 oder früher stammt, mit :literal:`protected: false` und
+:literal:`configuration_invalid`. Nach einem Update von 0.1.5 ohne Composer
+konnte 0.2.0 bis zum Leeren der Caches mit :literal:`protected: true` antworten,
+obwohl nichts die Requests des HTTP-Clients im Container prüfte. Dieser Zustand
+blieb auch nach dem Leeren bestehen, wenn PHP-FPM den neuen Container aus
+PHP-Dateien baute, die OPcache noch enthielt. :ref:`installation-update` nennt
+die Reihenfolge der Schritte nach einem Update.
+
+Ein anderes Paket darf den Service
+:php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
+übernehmen. Bisher startete TYPO3 dann nicht: Jede Seite und fast jeder Befehl
+endete mit :literal:`configuration_invalid`, in allen drei Modi, obwohl eine
+solche Factory nur Request-Objekte erzeugt. Siehe
+:ref:`adr-0016-decision`.
+
+Ist die TYPO3-Einstellung :literal:`HTTP.allow_redirects` :php:`null`, wird wie
+ohne den Guard keinem Redirect gefolgt. Der Modus :literal:`enforce` ersetzte
+den Wert durch höchstens fünf Redirects.
+
 .. _changelog-020:
 
 Version 0.2.0 (2026-12-26)

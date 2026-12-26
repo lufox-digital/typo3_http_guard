@@ -73,7 +73,7 @@ final class RawRequestFactoryModeTest extends TestCase
                 $guzzle       = new GuzzleClientFactory();
                 $core         = new RequestFactory($guzzle);
                 $guarded      = new $replacement($guzzle, $loader, $registration, $engine, $registry, $core);
-                $raw          = 'http://guard.test:8080/synthetic-raw-secret#';
+                $raw          = 'http://guard.test:8080/synthetic-raw\secret';
                 if ($mode === 'enforce') {
                     try {
                         $guarded->request($raw);
@@ -89,7 +89,7 @@ final class RawRequestFactoryModeTest extends TestCase
                     );
                     self::assertCount(1, $history);
                     self::assertSame(
-                        'http://guard.test:8080/synthetic-raw-secret',
+                        'http://guard.test:8080/synthetic-raw%5Csecret',
                         (string) $history[0]['request']->getUri(),
                     );
                     self::assertTrue($history[0]['options']['legacy_opaque_option']);
@@ -101,7 +101,7 @@ final class RawRequestFactoryModeTest extends TestCase
                     self::assertSame($mode === 'observe' ? 'would_deny' : 'deny', $reporter->events[0]->decision);
                     self::assertSame('invalid_target', $reporter->events[0]->reasonCode);
                     self::assertStringNotContainsString(
-                        'synthetic-raw-secret',
+                        'synthetic-raw',
                         json_encode($reporter->events[0], JSON_THROW_ON_ERROR),
                     );
                 }

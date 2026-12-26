@@ -140,19 +140,16 @@ final class PolicyPlanBoundaryContractTest extends TestCase
         );
     }
 
-    public function testHostPreflightValidatesEveryAddressAndUsesLiteralWithoutDns(): void
+    public function testEveryAddressIsValidatedAndALiteralNeedsNoLookup(): void
     {
         [$engine, $registry, $resolver] = $this->setupEngine(GuardConfig::fromArray([]));
         $context                        = $registry->newContext();
-        self::assertTrue($engine->hostAllowed('1api.example', $context));
-        self::assertTrue($engine->hostAllowed('api.example1', $context));
-        self::assertTrue($engine->hostAllowed('203.0.115.7', $context));
-        self::assertTrue($engine->hostAllowed('2001:4860::8888', $context));
-        self::assertFalse($engine->hostAllowed('10.23.4.12', $context));
-        self::assertFalse($engine->hostAllowed('bad_host', $context));
+        $reason                         = static fn (string $host): ?string => $engine->evaluate(new Request('GET', 'https://' . $host . '/'), $context)->reasonCode;
+        self::assertSame([null, null, null, null], [$reason('1api.example'), $reason('api.example1'), $reason('203.0.115.7'), $reason('[2001:4860::8888]')]);
+        self::assertSame(['address_forbidden', 'invalid_target'], [$reason('10.23.4.12'), $reason('bad_host')]);
         self::assertSame(['1api.example', 'api.example1'], $resolver->calls);
         $resolver->addresses = ['203.0.115.7', '10.23.4.12'];
-        self::assertFalse($engine->hostAllowed('mixed.example', $context));
+        self::assertSame('address_forbidden', $reason('mixed.example'));
     }
 
     #[DataProvider('invalidAddressSets')]
@@ -251,7 +248,7 @@ final class PolicyPlanBoundaryContractTest extends TestCase
         self::assertSame([], $resolver->calls);
     }
 
-    public function testEndpointHostPreflightRechecksExpiryAfterBlockingResolver(): void
+    public function testAProfileThatExpiresDuringTheLookupPermitsNothing(): void
     {
         $clock                 = new PolicyBoundaryClock();
         $resolver              = new PolicyBoundaryResolver();
@@ -272,7 +269,7 @@ final class PolicyPlanBoundaryContractTest extends TestCase
             ],
         );
         [$engine, $registry] = $this->setupEngine($config, $resolver, $clock);
-        self::assertFalse($engine->hostAllowed('api.example', $registry->newContext('api')));
+        self::assertSame('grant_invalid', $engine->evaluate(new Request('GET', 'https://api.example/'), $registry->newContext('api'))->reasonCode);
         self::assertSame(['api.example'], $resolver->calls);
     }
 }

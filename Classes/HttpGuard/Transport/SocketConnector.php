@@ -44,7 +44,8 @@ final readonly class SocketConnector
      */
     public function connect(ConnectionPolicyContext $context, int $connectTimeoutMs, #[SensitiveParameter] ?Closure $keyExchange): GuardedSocket
     {
-        $mode = $context->mode;
+        $mode          = $context->mode;
+        $correlationId = $this->engine->newCorrelationId();
         try {
             $profile = $this->registry->issuedConnectionProfile($context);
             if (!$profile instanceof ConnectionProfile) {
@@ -62,15 +63,15 @@ final readonly class SocketConnector
                 throw new PolicyException('proxy_unsupported');
             }
         } catch (PolicyException $error) {
-            $this->refuse($context, $error);
+            $this->refuse($context, $error, $correlationId);
         }
         $plan = null;
         if ($mode === 'enforce') {
-            $plan = $this->engine->planConnection($context);
+            $plan = $this->engine->planConnection($context, $correlationId);
         } elseif ($mode === 'observe') {
-            $this->engine->evaluateConnection($context);
+            $this->engine->evaluateConnection($context, correlationId: $correlationId);
             if (ConnectionRuntime::processProxyNames() !== []) {
-                $this->engine->reportConnectionDiagnostic($context, 'unverifiable', 'proxy_unsupported');
+                $this->engine->reportConnectionDiagnostic($context, 'unverifiable', 'proxy_unsupported', correlationId: $correlationId);
             }
         }
         $deadline = ConnectionRuntime::deadline(hrtime(true), $connectTimeoutMs);
@@ -87,7 +88,7 @@ final readonly class SocketConnector
                 try {
                     $this->engine->assertCurrentConnection($plan, $context);
                 } catch (PolicyException $error) {
-                    $this->refuse($context, $error);
+                    $this->refuse($context, $error, $correlationId);
                 }
             }
             // An address that does not answer must not use up the time of the addresses after it:
@@ -101,7 +102,7 @@ final readonly class SocketConnector
             $peer      = $this->peer($stream);
             if ($plan instanceof PinnedConnectionPlan && ($peer === null || $peer[1] !== $profile->port || !ConnectionRuntime::addressIn($peer[0], [$candidate]))) {
                 $this->close($stream);
-                $this->refuse($context, new PolicyException('transport_unsupported'));
+                $this->refuse($context, new PolicyException('transport_unsupported'), $correlationId);
             }
             if ($profile->scheme === 'tls' && !$this->handshake($stream, $profile)) {
                 $this->close($stream);
@@ -110,7 +111,7 @@ final readonly class SocketConnector
                 throw new OutboundConnectionException(ConnectionRuntime::spent($connected + $share * 1e9, hrtime(true)) ? 'timeout' : 'tls_failed');
             }
             // No socket of an SSH profile exists before its server key was found among the pinned keys.
-            $hostKey = $keyExchange instanceof Closure ? $this->hostKey($stream, $profile, $keyExchange, $context) : null;
+            $hostKey = $keyExchange instanceof Closure ? $this->hostKey($stream, $profile, $keyExchange, $context, $correlationId) : null;
 
             return new GuardedSocket(
                 $stream,
@@ -206,7 +207,7 @@ final readonly class SocketConnector
      * @param resource                $stream
      * @param Closure(resource):mixed $keyExchange
      */
-    private function hostKey($stream, ConnectionProfile $profile, #[SensitiveParameter] Closure $keyExchange, ConnectionPolicyContext $context): SshHostKey
+    private function hostKey($stream, ConnectionProfile $profile, #[SensitiveParameter] Closure $keyExchange, ConnectionPolicyContext $context, string $correlationId): SshHostKey
     {
         // The callback gets a copy of the handle: a parameter taken by reference cannot replace the
         // handle this method closes.
@@ -221,7 +222,7 @@ final readonly class SocketConnector
             $this->close($stream);
             // The pinned keys are part of the profile, so their refusal is a decision of the guard.
             if ($context->mode !== 'disabled') {
-                $this->engine->reportConnectionDiagnostic($context, 'deny', 'endpoint_mismatch');
+                $this->engine->reportConnectionDiagnostic($context, 'deny', 'endpoint_mismatch', correlationId: $correlationId);
             }
             throw new OutboundConnectionException('host_key_rejected');
         }
@@ -245,10 +246,10 @@ final readonly class SocketConnector
         }
     }
 
-    private function refuse(ConnectionPolicyContext $context, PolicyException $error): never
+    private function refuse(ConnectionPolicyContext $context, PolicyException $error, string $correlationId): never
     {
         if ($context->mode !== 'disabled') {
-            $this->engine->reportConnectionDiagnostic($context, 'deny', $error->reasonCode());
+            $this->engine->reportConnectionDiagnostic($context, 'deny', $error->reasonCode(), correlationId: $correlationId);
         }
         throw $error;
     }
