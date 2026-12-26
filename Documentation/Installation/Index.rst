@@ -200,12 +200,12 @@ Two limits apply to an update without Composer:
     extension needed this client while TYPO3 booted.
 *   The Extension Manager can update HTTP Guard together with another extension
     that needs the new version. If that extension sends a request with the HTTP
-    client in the container during its own setup, the installation ends with the
-    error :literal:`Call to undefined method`. The request is not sent and the
-    site keeps running, but the setup of the other extension is incomplete.
-    Flush all caches and then run :literal:`extension:setup`. To avoid the
-    error, update HTTP Guard on its own first, flush the caches and then install
-    the other extension.
+    client in the container during its own setup, the installation can end with
+    the error :literal:`Call to undefined method`. The request is not sent then
+    and the site keeps running, but the setup of the other extension is
+    incomplete. Flush all caches and then run :literal:`extension:setup`. To
+    avoid the error, update HTTP Guard on its own first, flush the caches and
+    then install the other extension.
 
 The way back to an earlier version needs the same flush. Until then every page
 and every command that needs the HTTP client in the container, a bound client or
