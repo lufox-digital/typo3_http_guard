@@ -77,16 +77,16 @@ obtains from the connection factory for a connection profile. Restrictions of
 TYPO3 itself apply in addition. An entry in :literal:`HTTP.allowed_hosts`,
 including a flat host list for nr-vault, gives no access to internal addresses.
 
-If one of the two guard middlewares is missing or not at its position, HTTP
-requests on these paths are denied with :literal:`configuration_invalid`. The
-latter happens when another extension adds a handler before or behind them after
-TYPO3 has booted. The modes :literal:`observe` and :literal:`disabled` have an
-exception: the HTTP client of the container then sends without the guard, and so
-does :php:`RequestFactory` when both middlewares are missing. Mode
-:literal:`observe` reports each of these requests as :literal:`would_deny`. When
-both are missing, other clients can be unguarded in every mode; the list below
-names them. If the installed Guzzle or cURL version is not supported, requests
-are denied in :literal:`enforce` mode.
+If one of the two guard middlewares is missing in :literal:`HTTP.handler` or not
+at its position there, HTTP requests on these paths are denied with
+:literal:`configuration_invalid`. The latter happens when another extension adds
+a handler before or behind them after TYPO3 has booted. The modes
+:literal:`observe` and :literal:`disabled` have an exception: the HTTP client of
+the container then sends without the guard, and so does :php:`RequestFactory`
+when both middlewares are missing. Mode :literal:`observe` reports each of these
+requests as :literal:`would_deny`. When both are missing, other clients can be
+unguarded in every mode; the list below names them. If the installed Guzzle or
+cURL version is not supported, requests are denied in :literal:`enforce` mode.
 
 HTTP Guard does not replace a network firewall: it cannot stop PHP code that
 opens its own connections. The following paths are not covered. They need an
@@ -124,6 +124,10 @@ integration of their own or a network control:
   :file:`ext_tables.php` or in an event listener. Such a client keeps the
   handlers of that moment. The same applies to a client that a project puts into
   the container with a factory of its own or with an expression.
+* A client from whose stack code has removed the last handler of the guard with
+  :php:`remove('nr/http-guard-terminal')`. It sends without the guard in every
+  mode. For the client of the container, this affects every service of the
+  process.
 * A :php:`RequestFactory` of the Core's own class. Code gets it from
   :php:`new RequestFactory()` and from a subclass of its own at any time, and
   from :php:`GeneralUtility::makeInstance()` with an argument before TYPO3 loads
@@ -275,6 +279,11 @@ These points apply to every published version:
 *   **Fragments.** These versions refuse a URL with a fragment such as
     :literal:`#prices` with :literal:`invalid_target`, and a redirect to such a
     URL with :literal:`redirect_forbidden`.
+*   **URLs in options that name a file.** When :literal:`verify`,
+    :literal:`cert`, :literal:`ssl_key` or :literal:`sink` holds an
+    :literal:`ftp://` URL, PHP logs in to its server to look at the file. These
+    versions do not judge that server. Do not take these options from foreign
+    input.
 *   **Public Fetch.** These versions limit neither the size nor the time of the
     answer, and :php:`fetch()` has no parameter for limits. Set a finite
     :literal:`HTTP.timeout` and check the size after the transfer.

@@ -316,8 +316,8 @@ final class RecordingDecisionReporterTest extends TestCase
             static fn (): PolicyRegistry => $fixture->policy,
             $fixture->clock,
             new GuzzleClientFactory(),
-            static fn (): KnownStatistics => new KnownStatistics(),
             AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

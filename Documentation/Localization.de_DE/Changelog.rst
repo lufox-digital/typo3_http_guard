@@ -9,13 +9,14 @@ Changelog
 Unveröffentlicht
 ================
 
-Nach einem Update ohne Composer, zum Beispiel im Extension Manager, sofort
-PHP-FPM neu laden, alle Caches leeren und danach :literal:`extension:setup`
-ausführen, was die Tabelle der :ref:`control-center` anlegt;
-:ref:`installation-update` nennt alle Schritte. TYPO3 behält den bisherigen
-Service-Container, der nicht zu den neuen Dateien passt; Website und Backend
-antworten mit HTTP 500, bis die Caches geleert sind. Der Befehl
-:literal:`cache:flush` und das Install Tool funktionieren weiterhin.
+Nach einem Update ohne Composer PHP-FPM neu laden, alle Caches leeren und danach
+:literal:`extension:setup` ausführen, was die Tabelle der :ref:`control-center`
+anlegt; :ref:`installation-update` nennt alle Schritte. Bis die Caches geleert
+sind, läuft die Website mit dem Service-Container der bisherigen Version weiter,
+und der Guard prüft wie diese Version. Auf dem Weg zurück zu einer Version ohne
+die Schaltzentrale antworten Website und Backend mit HTTP 500, bis die Caches
+geleert sind. Der Befehl :literal:`cache:flush` und das Install Tool
+funktionieren dann weiterhin.
 
 In der Reihe 8.x von Guzzle installiert Composer 8.5.5 oder später. Guzzle 8.0.0
 bis 8.5.4 kann eine Anfrage an einen anderen Host oder Port senden, als eine
@@ -25,6 +26,19 @@ Der Guard wird dabei nicht umgangen, denn er beurteilt die fertige Anfrage,
 wohl aber eine eigene Prüfung der Anwendung. Ohne Composer bringt ein Update von
 TYPO3 auf 13.4.42 oder 14.3.14 ein korrigiertes Guzzle mit. Siehe
 :ref:`installation-requirements`.
+
+Der Modus :literal:`enforce` lehnt eine URL in den Anfrageoptionen
+:literal:`verify`, :literal:`cert` und :literal:`ssl_key` und eine FTP-URL in
+:literal:`sink` mit :literal:`option_forbidden` ab. Um eine solche Datei
+anzusehen, meldet PHP sich am Server einer URL mit :literal:`ftp://` an, und
+diesen Server hatte nichts geprüft. Eine Extension, die eine dieser Optionen aus
+fremden Eingaben übernimmt, konnte so einen internen Server erreichen.
+Funktioniert hat eine solche URL dort nie: libcurl liest Zertifikate nur aus
+lokalen Dateien, und Guzzle kann nicht auf einen FTP-Server schreiben.
+
+Geschützte Sockets lassen sich auch mit 32-Bit-PHP öffnen. :php:`openSocket()`
+und :php:`openSshSocket()` scheiterten dort mit einem :php:`TypeError`, bevor
+der erste Verbindungsversuch begann.
 
 Der Befehl :literal:`language:update` läuft als Scheduler-Task. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach er mit :literal:`configuration_invalid`

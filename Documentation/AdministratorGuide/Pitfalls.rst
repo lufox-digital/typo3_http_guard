@@ -348,8 +348,8 @@ Checklist for extension updates
     PHP-FPM, flush all caches and run :literal:`http-guard:config-check`,
     :literal:`http-guard:doctor` and :literal:`extension:setup`;
     :ref:`installation-update` explains the order. In a classic
-    installation the website answers with HTTP 500 until the flush. The
-    constraint :literal:`^0.2` permits 0.2.x releases only.
+    installation the guard judges as the former version did until the flush.
+    The constraint :literal:`^0.2` permits 0.2.x releases only.
 3.  Expect a new :literal:`policyRevision` when the address rules
     changed, even with an unchanged policy.
 4.  Repeat the three test requests of the go-live checklist.

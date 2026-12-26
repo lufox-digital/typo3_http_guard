@@ -176,7 +176,8 @@ final class ReparsedUriTest extends TestCase
     private function containerClient(array $options): Client
     {
         $GLOBALS['TYPO3_CONF_VARS']['HTTP'] = array_replace($GLOBALS['TYPO3_CONF_VARS']['HTTP'], $options);
-        $client                             = (new ContainerClientFactory($this->fixture->activePolicy()))->create(new GuzzleClientFactory());
+        $services                           = [fn (): PolicyEngine => $this->fixture->engine, fn (): PolicyRegistry => $this->fixture->policy];
+        $client                             = (new ContainerClientFactory($this->fixture->boot, $this->fixture->library, $this->fixture->clock, ...$services))->create(new GuzzleClientFactory());
         self::assertInstanceOf(ClientInterface::class, $client);
         self::assertInstanceOf(Client::class, $client);
 

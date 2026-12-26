@@ -28,6 +28,7 @@ use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Netresearch\NrHttpGuard\Statistics\StatisticsStatus;
 use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
@@ -35,10 +36,15 @@ use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 final readonly class DiagnosticsService
 {
     /**
+     * The container of a former release, which TYPO3 can still use after an update, does not pass the last arguments.
+     *
+     * The attribute stands for an argument in Services.yaml. While OPcache holds the class of a former release, TYPO3 could
+     * not build its new container with an argument that this class does not have.
+     *
      * @param Closure(): MiddlewareRegistry                    $registry
      * @param Closure(): \Netresearch\HttpGuard\PolicyEngine   $engine
      * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry $policyRegistry
-     * @param Closure(): StatisticsStatus                      $statistics
+     * @param (Closure(): StatisticsStatus)|null               $statistics
      */
     public function __construct(
         private ConfigurationLoader $loader,
@@ -48,9 +54,10 @@ final readonly class DiagnosticsService
         private Closure $engine,
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
-        private GuzzleClientFactory $clientFactory,
-        private Closure $statistics,
-        private ContainerInterface $container,
+        private ?GuzzleClientFactory $clientFactory = null,
+        private ?ContainerInterface $container = null,
+        #[AutowireServiceClosure(StatisticsStatus::class)]
+        private ?Closure $statistics = null,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -81,7 +88,7 @@ final readonly class DiagnosticsService
                 'streamHandlerSupported'              => false,
                 'earlyBootstrapCallsCovered'          => false,
             ],
-            'statistics' => ($this->statistics)()->report(),
+            'statistics' => $this->statistics instanceof Closure ? ($this->statistics)()->report() : ['enabled' => false, 'tableAvailable' => false],
         ];
         try {
             $config = $this->configuration();
@@ -144,13 +151,14 @@ final readonly class DiagnosticsService
                 'refusedHttpSettings' => $settings,
             ];
         }
+        // The container of a former release does not have this name: its HTTP client may send without the guard while TYPO3 boots.
+        $clients = $this->container?->has('nr_http_guard.guarded_clients') === true ? $this->clientFactory : null;
         try {
             $message = match (true) {
-                // Without this name, the HTTP client in the container may send without the guard while TYPO3 boots.
-                !$this->container->has('nr_http_guard.guarded_clients') => RegistrationMessage::OUTDATED_CONTAINER,
+                !$clients instanceof GuzzleClientFactory => RegistrationMessage::OUTDATED_CONTAINER,
                 // The request factory and the container take their clients from this service, which a project can replace.
-                !MiddlewareRegistry::guards($this->clientFactory->getClient()) => RegistrationMessage::clients($this->clientFactory::class),
-                default                                                        => '',
+                !MiddlewareRegistry::guards($clients->getClient()) => RegistrationMessage::clients($clients::class),
+                default                                            => '',
             };
         } catch (Throwable) {
             $message = 'TYPO3 cannot create an HTTP client, so every request fails in every mode.' . ($settings === [] ? '' : ' Correct these HTTP settings of TYPO3: ' . $named);

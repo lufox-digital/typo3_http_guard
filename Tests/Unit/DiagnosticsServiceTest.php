@@ -83,8 +83,8 @@ final class DiagnosticsServiceTest extends TestCase
             static fn () => throw new LogicException('Forbidden raw syntax reached registry'),
             $clock,
             new GuzzleClientFactory(),
-            static fn (): KnownStatistics => new KnownStatistics(),
             AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

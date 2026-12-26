@@ -80,6 +80,11 @@ services:
       $policyEngine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
       $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
 
+  Netresearch\NrHttpGuard\Http\ContainerClientFactory:
+    arguments:
+      $policyEngine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
+      $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
+
   Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration:
     arguments:
       $factory: !service_closure '@TYPO3\CMS\Core\Http\RequestFactory'
@@ -102,7 +107,6 @@ services:
       $registry: !service_closure '@Netresearch\NrHttpGuard\Http\MiddlewareRegistry'
       $engine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
       $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
-      $statistics: !service_closure '@Netresearch\NrHttpGuard\Statistics\StatisticsStatus'
 
   Netresearch\NrHttpGuard\Client\EndpointClientFactory:
     public: true

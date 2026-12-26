@@ -317,10 +317,7 @@ laufen:
 1.  PHP-FPM neu laden. OPcache kann noch die bisherigen PHP-Dateien enthalten.
     TYPO3 würde daraus seinen neuen Service-Container bauen und ihn bis zum
     nächsten Leeren der Caches behalten.
-2.  Direkt danach alle Caches mit dem Befehl :literal:`cache:flush` leeren. Ohne
-    Composer behält TYPO3 bis dahin den bisherigen Service-Container, auch nach
-    einem Update im Extension Manager. Er passt nicht zu den neuen Dateien,
-    deshalb antworten Website und Backend mit HTTP 500.
+2.  Alle Caches mit dem Befehl :literal:`cache:flush` leeren.
 3.  Prüft OPcache die Dateien nicht (:literal:`opcache.validate_timestamps=0`),
     PHP-FPM noch einmal neu laden. Es kann noch den bisherigen Service-Container
     enthalten.
@@ -330,7 +327,10 @@ laufen:
 5.  :literal:`extension:setup` ausführen. Das ergänzt die Tabelle der
     :ref:`control-center` um das, was eine neue Version braucht.
 
-Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 3.
+Ohne Composer behält TYPO3 den bisherigen Service-Container, bis die Caches
+geleert sind, auch nach einem Update im Extension Manager. Nach einem Update von
+0.1.5 oder 0.2.x läuft die Website damit weiter, aber der Guard prüft den
+HTTP-Client im Container dann nur wie die bisherige Version.
 
 Der Extension Manager kann HTTP Guard zusammen mit einer anderen Extension
 aktualisieren, die die neue Version braucht. Sendet diese Extension während
@@ -343,6 +343,16 @@ aktivieren, gemeinsam mit den Extensions, die von ihr abhängen. Der Befehl
 :literal:`extension:setup` wiederholt nicht alle Schritte einer Aktivierung. Der
 Fehler lässt sich vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches
 leeren und erst dann die andere Extension installieren.
+
+Der Weg zurück zu einer Version ohne die Schaltzentrale braucht die Schritte 1
+bis 3. Bis zum Leeren der Caches antworten Website und Backend mit HTTP 500. Der
+Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand. Dabei ist der
+ganze Ordner :file:`typo3conf/ext/nr_http_guard` zu ersetzen: ihn löschen, bevor
+die früheren Dateien kopiert werden, oder die frühere Version im Extension
+Manager mit der Option :guilabel:`Overwrite` (vorhandene Extension
+überschreiben) hochladen. Bleiben Dateien der neueren Version liegen, bleiben
+auch das Modul der Schaltzentrale und sein Befehl, obwohl keine Entscheidung
+mehr gezählt wird.
 
 Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
@@ -365,8 +375,9 @@ Install Tool:
     TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
     :literal:`/typo3/install.php` öffnen und mit dem Passwort des Install Tools
     anmelden.
-3.  :guilabel:`Maintenance > Flush cache` wählen. TYPO3 baut dann seinen neuen
-    Service-Container.
+3.  Zweimal :guilabel:`Maintenance > Flush cache` wählen. Die Schaltfläche leert
+    OPcache zuletzt, beim ersten Mal kann TYPO3 den Service-Container deshalb
+    noch aus den bisherigen Dateien bauen.
 4.  An die Stelle von :literal:`extension:setup` tritt dort
     :guilabel:`Analyze Database Structure`.
 5.  Eine Seite und die :ref:`control-center` öffnen. Der Kasten oben sagt, ob

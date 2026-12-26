@@ -350,12 +350,12 @@ Fetch nehmen keine Anfrageoptionen an.
         :literal:`redirect_forbidden`; siehe
         :ref:`configuration-redirect-tls`.
     * - :literal:`verify`
-      - Erlaubt: :php:`true` oder eine lesbare Datei mit CA-Zertifikaten;
-        :php:`false` nur, solange :literal:`tls.requireVerification`
-        ausgeschaltet ist.
+      - Erlaubt: :php:`true` oder eine lesbare lokale Datei mit
+        CA-Zertifikaten; :php:`false` nur, solange
+        :literal:`tls.requireVerification` ausgeschaltet ist.
     * - :literal:`cert`, :literal:`ssl_key`
-      - Erlaubt: lesbare Dateien für ein Client-Zertifikat (mTLS), auch als
-        Array mit Passphrase. Eine nicht lesbare Datei oder ein Array ohne
+      - Erlaubt: lesbare lokale Dateien für ein Client-Zertifikat (mTLS), auch
+        als Array mit Passphrase. Eine nicht lesbare Datei oder ein Array ohne
         Passphrase endet mit :literal:`option_forbidden`.
     * - :literal:`sink`, :literal:`on_headers`, :literal:`on_stats`,
         :literal:`progress`
@@ -404,6 +404,11 @@ Guzzle 7 um; Guzzle 8 lehnt sie ab. Siehe auch :ref:`operations-reasons`.
 :literal:`sink` kann in einen Dateipfad, eine Resource oder einen
 PSR-7-Stream schreiben, ohne dass der Guard eine zusätzliche Kopie der
 Antwort anlegt.
+
+Eine URL in :literal:`verify`, :literal:`cert` oder :literal:`ssl_key` und eine
+FTP-URL in :literal:`sink` lehnt der Modus :literal:`enforce` mit
+:literal:`option_forbidden` ab: Um eine solche Datei anzusehen, würde PHP sich
+mit diesem Server verbinden.
 
 In den Callbacks eines Transfers nicht synchron auf denselben Transfer warten;
 siehe :ref:`api-nested-requests`.

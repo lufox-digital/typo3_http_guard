@@ -17,10 +17,11 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 final readonly class RawRequestFactoryRegistration
 {
     /**
-     * @param Closure(): mixed $factory
-     * @param Closure(): mixed $psrFactory
+     * @param Closure(): mixed  $factory
+     * @param Closure(): mixed  $psrFactory
+     * @param ActivePolicy|null $policy     for the request factory; missing in a container of a former release, see RawRequestGuardTrait
      */
-    public function __construct(private Closure $factory, private Closure $psrFactory) {}
+    public function __construct(private Closure $factory, private Closure $psrFactory, public ?ActivePolicy $policy = null) {}
 
     public function assertValid(): void
     {

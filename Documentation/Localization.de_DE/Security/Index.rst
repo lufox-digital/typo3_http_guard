@@ -83,8 +83,8 @@ TYPO3 selbst gelten zusätzlich. Ein Eintrag in :literal:`HTTP.allowed_hosts`,
 auch eine flache Hostliste für nr-vault, gibt keinen Zugriff auf interne
 Adressen.
 
-Fehlt eine der beiden Guard-Middlewares oder steht sie nicht an ihrer
-Position, werden die HTTP-Anfragen auf diesen Pfaden mit
+Fehlt eine der beiden Guard-Middlewares in :literal:`HTTP.handler` oder steht
+sie dort nicht an ihrer Position, werden die HTTP-Anfragen auf diesen Pfaden mit
 :literal:`configuration_invalid` abgelehnt. An die falsche Position gerät sie,
 wenn eine andere Extension nach dem Start von TYPO3 einen Handler davor oder
 dahinter hinzufügt. In den Modi :literal:`observe` und :literal:`disabled` gibt
@@ -133,6 +133,10 @@ Netzwerkmaßnahme:
   Event-Listener. Ein solcher Client behält die Handler dieses Moments. Dasselbe
   gilt für einen Client, den ein Projekt mit einer eigenen Factory oder mit
   einer Expression in den Container legt.
+* Ein Client, aus dessen Stack Code den letzten Handler des Guards mit
+  :php:`remove('nr/http-guard-terminal')` entfernt hat. Er sendet in jedem Modus
+  ohne den Guard. Beim Client des Containers betrifft das jeden Service des
+  Prozesses.
 * Eine :php:`RequestFactory` der Klasse des Core. Code erhält sie von
   :php:`new RequestFactory()` und von einer eigenen Unterklasse jederzeit, von
   :php:`GeneralUtility::makeInstance()` mit einem Argument, bevor TYPO3 HTTP
@@ -295,6 +299,11 @@ Diese Punkte gelten für jede veröffentlichte Version:
 *   **Fragmente.** Diese Versionen lehnen eine URL mit einem Fragment wie
     :literal:`#preise` mit :literal:`invalid_target` ab und einen Redirect auf
     eine solche URL mit :literal:`redirect_forbidden`.
+*   **URLs in Optionen, die eine Datei nennen.** Steht in :literal:`verify`,
+    :literal:`cert`, :literal:`ssl_key` oder :literal:`sink` eine URL mit
+    :literal:`ftp://`, meldet PHP sich an deren Server an, um die Datei
+    anzusehen. Diese Versionen prüfen diesen Server nicht. Diese Optionen nicht
+    aus fremden Eingaben übernehmen.
 *   **Public Fetch.** Diese Versionen begrenzen weder die Größe noch die Dauer
     der Antwort, und :php:`fetch()` hat keinen Parameter für Grenzen. Einen
     endlichen Wert für :literal:`HTTP.timeout` setzen und die Größe nach dem

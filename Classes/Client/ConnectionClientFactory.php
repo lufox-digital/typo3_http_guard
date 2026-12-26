@@ -22,8 +22,13 @@ use SensitiveParameter;
 /** @internal The service behind ConnectionClientFactoryInterface. */
 final readonly class ConnectionClientFactory implements ConnectionClientFactoryInterface
 {
-    /** @param Closure(): GuardedConnectionFactory $factory An invalid policy refuses the connections, not the construction of a service that needs this object. */
-    public function __construct(private Closure $factory, private DiagnosticBootState $boot) {}
+    /**
+     * An invalid policy refuses the connections, not the construction of a service that needs this object.
+     *
+     * @param GuardedConnectionFactory|(Closure(): GuardedConnectionFactory) $factory the object itself comes only from a container that TYPO3
+     *                                                                                cached with release 0.2.0, see RawRequestGuardTrait
+     */
+    public function __construct(private Closure|GuardedConnectionFactory $factory, private ?DiagnosticBootState $boot = null) {}
 
     public function fileTransfer(
         string $configuredConnectionId,
@@ -47,10 +52,10 @@ final readonly class ConnectionClientFactory implements ConnectionClientFactoryI
     /** The few commands that start although HTTP Guard cannot register open no connection, as they send no request. */
     private function factory(): GuardedConnectionFactory
     {
-        if ($this->boot->failureReason !== null) {
+        if ($this->boot?->failureReason !== null) {
             throw new PolicyException($this->boot->failureReason, $this->boot->failureExplanation);
         }
 
-        return ($this->factory)();
+        return $this->factory instanceof Closure ? ($this->factory)() : $this->factory;
     }
 }

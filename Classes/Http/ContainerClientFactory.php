@@ -14,10 +14,15 @@ use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
+use Netresearch\HttpGuard\ClockInterface;
+use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
+use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -35,7 +40,18 @@ use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
  */
 final readonly class ContainerClientFactory
 {
-    public function __construct(private ActivePolicy $policy) {}
+    private ActivePolicy $policy;
+
+    /**
+     * The arguments are those of release 0.2.0, see RawRequestGuardTrait.
+     *
+     * @param Closure(): PolicyEngine   $policyEngine
+     * @param Closure(): PolicyRegistry $policyRegistry
+     */
+    public function __construct(DiagnosticBootState $boot, LibraryServiceFactory $services, ClockInterface $clock, Closure $policyEngine, Closure $policyRegistry)
+    {
+        $this->policy = new ActivePolicy($boot, $services, $clock, $policyEngine, $policyRegistry);
+    }
 
     public function create(GuzzleClientFactory $factory, ?string ...$arguments): ClientInterface
     {
