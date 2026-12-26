@@ -17,6 +17,7 @@ use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use PDO;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -67,9 +68,12 @@ final readonly class StatisticsRepository
      * loaded, but an extension may create a request factory there, and that creates this class.
      * The pool is therefore fetched when the table is used, not before.
      *
+     * The attribute stands for an argument in Services.yaml. When somebody copies an earlier version over this one and
+     * this file stays, TYPO3 could not build its container without the argument.
+     *
      * @param Closure():ConnectionPool $connections
      */
-    public function __construct(private Closure $connections) {}
+    public function __construct(#[AutowireServiceClosure(ConnectionPool::class)] private Closure $connections) {}
 
     /**
      * Adds counters to their hour buckets, with as few statements as their number allows.

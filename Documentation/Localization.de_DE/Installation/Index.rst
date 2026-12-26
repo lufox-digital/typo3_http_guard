@@ -243,9 +243,9 @@ Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand. Dabei ist der
 ganze Ordner :file:`typo3conf/ext/nr_http_guard` zu ersetzen: ihn löschen, bevor
 die früheren Dateien kopiert werden, oder die frühere Version im Extension
 Manager mit der Option :guilabel:`Overwrite` (vorhandene Extension
-überschreiben) hochladen. Bleiben Dateien der neueren Version liegen, kann TYPO3
-seinen Service-Container nicht bauen, und jede Seite endet auch nach dem Leeren
-der Caches mit HTTP 500.
+überschreiben) hochladen. Bleiben Dateien der neueren Version liegen, bleiben
+auch das Modul der Schaltzentrale und sein Befehl, obwohl keine Entscheidung
+mehr gezählt wird.
 
 Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,

@@ -4,7 +4,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ## [Unreleased]
 
-After an update without Composer, reload PHP-FPM, flush all caches and then run `extension:setup`. Until the flush the site keeps running with the service container of the former release, and the guard judges as that release did. On the way back to a version without the control center, replace the whole folder of the extension; the website answers with HTTP 500 until the flush.
+After an update without Composer, reload PHP-FPM, flush all caches and then run `extension:setup`. Until the flush the site keeps running with the service container of the former release, and the guard judges as that release did. On the way back to a version without the control center, the website answers with HTTP 500 until the flush.
 
 ### Security
 

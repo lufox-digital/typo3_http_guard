@@ -34,11 +34,6 @@ services:
   Netresearch\HttpGuard\DecisionReporterInterface:
     alias: Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter
 
-  # TYPO3 creates no connection pool while ext_localconf.php files and TCA are loaded.
-  Netresearch\NrHttpGuard\Statistics\StatisticsRepository:
-    arguments:
-      $connections: !service_closure '@TYPO3\CMS\Core\Database\ConnectionPool'
-
   # The recorder creates its logger with the first message.
   Netresearch\NrHttpGuard\Statistics\DecisionRecorder:
     arguments:

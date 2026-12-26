@@ -230,8 +230,9 @@ the flush, the website and the backend answer with HTTP 500. The command
 :literal:`cache:flush` works in this state as well. Replace the whole folder
 :file:`typo3conf/ext/nr_http_guard`: delete it before you copy the former files,
 or upload the former version in the Extension Manager with the option
-:guilabel:`Overwrite`. If files of the newer version stay, TYPO3 cannot build
-its service container, and every page ends with HTTP 500 after the flush too.
+:guilabel:`Overwrite`. If files of the newer version stay, the module of the
+control center and its command stay as well, although no decision is counted any
+more.
 
 If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
