@@ -278,13 +278,13 @@ Diese Punkte gelten für jede veröffentlichte Version:
     Durchsetzungsmodus ablehnt. Eine Anfrage, die eine Extension sendet, bevor
     der Guard registriert ist, zum Beispiel in ihrer
     :file:`ext_localconf.php`, hinterlässt kein Ereignis, ebenso wenig eine
-    Anfrage, die eine Middleware zwischen den beiden Guard-Handlern zu einem
-    anderen erlaubten Server schickt. Ändert eine solche Middleware eine Option,
-    meldet das Ereignis nur :literal:`unverifiable`. Mit
-    :literal:`redirects.max` von 1 bis 4 melden diese Versionen außerdem jede
-    RequestFactory-Anfrage, die den TYPO3-Standard behält, als
-    :literal:`unverifiable` mit :literal:`redirect_forbidden`, obwohl der
-    Durchsetzungsmodus sie sendet.
+    Anfrage, die eine Middleware zwischen den beiden Guard-Handlern an ein
+    anderes erlaubtes Ziel oder mit völlig neuen Optionen sendet. Fügt eine
+    solche Middleware eine verbotene Option hinzu, meldet das Ereignis nur
+    :literal:`unverifiable`. Mit :literal:`redirects.max` von 1 bis 4 melden
+    diese Versionen außerdem jede RequestFactory-Anfrage, die den TYPO3-Standard
+    behält, als :literal:`unverifiable` mit :literal:`redirect_forbidden`,
+    obwohl der Durchsetzungsmodus sie sendet.
 *   **Request-Factorys anderer Pakete.** Zeigt der Service
     :php:`Psr\Http\Message\RequestFactoryInterface` durch eine Extension auf
     eine andere Factory, etwa :php:`GuzzleHttp\Psr7\HttpFactory`, startet TYPO3
@@ -309,12 +309,15 @@ Diese Punkte gelten für jede veröffentlichte Version:
     Endpunktprofils nennt kein Profil. Bei einem Namen mit mehreren Adressen
     können :literal:`addressClass` und der Ursachencode von der Reihenfolge der
     DNS-Antwort abhängen.
-*   **Log-Writer, die über HTTP senden.** Der Guard protokolliert auch seine
-    Entscheidung über die Anfrage, mit der ein Log-Writer einen Eintrag sendet,
-    und ruft den Writer deshalb für jeden Eintrag ein weiteres Mal auf. Während
-    der Writer sendet, kann im Log eine Ablehnung fehlen: Ein Promise-Callback
-    der Anwendung startet eine Anfrage an denselben Server, und die Policy lehnt
-    sie aus demselben Grund ab. Die Anfrage wird abgelehnt und gezählt.
+*   **Log-Writer, die über HTTP senden.** Der Guard entscheidet auch über die
+    Anfrage, mit der ein Log-Writer einen Eintrag sendet. Protokolliert er diese
+    Entscheidung, ruft er den Writer für den Eintrag ein weiteres Mal auf: wenn
+    die Policy den Log-Server ablehnt und mit
+    :literal:`logging.allowedSampleRate` über 0 auch, wenn sie ihn erlaubt.
+    Während der Writer sendet, kann im Log eine Ablehnung fehlen: Ein
+    Promise-Callback der Anwendung startet eine Anfrage an denselben Server, und
+    die Policy lehnt sie aus demselben Grund ab. Die Anfrage wird abgelehnt und
+    gezählt.
 *   **Diagnose.** Bei einer ungültigen Policy melden diese Versionen nur
     :literal:`configuration_invalid`, ohne die fehlerhafte Option, und
     :literal:`cache:flush` schlägt fehl. :literal:`config-check` und
