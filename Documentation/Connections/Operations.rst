@@ -94,8 +94,12 @@ Without an ID the command lists all profiles and exits with 0:
     * - :literal:`reviewOverdue`, :literal:`expired`
       - :literal:`reviewAfter` has passed; :literal:`expiresAt` has passed.
 
-With an ID the command evaluates the profile as a client would, up to the
-point where a connection would be opened:
+With an ID the command evaluates the profile as a client in
+:literal:`enforce` mode would, up to the point where a connection would be
+opened. In :literal:`observe` and :literal:`disabled` mode, a negative result
+does not prove that a client stops: it also tries to connect when the profile
+has expired, the policy refuses the address, the host is unverified or a proxy
+variable is set; see :ref:`connections-operations-modes`.
 
 .. code-block:: json
     :caption: Output for a permitted profile (policy revision shortened)
@@ -152,10 +156,11 @@ Decision events
 In :literal:`enforce` and :literal:`observe` mode, every operation of a
 file transfer client and every :php:`openSocket()` or :php:`openSshSocket()`
 call produces one policy decision. The diagnostic command reports its
-evaluation as well, in every mode. A server key that is not pinned in an
-SSH profile produces a second event with the decision :literal:`deny` and
-the reason :literal:`endpoint_mismatch`. A refused passive reply of an FTP
-server does the same; in :literal:`observe` mode its decision is
+evaluation as well, in every mode, except when :literal:`--no-dns` ends it
+because the host is a DNS name without a static entry. A server key that is
+not pinned in an SSH profile produces a second event with the decision
+:literal:`deny` and the reason :literal:`endpoint_mismatch`. A refused passive
+reply of an FTP server does the same; in :literal:`observe` mode its decision is
 :literal:`would_deny`, and the transfer continues. :literal:`disabled` mode reports
 no event. An unknown or removed profile ID produces no event in any mode:
 the factory refuses it with :literal:`grant_invalid` before a client

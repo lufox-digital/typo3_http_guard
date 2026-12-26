@@ -449,8 +449,12 @@ prüfen:
         https://logs.internal.example/entries --endpoint log-server
 
 :literal:`grant_invalid` bedeutet, dass das Profil fehlt oder abgelaufen ist.
-Der Befehl prüft einen GET-Request, daher ist :literal:`endpoint_mismatch` die
-richtige Antwort für ein Profil, das nur :literal:`POST` erlaubt.
+Der Befehl prüft einen GET-Request, daher antwortet er für ein Profil, das nur
+:literal:`POST` erlaubt, mit :literal:`endpoint_mismatch`. Das bestätigt, dass
+es das Profil gibt und es nicht abgelaufen ist. Ein falsches Schema, ein
+falscher Host oder ein falscher Port im Profil führt zur selben Antwort, und der
+Befehl löst dann keine Adresse auf. Die drei Angaben sind mit dem Log-Server zu
+vergleichen, und der Writer ist mit einem echten Log-Eintrag zu testen.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange
