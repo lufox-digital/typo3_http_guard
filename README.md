@@ -214,9 +214,12 @@ The protected transport supports these dependency ranges:
 | Guzzle | Promises | PSR-7 |
 |---|---|---|
 | `^7.15.2` | `^2.5.1` | `^2.13.0` |
-| `^8.2` | `^3.0.2` | `^3.1` |
+| `^8.5.5` | `^3.0.2` | `^3.1` |
 
-These minima provide the required transport APIs. Each lease can create only one
+Guzzle 8.0.0 to 8.5.4 can send to another host than an application has read from
+the URI of another PSR-7 library (`GHSA-2g6w-c7gx-fxj8`), so Composer installs 8.5.5
+or later. Without Composer, TYPO3 supplies Guzzle, and the runtime accepts it from
+8.2.0 on. The other minima provide the required transport APIs. Each lease can create only one
 native handle, independently of Guzzle's private retry counters. Composer must
 resolve a compatible complete graph within the supported majors.
 

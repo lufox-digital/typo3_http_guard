@@ -6,6 +6,10 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 After an update without Composer, reload PHP-FPM, flush all caches at once and then run `extension:setup`. Until the flush TYPO3 keeps the service container of the former release, and the commands of HTTP Guard end with an error. On the way back to a version without the control center, the website answers with HTTP 500 until the flush.
 
+### Security
+
+- Require Guzzle `^8.5.5` on the 8.x line in Composer projects. Guzzle 8.0.0 to 8.5.4 can send a request to another host or port than an application has read from the URI of another PSR-7 library ([GHSA-2g6w-c7gx-fxj8](https://github.com/advisories/GHSA-2g6w-c7gx-fxj8)). The guard is not bypassed, because it judges the host and port of the finished request. A check that an application makes itself is exposed. Without Composer, TYPO3 supplies Guzzle, and the runtime still accepts it from 8.2.0 on, because the archives of TYPO3 13.4.36 and 14.3.8 contain that version. An update of TYPO3 to 13.4.42 or 14.3.14 brings Guzzle 8.6.0.
+
 ### Added
 
 - Control center: the backend module **HTTP Guard** (System > HTTP Guard, administrators only, TYPO3 13.4 and 14.3) shows what to check first, the policy violations with their causes and a remedy, and the recorded decisions per extension, destination and profile. It covers HTTP requests and the connections of connection profiles. Violations, extensions and destinations have a risk level with its reasons, profiles have a status. Lists can be searched, filtered, sorted and exported as CSV, one variant for Excel. It needs `typo3/cms-backend` and `typo3/cms-fluid`, which stay optional.
@@ -16,6 +20,10 @@ After an update without Composer, reload PHP-FPM, flush all caches at once and t
 - Manual chapter "Control center" in English and German, including what the module cannot know, and ADR-0021.
 
 The control center changes no policy decision and no entry of the decision log. The module only sees requests that pass through the guard; it cannot detect connections that bypass it.
+
+### Changed
+
+- The manual says that services which use `ConnectionClientFactoryInterface` have to be changed or disabled before the way back to a version before 0.2.0.
 
 ### Fixed
 

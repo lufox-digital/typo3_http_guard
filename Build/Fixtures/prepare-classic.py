@@ -12,8 +12,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 RELEASES = {
-    '13': ('13.4.36', '49aed89d1d90e2919c4fcc05d6fea95b8b693d3481589d74ed5215084c3fce3b'),
-    '14': ('14.3.8', '55f26416c4d6b988d7a7b25aa5eb49d060044ba6dec98761ba9ec2fe9fd6caac'),
+    '13': ('13.4.42', '3d64f5a783a01567e96fe35b853fef92de5b708d8864271662c872c38ca16140'),
+    '14': ('14.3.14', '38d44433d9297b96696401f3d98cb5f7e46515078edd62c58d3548f6563bf764'),
 }
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--runtime', type=Path, required=True)
