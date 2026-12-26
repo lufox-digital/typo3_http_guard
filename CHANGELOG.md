@@ -8,6 +8,10 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 - Require Guzzle `^8.5.5` on the 8.x line in Composer projects. Guzzle 8.0.0 to 8.5.4 can send a request to another host or port than an application has read from the URI of another PSR-7 library ([GHSA-2g6w-c7gx-fxj8](https://github.com/advisories/GHSA-2g6w-c7gx-fxj8)). The guard is not bypassed, because it judges the host and port of the finished request. A check that an application makes itself is exposed. Without Composer, TYPO3 supplies Guzzle, and the runtime still accepts it from 8.2.0 on, because the archives of TYPO3 13.4.36 and 14.3.8 contain that version. An update of TYPO3 to 13.4.42 or 14.3.14 brings Guzzle 8.6.0.
 
+### Fixed
+
+- Open guarded sockets on 32-bit PHP. `openSocket()` and `openSshSocket()` failed there with a `TypeError` before the first connection attempt, because PHP counts nanoseconds in a float on these systems.
+
 ### Changed
 
 - The manual says that services which use `ConnectionClientFactoryInterface` have to be changed or disabled before the way back to a version before 0.2.0.

@@ -206,14 +206,18 @@ final class ConnectionRuntime
         }
     }
 
-    /** The monotonic nanosecond time at which a budget of $milliseconds that starts at $now is spent. */
-    public static function deadline(int $now, int $milliseconds): int
+    /**
+     * The monotonic nanosecond time at which a budget of $milliseconds that starts at $now is spent.
+     *
+     * The nanosecond times of this class are what hrtime() returns: a float on 32-bit PHP, otherwise an integer.
+     */
+    public static function deadline(int|float $now, int $milliseconds): int|float
     {
         return $now + $milliseconds * 1000000;
     }
 
     /** Seconds from the monotonic nanosecond time $now until $deadline, or null once it is reached. */
-    public static function secondsLeft(int $deadline, int $now): ?float
+    public static function secondsLeft(int|float $deadline, int|float $now): ?float
     {
         return $now < $deadline ? ($deadline - $now) / 1000000000 : null;
     }
@@ -224,7 +228,7 @@ final class ConnectionRuntime
      * PHP waits for a connection in whole milliseconds and cuts off the rest of a timeout, so an attempt that used
      * up its time can end up to a millisecond before its deadline; the slack counts such an attempt as timed out.
      */
-    public static function spent(int $deadline, int $now): bool
+    public static function spent(int|float $deadline, int|float $now): bool
     {
         return $now + self::TIMER_SLACK_NS >= $deadline;
     }
