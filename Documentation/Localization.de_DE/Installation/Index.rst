@@ -314,7 +314,13 @@ laufen:
 5.  :literal:`extension:setup` ausführen. Das ergänzt die Tabelle der
     :ref:`control-center` um das, was eine neue Version braucht.
 
-Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 3.
+Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 3. Ohne
+Composer ist dabei der ganze Ordner :file:`typo3conf/ext/lf_http_guard` zu
+ersetzen: ihn löschen, bevor die früheren Dateien kopiert werden, oder die
+frühere Version im Extension Manager mit der Option :guilabel:`Overwrite`
+(vorhandene Extension überschreiben) hochladen. Für den Rückweg zu
+:literal:`nr_http_guard` gilt eine andere Reihenfolge; siehe
+:ref:`rename-lufox-back`.
 
 Der Extension Manager kann HTTP Guard zusammen mit einer anderen Extension
 aktualisieren, die die neue Version braucht. Sendet diese Extension während
@@ -349,8 +355,9 @@ Install Tool:
     TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
     :literal:`/typo3/install.php` öffnen und mit dem Passwort des Install Tools
     anmelden.
-3.  :guilabel:`Maintenance > Flush cache` wählen. TYPO3 baut dann seinen neuen
-    Service-Container.
+3.  Zweimal :guilabel:`Maintenance > Flush cache` wählen. Die Schaltfläche leert
+    OPcache zuletzt, beim ersten Mal kann TYPO3 den Service-Container deshalb
+    noch aus den bisherigen Dateien bauen.
 4.  An die Stelle von :literal:`extension:setup` tritt dort
     :guilabel:`Analyze Database Structure`.
 5.  Eine Seite und die :ref:`control-center` öffnen. Der Kasten oben sagt, ob

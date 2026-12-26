@@ -109,6 +109,7 @@ final class OptionSanitizerContractTest extends TestCase
             yield $name . ':PSR-interface' => [[$name => new HttpFactory()]];
         }
         yield 'string sink' => [['sink' => '/synthetic/output']];
+        yield 'string sink with a protocol inside' => [['sink' => '/synthetic/ftp://output']];
         yield 'PSR stream sink' => [['sink' => Utils::streamFor('synthetic body')]];
     }
 
@@ -118,6 +119,39 @@ final class OptionSanitizerContractTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage($reason);
         (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), $input);
+    }
+
+    #[DataProvider('filesByUrl')]
+    public function testAnFtpUrlInPlaceOfAFileIsRefusedWithoutAConnection(string $name, callable $value): void
+    {
+        $timeout = ini_set('default_socket_timeout', '1');
+        $server  = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($server);
+        try {
+            $reason = null;
+            try {
+                (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), [$name => $value('ftp://' . stream_socket_get_name($server, false) . '/folder/file')]);
+            } catch (PolicyException $refused) {
+                $reason = $refused->reasonCode();
+            }
+            [$read, $write, $except] = [[$server], null, null];
+            self::assertSame(['option_forbidden', 0], [$reason, stream_select($read, $write, $except, 0)]);
+        } finally {
+            fclose($server);
+            ini_set('default_socket_timeout', (string) $timeout);
+        }
+    }
+
+    public static function filesByUrl(): iterable
+    {
+        yield 'verify' => ['verify', static fn (string $url): string => $url];
+        yield 'sink' => ['sink', static fn (string $url): string => $url];
+        yield 'sink with TLS in capital letters' => ['sink', static fn (string $url): string => str_replace('ftp:', 'FTPS:', $url)];
+        yield 'sink of a digest login' => ['__guzzle_auth_original_sink', static fn (string $url): string => $url];
+        foreach (['cert', 'ssl_key'] as $name) {
+            yield $name => [$name, static fn (string $url): string => $url];
+            yield $name . ' with a passphrase' => [$name, static fn (string $url): array => [$url, 'x']];
+        }
     }
 
     public static function invalidOptions(): iterable

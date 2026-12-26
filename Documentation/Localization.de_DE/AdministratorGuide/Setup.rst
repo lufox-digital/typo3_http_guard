@@ -475,11 +475,11 @@ Extension und den Dependency-Lock gemeinsam wiederherstellen. Eine Version vor
 0.2.0 weist eine Policy mit :literal:`connections` zurück und kennt
 :php:`ConnectionClientFactoryInterface` nicht; :ref:`installation-update` nennt,
 was vorher zu ändern ist. Danach die Caches neu aufbauen, PHP-FPM und alle
-langlebigen Worker neu starten und die drei
-Testanfragen aus Schritt 5 wiederholen. In einer Installation ohne Composer
-kann die Website mit HTTP 500 antworten, bis die Caches geleert sind; siehe
-:ref:`installation-update`. Der Weg zurück zum früheren Namen der Extension hat
-eine eigene Reihenfolge; siehe :ref:`rename-lufox-steps`.
+langlebigen Worker neu starten und die drei Testanfragen aus Schritt 5
+wiederholen. In einer Installation ohne Composer den ganzen Ordner der Extension
+ersetzen. Die Website kann dann mit HTTP 500 antworten, bis die Caches geleert
+sind; siehe :ref:`installation-update`. Der Weg zurück zum früheren Namen der
+Extension hat eine eigene Reihenfolge; siehe :ref:`rename-lufox-back`.
 
 Auch der Wechsel des Modus auf :literal:`observe` oder :literal:`disabled` ist
 möglich, entfernt aber den Schutz: Das System bis zur nächsten Umstellung als

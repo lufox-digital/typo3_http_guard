@@ -62,6 +62,17 @@ class RenameSearchTest(unittest.TestCase):
         for page in PAGES:
             self.assertEqual({file: set(lines) for file, lines in files.items()}, self.search(page, 'typo3conf/ext', files | own), page)
 
+    def test_the_page_names_a_button_for_each_command_of_typo3(self) -> None:
+        """A site without a command line would otherwise stay at status 500 after the first command that it cannot run."""
+        for page in PAGES:
+            before, label, rest = (ROOT / page).read_text(encoding='utf-8').partition('.. _rename-lufox-buttons:')
+            section, after = rest.partition('\n.. _')[::2]
+            commands = [set(re.findall(r'dumpautoload|(?:cache|extension|http-guard):[a-z-]+', text)) for text in (section, before + after)]
+            self.assertTrue(label, page)
+            self.assertEqual(commands[0], commands[1], page)
+            for button in ('Flush cache', 'Analyze Database Structure', 'Dump autoload'):
+                self.assertIn(f':guilabel:`{button}`', section, page)
+
 
 if __name__ == '__main__':
     unittest.main()

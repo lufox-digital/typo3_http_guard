@@ -29,6 +29,19 @@ wohl aber eine eigene Prüfung der Anwendung. Ohne Composer bringt ein Update vo
 TYPO3 auf 13.4.42 oder 14.3.14 ein korrigiertes Guzzle mit. Siehe
 :ref:`installation-requirements`.
 
+Der Modus :literal:`enforce` lehnt eine URL in den Anfrageoptionen
+:literal:`verify`, :literal:`cert` und :literal:`ssl_key` und eine FTP-URL in
+:literal:`sink` mit :literal:`option_forbidden` ab. Um eine solche Datei
+anzusehen, meldet PHP sich am Server einer URL mit :literal:`ftp://` an, und
+diesen Server hatte nichts geprüft. Eine Extension, die eine dieser Optionen aus
+fremden Eingaben übernimmt, konnte so einen internen Server erreichen.
+Funktioniert hat eine solche URL dort nie: libcurl liest Zertifikate nur aus
+lokalen Dateien, und Guzzle kann nicht auf einen FTP-Server schreiben.
+
+Geschützte Sockets lassen sich auch mit 32-Bit-PHP öffnen. :php:`openSocket()`
+und :php:`openSshSocket()` scheiterten dort mit einem :php:`TypeError`, bevor
+der erste Verbindungsversuch begann.
+
 Der Befehl :literal:`language:update` läuft als Scheduler-Task. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach er mit :literal:`configuration_invalid`
 ab, weil der Core dafür einen zweiten Container im selben Prozess bootet und der

@@ -336,11 +336,11 @@ request options.
         :literal:`redirect_forbidden`; see
         :ref:`configuration-redirect-tls`.
     * - :literal:`verify`
-      - Accepted: :php:`true` or a readable file with CA certificates;
+      - Accepted: :php:`true` or a readable local file with CA certificates;
         :php:`false` only while :literal:`tls.requireVerification` is off.
     * - :literal:`cert`, :literal:`ssl_key`
-      - Accepted: readable files for a client certificate (mTLS), also as an
-        array with a passphrase. A file that cannot be read, or an array
+      - Accepted: readable local files for a client certificate (mTLS), also as
+        an array with a passphrase. A file that cannot be read, or an array
         without a passphrase, ends with :literal:`option_forbidden`.
     * - :literal:`sink`, :literal:`on_headers`, :literal:`on_stats`,
         :literal:`progress`
@@ -388,6 +388,11 @@ rejects it. See also :ref:`operations-reasons`.
 
 :literal:`sink` can write to a file path, resource or PSR-7 stream without
 creating an additional response copy inside the guard.
+
+Enforce mode refuses a URL in :literal:`verify`, :literal:`cert` or
+:literal:`ssl_key` and an FTP URL in :literal:`sink` with
+:literal:`option_forbidden`: to look at such a file, PHP would connect to that
+server.
 
 Do not wait synchronously for a transfer inside one of its own callbacks; see
 :ref:`api-nested-requests`.
