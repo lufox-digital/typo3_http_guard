@@ -187,7 +187,7 @@ final class OptionSanitizerContractTest extends TestCase
     /** For PHP a scheme has at least two characters: letters, digits, plus signs, dots and hyphens. */
     public static function schemesOfOtherStreamWrappers(): iterable
     {
-        foreach (['sftp', 'SFTP', 'ssh2.sftp', 'z9', 'a+b-c'] as $scheme) {
+        foreach (['sftp', 'SFTP', 'x.sftp', 'z9', 'a+b-c'] as $scheme) {
             yield $scheme => [$scheme];
         }
     }
