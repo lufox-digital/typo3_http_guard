@@ -225,7 +225,10 @@ If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
 without Composer. Such a version rejects the key: every page and almost every
 command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
-included.
+included. Before you remove the key, change or disable each service that uses
+:php:`ConnectionClientFactoryInterface`, such as the example in
+:ref:`connections-usage`. Without its profile a service gets no client, and a
+version before 0.2.0 does not have this interface.
 
 Without a command line, use the Install Tool. It also opens while the website
 answers with an error. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,

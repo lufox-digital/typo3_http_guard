@@ -235,7 +235,10 @@ Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückke
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
 mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
 Seite und fast jeder Befehl endet dann mit :literal:`configuration_invalid`,
-auch :literal:`cache:flush`.
+auch :literal:`cache:flush`. Vor dem Entfernen des Schlüssels ist jeder Service zu
+ändern oder abzuschalten, der :php:`ConnectionClientFactoryInterface` verwendet,
+wie das Beispiel unter :ref:`connections-usage`. Ohne sein Profil erhält ein
+Service keinen Client, und eine Version vor 0.2.0 kennt dieses Interface nicht.
 
 Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
 Website mit einem Fehler antwortet. Die Datei
