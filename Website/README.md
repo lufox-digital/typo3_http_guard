@@ -4,6 +4,8 @@
 Standalone German/English GitHub Pages application for `netresearch/nr-http-guard`.
 The language control preserves inputs and selected views. `?lang=de` and
 `?lang=en` select a language explicitly; otherwise the browser language is used.
+Each view has an address of its own: `#explorer`, `#atlas`, `#validation` and
+`#model`.
 
 Build and test with Python 3 and Node.js 20 or newer (no package installation):
 
@@ -38,13 +40,11 @@ It conservatively rejects TRACE as well as CONNECT. The optional Core allowlist
 supports exact hosts only. It cannot inspect environment-specific routing.
 
 No analytics or browser persistence is used. Inputs remain in memory. Only the
-language is reflected in the URL; input values are never put into it. Scenario
-import/export and copying are explicit user actions. Network connections from
-the application are prohibited by CSP; all fonts/assets are served locally.
+language and the view are reflected in the URL; input values are never put into
+it. Scenario import/export and copying are explicit user actions. Network
+connections from the application are prohibited by CSP; all fonts/assets are
+served locally.
 GitHub Pages itself serves the public site under GitHub's hosting policies.
-
-nr-vault and nr-llm remain reference implementations only. No adapters,
-migrations or modifications to either project are included.
 
 ## Assets
 
@@ -53,5 +53,8 @@ subject to the original trademark rules. The page follows the Lufox design:
 Manrope for headings and IBM Plex Sans for text, both under the SIL Open Font
 License, reproduced in `assets/manrope-OFL.txt` and
 `assets/ibm-plex-sans-OFL.txt`. The Latin subsets are self-hosted as WOFF2.
+The four icons in `index.html` (`desktop_windows`, `verified_user`, `info`,
+`contrast`) are Material Symbols by Google, Apache-2.0, taken from
+`@material-symbols/svg-400` 0.51.0.
 The explorer source/assets are excluded from the installable extension archive
 by the repository's default `export-ignore` boundary.
