@@ -47,7 +47,7 @@ final class ClientFacadeTest extends TestCase
         self::assertSame('https://api.example/path', (string) $sent->getUri());
         self::assertSame('*/*', $sent->getHeaderLine('Accept'));
         self::assertSame('gzip, deflate', $sent->getHeaderLine('Accept-Encoding'));
-        self::assertSame('HTTP-Guard-PublicFetch/0.1', $sent->getHeaderLine('User-Agent'));
+        self::assertSame('HTTP-Guard-PublicFetch/0.2', $sent->getHeaderLine('User-Agent'));
         self::assertFalse($sent->hasHeader('Authorization'));
         self::assertFalse($sent->hasHeader('Cookie'));
         self::assertFalse($history[0]['options']['http_errors']);
