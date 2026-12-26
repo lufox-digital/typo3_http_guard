@@ -359,7 +359,8 @@ files is missing.
 
 At the end, restart PHP-FPM and all workers.
 :literal:`http-guard:config-check` must show the :literal:`policyRevision` from
-step 1.
+step 1. If the value differs, the old version does not read your policy, or only
+a part of it. Then check under which keys the settings stand.
 
 .. _rename-lufox-refusal:
 

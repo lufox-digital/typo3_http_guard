@@ -377,7 +377,9 @@ Einstellungen aus den Schritten 3 und 4 kopieren, ohne den Ordner
 Abschnitt sagt, was zu tun ist, wenn eine dieser Dateien fehlt.
 
 Am Ende PHP-FPM und alle Worker neu starten. :literal:`http-guard:config-check`
-muss die :literal:`policyRevision` aus Schritt 1 zeigen.
+muss die :literal:`policyRevision` aus Schritt 1 zeigen. Weicht der Wert ab,
+liest die alte Version die Policy nicht oder nur zum Teil. Dann prüfen, unter
+welchen Schlüsseln die Einstellungen stehen.
 
 .. _rename-lufox-refusal:
 
