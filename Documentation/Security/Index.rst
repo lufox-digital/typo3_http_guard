@@ -218,22 +218,22 @@ HTTP client that TYPO3 offers in its container as
 :php:`Psr\Http\Client\ClientInterface` and :php:`GuzzleHttp\ClientInterface`,
 and the bound clients produced by guard factories. All services of a process
 share the client of the container. It keeps the handlers that are registered
-when it is created, but looks up those of the guard with each request. Without
-the handlers of the guard, enforce mode refuses a request of the factory or of
-this client with :literal:`configuration_invalid`. Observe and disabled mode
-send it, and observe mode reports it as :literal:`would_deny`. When the TYPO3
-setting :literal:`HTTP.allow_redirects` changes after this client was created,
-for example because the guard adapts it to the policy, a request that passes the
-former value itself gets the current setting; the policy still limits and judges
-its redirects. The value :literal:`false`, which :php:`sendRequest()` passes
-too, is never replaced: such a request follows no redirect. A client that was
-created while the setting was :literal:`false` therefore keeps following none.
-When another extension adds a handler before or behind those of the guard after
-TYPO3 has booted, the factory refuses each request in every mode; for the client
-of the container, this is the same as missing handlers. ABI and version
-conflicts explicitly reject the protected path. Existing Core context
-restrictions remain cumulative. A flat legacy Vault host list does not grant
-private access to the public Core client.
+when it is created, but looks up those of the guard with each request. When
+:literal:`HTTP.handler` lacks the handlers of the guard, enforce mode refuses a
+request of the factory or of this client with :literal:`configuration_invalid`.
+Observe and disabled mode send it, and observe mode reports it as
+:literal:`would_deny`. When the TYPO3 setting :literal:`HTTP.allow_redirects`
+changes after this client was created, for example because the guard adapts it
+to the policy, a request that passes the former value itself gets the current
+setting; the policy still limits and judges its redirects. The value
+:literal:`false`, which :php:`sendRequest()` passes too, is never replaced: such
+a request follows no redirect. A client that was created while the setting was
+:literal:`false` therefore keeps following none. When another extension adds a
+handler before or behind those of the guard after TYPO3 has booted, the factory
+refuses each request in every mode; for the client of the container, this is the
+same as missing handlers. ABI and version conflicts explicitly reject the
+protected path. Existing Core context restrictions remain cumulative. A flat
+legacy Vault host list does not grant private access to the public Core client.
 
 In enforce mode the last handler of the guard sends the request itself, so a
 handler behind it does not run. Code that adds a handler to the stack of a
@@ -263,6 +263,10 @@ paths require their own integration:
   array :literal:`HTTP.handler`. An extension has to add its own key to the
   array instead. The same applies to a client in the container that a project
   creates with a factory of its own or with an expression.
+* A client from whose stack code has removed the last handler of the guard with
+  :php:`remove('nr/http-guard-terminal')`. It sends without the guard and
+  without a report, in enforce mode too. For the client of the container, this
+  affects every service of the process.
 * A RequestFactory of the Core's own class. Code gets it from
   :php:`new RequestFactory()` and from a subclass of its own at any time, and
   from :php:`GeneralUtility::makeInstance()` with an argument before TYPO3 loads
