@@ -327,6 +327,14 @@ laufen:
 5.  :literal:`extension:setup` ausführen. Das ergänzt die Tabelle der
     :ref:`control-center` um das, was eine neue Version braucht.
 
+Wird der Ordner :file:`typo3conf/ext/nr_http_guard` von Hand ersetzt, zuerst den
+Cronjob des TYPO3-Schedulers anhalten. Bis der neue Ordner vollständig ist,
+keinen Befehl ausführen und das Install Tool nicht verwenden. Sonst kann TYPO3
+die Extension dauerhaft aus :file:`typo3conf/PackageStates.php` entfernen, und
+die Website läuft dann ohne den Guard. Schritt 4 zeigt das, weil es den Befehl
+:literal:`http-guard:doctor` dann nicht gibt. Der Extension Manager führt die
+Extension in diesem Zustand als inaktiv.
+
 Ohne Composer behält TYPO3 den bisherigen Service-Container, bis die Caches
 geleert sind, auch nach einem Update im Extension Manager. Nach einem Update von
 0.1.5 oder 0.2.x läuft die Website damit weiter, aber der Guard prüft den
@@ -345,14 +353,14 @@ Fehler lässt sich vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches
 leeren und erst dann die andere Extension installieren.
 
 Der Weg zurück zu einer Version ohne die Schaltzentrale braucht die Schritte 1
-bis 3. Bis zum Leeren der Caches antworten Website und Backend mit HTTP 500. Der
+bis 4. Bis zum Leeren der Caches antworten Website und Backend mit HTTP 500. Der
 Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand. Dabei ist der
-ganze Ordner :file:`typo3conf/ext/nr_http_guard` zu ersetzen: ihn löschen, bevor
-die früheren Dateien kopiert werden, oder die frühere Version im Extension
-Manager mit der Option :guilabel:`Overwrite` (vorhandene Extension
-überschreiben) hochladen. Bleiben Dateien der neueren Version liegen, bleiben
-auch das Modul der Schaltzentrale und sein Befehl, obwohl keine Entscheidung
-mehr gezählt wird.
+ganze Ordner :file:`typo3conf/ext/nr_http_guard` zu ersetzen: die frühere
+Version im Extension Manager mit der Option :guilabel:`Overwrite` (vorhandene
+Extension überschreiben) hochladen oder den Ordner löschen und die früheren
+Dateien kopieren. Bleiben Dateien der neueren Version liegen, bleiben auch das
+Modul der Schaltzentrale und sein Befehl. Sie zählen dann keine Entscheidung
+mehr oder enden mit einem Fehler.
 
 Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,

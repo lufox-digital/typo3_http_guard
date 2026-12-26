@@ -113,6 +113,9 @@ integration of their own or a network control:
   URL whose scheme is not written in lower-case letters, such as
   :literal:`HTTP://`, and for a URL behind a stream wrapper, such as
   :literal:`compress.zlib://http://`.
+* The option :literal:`sink` with the URL of another stream wrapper, for example
+  :literal:`sftp://` of phpseclib or :literal:`ssh2.sftp://`. Guzzle opens it
+  like a file. In :literal:`enforce` mode the guard refuses only FTP URLs there.
 * SOAP clients and other libraries with their own transport.
 * With Guzzle 7, a request that passes its own :literal:`handler` option:
   the option replaces the whole handler stack. Guzzle 8 rejects this option
