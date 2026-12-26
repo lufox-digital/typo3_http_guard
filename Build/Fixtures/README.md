@@ -63,6 +63,24 @@ a fallback for `-f`; an explicit option takes precedence. Relative fixture paths
 resolve from this checkout's root, including when the wrapper is called elsewhere.
 Missing loaders, invalid mode/phase arguments and failed Core bootstraps fail.
 
+`-s update` tests what an installation without Composer goes through when the
+extension files are exchanged. It installs the last tagged release in fresh classic
+sites, fills the caches, exchanges the files without a flush, flushes, and goes
+back to the release:
+
+```bash
+bash Build/Scripts/runTests.sh -s update
+bash Build/Scripts/runTests.sh -s update -- v0.1.5
+```
+
+At each step the website and the backend login have to answer 200, and
+`site:list` and `http-guard:doctor` have to end with exit code 0. The route fails
+as well when TYPO3 did not keep the service container of the release until the
+flush, because the step without a flush then proves nothing. It needs host PHP with
+PDO SQLite, Python 3.12 or later and the network for the Core archives, but no wire
+target. The sites stay under `.Build/runtime/update.*`. An update through the
+Extension Manager, which runs in a process with the old classes, is not covered.
+
 For `-p`/`-t` selection, the shared container mounts only this checkout, at the
 same absolute path. The fixture and its resolved autoloader must therefore be
 inside this project mount; external paths and escaping vendor symlinks are
