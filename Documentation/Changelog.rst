@@ -19,11 +19,6 @@ them. Commands, options, reason codes and policy revisions stay the same. This
 change is breaking for every installation: :ref:`rename-lufox` describes the
 switch and :ref:`adr-0022` the reasons.
 
-Another package may take over the service
-:php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
-own. Until now TYPO3 did not start then: every page and almost every command
-ended with :literal:`configuration_invalid`, in all three modes, although such a
-factory only creates request objects. See :ref:`adr-0016-decision`.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
@@ -59,10 +54,7 @@ request is resolved and judged when it is sent. The setting
 :literal:`allowed_hosts` in a client that an extension builds from the complete
 :literal:`HTTP` settings, the :literal:`sink` of the caller during a digest
 login with Guzzle 8 and :literal:`multiplex` with the value :literal:`none`
-cannot change the route of a request. When the TYPO3 setting
-:literal:`HTTP.allow_redirects` is :php:`null`, no redirect is followed, as
-without the guard; enforce mode replaced the value by a limit of five
-redirects. See :ref:`api-sdk-options`.
+cannot change the route of a request. See :ref:`api-sdk-options`.
 
 The package can be installed next to packages that still need
 :literal:`psr/http-message` 1.1, as TYPO3 13.4 and 14.3 permit. It insisted on
@@ -317,8 +309,23 @@ A file that the server refuses over :literal:`ftps` or :literal:`ftpes` is
 reported as :literal:`remote_not_found` or :literal:`remote_denied` also when
 the server closes the data connection together with its refusal, as ProFTPD
 does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing
-file as :literal:`tls_failed` and a refused upload or directory list as
-:literal:`transfer_failed`. See :ref:`connections-operations-failures`.
+file as :literal:`tls_failed`, and a refused upload or a directory list refused
+with the code 550 as :literal:`transfer_failed`. See
+:ref:`connections-operations-failures`.
+
+The timeout of a file transfer holds when the server sends the lines of a reply
+without end. With libcurl before 8.6.0, such a server could hold the client in
+0.2.0 for as long as it sent, at full processor load.
+
+Another package may take over the service
+:php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
+own. Until now TYPO3 did not start then: every page and almost every command
+ended with :literal:`configuration_invalid`, in all three modes, although such a
+factory only creates request objects. See :ref:`adr-0016-decision`.
+
+When the TYPO3 setting :literal:`HTTP.allow_redirects` is :php:`null`, no
+redirect is followed, as without the guard. Enforce mode replaced the value by a
+limit of five redirects.
 
 The manual and the repository documents were restructured and extended in
 English and German. New chapters are a developer guide with recipes, testing

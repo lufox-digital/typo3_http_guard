@@ -40,8 +40,8 @@ HTTP-Client senden.
       - Der Host-Header passt nicht zur kanonischen Authority der URI,
         oder eine Middleware hat den Origin einer Anfrage nach ihrer
         Prüfung geändert.
-      - Host- oder Port-Überschreibungen aus dem aufrufenden Code
-        entfernen.
+      - Host- oder Port-Überschreibungen aus dem aufrufenden Code oder
+        der Middleware entfernen.
     * - :literal:`address_forbidden`
       - Verbotene Adressklasse, ein Netz in
         :literal:`deniedCidrs` oder eine nicht öffentliche Adresse ohne

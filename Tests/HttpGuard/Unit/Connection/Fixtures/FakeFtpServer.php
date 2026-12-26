@@ -45,6 +45,8 @@ declare(strict_types=1);
  *                handshake and a moment before the reply, or a moment after it when the reply opens
  *                the transfer (1xx).
  *   brokenData   end each data connection after its first bytes, before a command for a transfer comes
+ *   endless      command => line: the server answers the command with this line again and again, for
+ *                four seconds or until the client closes the connection
  *   user, password, files (path => contents), directories (list of paths)
  *
  * Every accepted connection on a passive listener is recorded as "data-contact" before anything
@@ -253,6 +255,13 @@ while (true) {
         $record(['event' => 'command', 'line' => $line, 'encrypted' => $encrypted]);
         [$verb, $argument] = array_pad(explode(' ', $line, 2), 2, '');
         $verb              = strtoupper($verb);
+        if (is_string($config['endless'][$verb] ?? null)) {
+            $lines = str_repeat($config['endless'][$verb] . "\r\n", 4096);
+            $end   = hrtime(true) + 4000000000;
+            while (hrtime(true) < $end && @fwrite($client, $lines) === strlen($lines)) {
+            }
+            break;
+        }
         if ($verb === 'AUTH') {
             if ($tls !== 'explicit' || strtoupper($argument) !== 'TLS') {
                 $reply('502 not available');
@@ -293,7 +302,8 @@ while (true) {
             $opens = str_starts_with($refusal, '1');
             if ($opens) {
                 $reply($refusal);
-                usleep(200000);
+                // The client has to read this reply before the data connection breaks.
+                sleep(1);
             }
             if (in_array($verb, ['RETR', 'STOR', 'NLST'], true) && is_resource($listener)) {
                 $break();

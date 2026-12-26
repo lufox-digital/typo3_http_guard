@@ -39,7 +39,8 @@ automatically.
     * - :literal:`authority_mismatch`
       - Host header does not match the canonical URI authority, or a
         middleware changed the origin of a request after its check.
-      - Remove host or port overrides from the calling code.
+      - Remove host or port overrides from the calling code or the
+        middleware.
     * - :literal:`address_forbidden`
       - Forbidden address class, a network in
         :literal:`deniedCidrs`, or a non-public address without a bound

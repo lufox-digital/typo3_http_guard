@@ -227,8 +227,9 @@ Four further points are easy to overlook:
 
     For a URL that comes from others, call :php:`RequestFactory` instead:
     :php:`getUrl()` passes a URL whose scheme is not in lower-case letters,
-    such as :literal:`HTTP://`, to :php:`file_get_contents()`, past the guard;
-    see :ref:`admin-pitfalls-coverage`.
+    such as :literal:`HTTP://`, or that is behind a stream wrapper, to
+    :php:`file_get_contents()`, past the guard; see
+    :ref:`admin-pitfalls-coverage`.
 
 Guzzle clients that TYPO3's :php:`GuzzleClientFactory` creates use the same
 handler list and are evaluated as well. Only the decorated :php:`RequestFactory`

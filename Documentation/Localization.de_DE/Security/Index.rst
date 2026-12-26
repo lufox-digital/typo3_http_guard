@@ -119,7 +119,8 @@ Netzwerkmaßnahme:
   :php:`file_get_contents()`, :php:`fopen()` oder :php:`copy()`. Die Methode
   :php:`GeneralUtility::getUrl()` von TYPO3 ruft :php:`file_get_contents()` für
   jede URL auf, deren Schema nicht klein geschrieben ist, etwa
-  :literal:`HTTP://`.
+  :literal:`HTTP://`, und für eine URL hinter einem Stream-Wrapper, etwa
+  :literal:`compress.zlib://http://`.
 * SOAP-Clients und andere Bibliotheken mit eigenem Transport.
 * Mit Guzzle 7 eine Anfrage mit eigener Option :literal:`handler`: Die
   Option ersetzt den gesamten Handler-Stack. Guzzle 8 lehnt diese Option
@@ -277,13 +278,13 @@ Diese Punkte gelten für jede veröffentlichte Version:
     Einstellung ändert das.
 *   **Beobachtungsmodus.** Diese Versionen kündigen nicht alles an, was der
     Durchsetzungsmodus ablehnt. Eine Anfrage, die eine Extension sendet, bevor
-    der Guard registriert ist, zum Beispiel in ihrer
-    :file:`ext_localconf.php`, hinterlässt kein Ereignis. Sendet eine Middleware
-    zwischen den beiden Guard-Handlern eine Anfrage an ein anderes erlaubtes
-    Ziel oder mit völlig neuen Optionen, gilt sie in diesen Versionen als
-    erlaubt, und mit den Standardeinstellungen steht davon nichts im Log. Fügt
-    eine solche Middleware eine verbotene Option hinzu, meldet das Ereignis nur
-    :literal:`unverifiable`. Mit :literal:`redirects.max` von 1 bis 4 melden
+    der Guard registriert ist, zum Beispiel in ihrer :file:`ext_localconf.php`,
+    hinterlässt kein Ereignis. Sendet eine Middleware zwischen den beiden
+    Guard-Handlern eine Anfrage an ein anderes erlaubtes Ziel oder mit völlig
+    neuen Optionen, gilt sie in diesen Versionen als erlaubt, und mit den
+    Standardeinstellungen steht davon nichts im Log. Setzt eine solche
+    Middleware eine Option, die dem Guard vorbehalten ist, meldet das Ereignis
+    nur :literal:`unverifiable`. Mit :literal:`redirects.max` von 1 bis 4 melden
     diese Versionen außerdem jede RequestFactory-Anfrage, die den TYPO3-Standard
     behält, als :literal:`unverifiable` mit :literal:`redirect_forbidden`,
     obwohl der Durchsetzungsmodus sie sendet.
@@ -547,11 +548,13 @@ Abfragetypen kann die sequenzielle Auflösung theoretisch bis zu 54 Sekunden
 dauern, zuzüglich der lokalen Verarbeitungszeit. Das ist keine zugesicherte
 Gesamtfrist für Anwendung und HTTP. Die Optionen :literal:`timeout` und
 :literal:`connect_timeout` begrenzen die Namensauflösung nicht, und ein Signal,
-das der Prozess behandelt, beendet das Warten nicht. Eine Namensauflösung
+das der Prozess behandelt, beendet das Warten nicht. Auch der Beobachtungsmodus
+löst jeden Namen auf, selbst für eine Anfrage über einen Proxy: Nameserver, die
+nicht antworten, verzögern seine Anfragen um dieselbe Zeit. Eine Namensauflösung
 während eines laufenden Transfers zählt zu dessen Timeouts; siehe
-:ref:`api-concurrency`. Ein eigener Resolver ist eine vertrauenswürdige
-interne Erweiterung und muss Antworten liefern, die ebenso vollständig,
-begrenzt und überprüfbar sind.
+:ref:`api-concurrency`. Ein eigener Resolver ist eine vertrauenswürdige interne
+Erweiterung und muss Antworten liefern, die ebenso vollständig, begrenzt und
+überprüfbar sind.
 
 Positive Einträge im DNS-Cache gelten höchstens fünf Sekunden und nie
 länger als die kleinste verbleibende TTL der verwendeten Ketten. Auch ein

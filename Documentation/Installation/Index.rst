@@ -276,23 +276,40 @@ The 0.1 and 0.2 releases have the package name
 updates them to 0.3.0 or a later version; :ref:`rename-lufox` describes the
 switch.
 
-In a classic installation, update the extension in the Extension Manager,
-from the TER or by uploading the new archive with the option
-:guilabel:`Overwrite`. Run :literal:`cache:flush` right after the files have
-changed, also on the way back to an earlier version: TYPO3 keeps its former
-service container. If this does not fit the new files, the website and the
-backend answer with HTTP 500 until all caches are flushed. Then run the other
-commands shown in :ref:`installation-classic`. :literal:`extension:setup` adds
-to the table of the :ref:`control-center` what a new version needs.
+In a classic installation, update the extension in the Extension Manager, from
+the TER or by uploading the new archive with the option :guilabel:`Overwrite`.
+:ref:`installation-classic` shows how to run the commands there.
 
-The Extension Manager can update HTTP Guard together with another extension
-that needs the new version. If that extension sends a request with the HTTP
-client in the container during its own setup, the installation can end with the
-error :literal:`Call to undefined method`. The request is not sent then and the
-site keeps running, but the setup of the other extension is incomplete. Flush
-all caches and then run :literal:`extension:setup`. To avoid the error, update
-HTTP Guard on its own first, flush the caches and then install the other
-extension.
+When the files of the extension change in a running installation, PHP-FPM and
+the caches of TYPO3 still hold the former state. Take these steps in this order;
+with Composer, :literal:`extension:setup` may also run first, as above:
+
+1.  Reload PHP-FPM. OPcache can still hold the former PHP files. TYPO3 would
+    build its new service container from them and keep it until the next flush.
+2.  Flush all caches with the command :literal:`cache:flush` right after that.
+    Without Composer, TYPO3 keeps its former service container until then, also
+    after an update in the Extension Manager. If it does not fit the new files,
+    the website and the backend answer with HTTP 500.
+3.  If OPcache does not check the files
+    (:literal:`opcache.validate_timestamps=0`), reload PHP-FPM once more. It can
+    still hold the former service container.
+4.  Open a page and run :literal:`http-guard:doctor`. If the page answers with
+    HTTP 500, repeat the steps.
+5.  Run :literal:`extension:setup`. It adds to the table of the
+    :ref:`control-center` what a new version needs.
+
+The way back to an earlier version needs steps 1 to 3.
+
+The Extension Manager can update HTTP Guard together with another extension that
+needs the new version. If that extension sends a request with the HTTP client in
+the container during its own setup, the installation can end with the error
+:literal:`Call to undefined method`. The request is not sent then and the site
+keeps running, but the setup of the other extension is incomplete. Flush all
+caches, then deactivate the other extension in the Extension Manager and
+activate it again, together with the extensions that depend on it. The command
+:literal:`extension:setup` does not repeat all steps of an activation. To avoid
+the error, update HTTP Guard on its own first, flush the caches and then install
+the other extension.
 
 If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
@@ -300,13 +317,16 @@ without Composer. Such a version rejects the key: every page and almost every
 command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
 included.
 
-Without a command line, use the Install Tool. It also opens while the website
-answers with HTTP 500. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
-open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
-on TYPO3 13.4, log in with the password of the Install Tool and choose
-:guilabel:`Maintenance > Flush cache`. In place of :literal:`extension:setup`,
-use :guilabel:`Analyze Database Structure` there. The last resort for the caches
-is to delete the folder :file:`typo3temp/var/cache/`.
+Without a command line or access to PHP-FPM, use the Install Tool. It also opens
+while the website answers with HTTP 500. Create the file
+:file:`typo3conf/ENABLE_INSTALL_TOOL`, open :literal:`/?__typo3_install` on
+TYPO3 14.3 or :literal:`/typo3/install.php` on TYPO3 13.4, log in with the
+password of the Install Tool and choose :guilabel:`Maintenance > Flush cache`
+twice: the button empties OPcache last, so the first time TYPO3 can still build
+the service container from the former files. In place of
+:literal:`extension:setup`, use :guilabel:`Analyze Database Structure` there.
+The last resort for the caches is to delete the folder
+:file:`typo3temp/var/cache/`.
 
 Rebuild the caches and restart long-running workers after each policy or
 package change: a client keeps the policy with which it was created.

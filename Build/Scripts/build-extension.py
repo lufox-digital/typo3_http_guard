@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the single installable TYPO3 extension from source, without Composer."""
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -123,9 +124,14 @@ required = ('Classes/HttpGuard/AddressClassifier.php',
 file_map = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(contents.items())}
 if not set(required).issubset(file_map):
     raise SystemExit('Kernel, policy or complete documentation is missing')
+# The time of the commit keeps the archive repeatable. With one time for every
+# version, OPcache would not notice an update from one archive to the next.
+seconds = int(read_git('show', '--no-patch', '--no-show-signature', '--format=%ct',
+                       arguments.source_revision or 'HEAD'))
+date_time = datetime.fromtimestamp(seconds, timezone.utc).timetuple()[:6]
 with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for name in sorted(contents):
-        item = zipfile.ZipInfo(name, date_time=(2026, 10, 9, 0, 0, 0))
+        item = zipfile.ZipInfo(name, date_time=date_time)
         item.create_system = 3
         item.external_attr = (0o100644 << 16)
         item.compress_type = zipfile.ZIP_DEFLATED

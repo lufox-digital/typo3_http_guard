@@ -20,11 +20,6 @@ Optionen, Ursachencodes und Policyrevisionen bleiben gleich. Diese Änderung ist
 für jede Installation nicht abwärtskompatibel: :ref:`rename-lufox` beschreibt
 den Umstieg, :ref:`adr-0022` die Gründe.
 
-Ein anderes Paket darf den Service
-:php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
-übernehmen. Bisher startete TYPO3 dann nicht: Jede Seite und fast jeder Befehl
-endete mit :literal:`configuration_invalid`, in allen drei Modi, obwohl eine
-solche Factory nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-decision`.
 
 Der Befehl :literal:`language:update` läuft als Scheduler-Task. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach er mit :literal:`configuration_invalid`
@@ -64,10 +59,8 @@ gesendet wird. Drei weitere können den Weg einer Anfrage nicht ändern: die
 Einstellung :literal:`allowed_hosts` in einem Client, den eine Extension aus den
 vollständigen :literal:`HTTP`-Einstellungen baut, der :literal:`sink` des
 Aufrufers während einer Digest-Anmeldung mit Guzzle 8 und
-:literal:`multiplex` mit dem Wert :literal:`none`. Ist die TYPO3-Einstellung
-:literal:`HTTP.allow_redirects` :php:`null`, wird wie ohne den Guard keinem
-Redirect gefolgt; der Durchsetzungsmodus ersetzte den Wert durch höchstens fünf
-Redirects. Siehe :ref:`api-sdk-options`.
+:literal:`multiplex` mit dem Wert :literal:`none`. Siehe
+:ref:`api-sdk-options`.
 
 Das Paket lässt sich neben Paketen installieren, die noch
 :literal:`psr/http-message` 1.1 brauchen, wie es TYPO3 13.4 und 14.3 zulassen.
@@ -337,8 +330,22 @@ ablehnt, wird auch dann als :literal:`remote_not_found` oder
 :literal:`remote_denied` gemeldet, wenn der Server die Datenverbindung zusammen
 mit seiner Ablehnung schließt, wie es ProFTPD tut. Mit libcurl ab 7.87.0 meldete
 0.2.0 den Download einer fehlenden Datei als :literal:`tls_failed` und einen
-abgelehnten Upload oder eine abgelehnte Verzeichnisliste als
+abgelehnten Upload oder eine mit dem Code 550 abgelehnte Verzeichnisliste als
 :literal:`transfer_failed`. Siehe :ref:`connections-operations-failures`.
+
+Der Timeout einer Dateiübertragung gilt auch dann, wenn der Server die Zeilen
+einer Antwort ohne Ende sendet. Mit libcurl vor 8.6.0 konnte ein solcher Server
+den Client in 0.2.0 festhalten, solange er sendete, bei voller Prozessorlast.
+
+Ein anderes Paket darf den Service
+:php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
+übernehmen. Bisher startete TYPO3 dann nicht: Jede Seite und fast jeder Befehl
+endete mit :literal:`configuration_invalid`, in allen drei Modi, obwohl eine
+solche Factory nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-decision`.
+
+Ist die TYPO3-Einstellung :literal:`HTTP.allow_redirects` :php:`null`, wird wie
+ohne den Guard keinem Redirect gefolgt. Der Durchsetzungsmodus ersetzte den Wert
+durch höchstens fünf Redirects.
 
 Das Handbuch und die Dokumente des Repositorys wurden auf Englisch und Deutsch
 neu gegliedert und erweitert. Neu sind ein Entwicklerleitfaden mit Rezepten,

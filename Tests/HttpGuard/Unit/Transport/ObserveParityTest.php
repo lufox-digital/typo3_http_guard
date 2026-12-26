@@ -75,8 +75,8 @@ final class ObserveParityTest extends TestCase
         yield 'middleware adds a body to a Public Fetch request' => ['reason' => 'option_forbidden', 'between' => Middleware::mapRequest(static fn (RequestInterface $request): RequestInterface => $request->withBody(Utils::streamFor('body'))), 'publicFetch' => true];
         yield 'middleware changes the method of a Public Fetch request' => ['reason' => 'option_forbidden', 'between' => Middleware::mapRequest(static fn (RequestInterface $request): RequestInterface => $request->withMethod('DELETE')), 'publicFetch' => true];
         yield 'middleware replaces the options' => ['reason' => 'grant_invalid', 'between' => static fn (callable $next): callable => static fn (RequestInterface $request, array $options): mixed => $next($request, ['timeout' => 3])];
-        yield 'middleware sets an option of the guard' => ['reason' => 'grant_invalid', 'between' => static fn (callable $next): callable => static fn (RequestInterface $request, array $options): mixed => $next($request, ['lf_http_guard_grant' => true] + $options)];
         foreach (['grant', 'context', 'envelope', 'invocation'] as $reserved) {
+            yield 'middleware sets the option ' . $reserved . ' of the guard' => ['reason' => 'grant_invalid', 'between' => static fn (callable $next): callable => static fn (RequestInterface $request, array $options): mixed => $next($request, ['lf_http_guard_' . $reserved => true] + $options)];
             yield 'caller sets the option ' . $reserved . ' of the guard' => ['reason' => 'grant_invalid', 'options' => ['lf_http_guard_' . $reserved => 'fixture']];
         }
         yield 'target that is not valid' => ['reason' => 'invalid_target', 'url' => 'https://user@public.example/path'];

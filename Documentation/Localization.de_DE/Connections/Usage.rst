@@ -167,8 +167,11 @@ erzeugen und die Exception dort fangen.
         Liefert die Eintragsnamen, die der Server für ein Verzeichnis
         meldet. Die Liste kann auch leer sein, weil das Konto das
         Verzeichnis zwar betreten, aber nicht lesen darf: vsftpd und
-        ProFTPD zum Beispiel melden dann keinen Fehler. Ein Verzeichnis,
-        das es nicht betreten darf, endet mit :literal:`remote_denied`.
+        ProFTPD zum Beispiel melden dann keinen Fehler. Leer ist sie auch,
+        wenn der Server sie mit dem Code 450 ablehnt, wie es ProFTPD tut,
+        wenn seine Konfiguration die Liste verbietet; mit TLS kann das
+        stattdessen mit :literal:`transfer_failed` enden. Ein Verzeichnis, das
+        das Konto nicht betreten darf, endet mit :literal:`remote_denied`.
 
     .. php:method:: delete(string $path)
         :returntype: void

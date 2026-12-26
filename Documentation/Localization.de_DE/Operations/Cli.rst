@@ -281,6 +281,10 @@ führt keine DNS-Abfrage aus. Die einzige Option ist
       - :literal:`"registryValid":false,"protected":false,"reasonCode":"configuration_invalid"`
         und :literal:`message`
       - 3
+    * - Clients ohne die Handler des Guards
+      - :literal:`"registryValid":true,"protected":false,"reasonCode":"configuration_invalid"`
+        und :literal:`message`
+      - 3
 
 :literal:`doctor` beschreibt den Prozess, der den Befehl ausführt. Die
 Umgebungsvariablen von PHP-FPM oder eines anderen Webserver-Prozesses

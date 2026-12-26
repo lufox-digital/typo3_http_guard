@@ -114,12 +114,12 @@ sind geschützte Pfade. Das gilt auch für einen Client, den der Container als
 injiziert, sofern die Service-Konfiguration des Projekts diesen Interfaces
 keinen anderen Client zuweist. Eine Ausnahme ist ein Treffer für
 :php:`GuzzleClientFactory` in einer :file:`ext_localconf.php`: Ein dort
-erzeugter Client behält die Handler dieses Moments und bleibt ungeschützt;
-siehe :ref:`security-coverage`. :php:`GeneralUtility::getUrl()` ist nur
-geschützt, wenn die URL mit :literal:`http` oder :literal:`https` in
-Kleinbuchstaben beginnt. Andere Schreibweisen, etwa :literal:`HTTP://`,
-übergibt TYPO3 an :php:`file_get_contents()`; siehe
-:ref:`admin-pitfalls-coverage`.
+erzeugter Client behält die Handler dieses Moments und bleibt ungeschützt; siehe
+:ref:`security-coverage`. :php:`GeneralUtility::getUrl()` ist nur geschützt,
+wenn die URL mit :literal:`http` oder :literal:`https` in Kleinbuchstaben
+beginnt. Jede andere URL, etwa :literal:`HTTP://` oder
+:literal:`compress.zlib://http://`, übergibt TYPO3 an
+:php:`file_get_contents()`; siehe :ref:`admin-pitfalls-coverage`.
 
 Ein mit :php:`new \GuzzleHttp\Client()` erzeugter Client, cURL-Funktionen,
 Sockets, FTP- und SSH-Funktionen und :php:`SoapClient` öffnen Verbindungen,

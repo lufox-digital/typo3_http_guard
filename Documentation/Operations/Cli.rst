@@ -269,6 +269,10 @@ Its only option is :literal:`--fail-on-warning`; see
       - :literal:`"registryValid":false,"protected":false,"reasonCode":"configuration_invalid"`
         and :literal:`message`
       - 3
+    * - Clients without the handlers of the guard
+      - :literal:`"registryValid":true,"protected":false,"reasonCode":"configuration_invalid"`
+        and :literal:`message`
+      - 3
 
 :literal:`doctor` describes the process that runs it. It cannot see the
 environment variables of PHP-FPM or another web server process.

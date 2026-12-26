@@ -20,8 +20,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 LIST = 'Build/ExcludeFromPackaging.php'
 # What a checkout contains besides the versioned files.
-LOCAL_FILES = ('.git/config', '.git/objects/ab/cd', '.Build/vendor/autoload.php', '.rector-cache/entry',
-               'Documentation-GENERATED-temp/Index.html', 'vendor/autoload.php', 'composer.lock', '.env')
+LOCAL_FILES = ('.Build/vendor/autoload.php', '.rector-cache/entry', 'Documentation-GENERATED-temp/Index.html',
+               'vendor/autoload.php', 'composer.lock', '.env')
 
 
 def inserted(entry):
@@ -46,6 +46,10 @@ class TerPackageTest(unittest.TestCase):
             if (ROOT / name).is_file():
                 (cls.root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, cls.root / name)
+        # The builder reads the time of the commit.
+        git = ['git', '-C', str(cls.root), '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.org', '-c', 'commit.gpgSign=false']
+        for command in (['init', '--quiet'], ['commit', '--quiet', '--allow-empty', '-m', 'Checkout']):
+            subprocess.run(git + command, capture_output=True, check=True)
         for name in LOCAL_FILES:
             (cls.root / name).parent.mkdir(parents=True, exist_ok=True)
             (cls.root / name).write_text('local\n')
