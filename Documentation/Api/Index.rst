@@ -415,7 +415,9 @@ Optional nr-vault migration
 
 The extension does not read Vault secrets or automatically integrate
 Vault. The historical reference patch targets its recorded nr-vault
-source revision and requires deliberate integration in that project. Resource and
+source revision and requires deliberate integration in that project. It also
+targets the HTTP Guard of that time: it calls
+:php:`PolicyEngine::hostAllowed()`, which no longer exists. Resource and
 OAuth token origins require their own bound clients and, where
 needed, their own profiles. A private token origin does not inherit
 a public resource permission, or vice versa.
