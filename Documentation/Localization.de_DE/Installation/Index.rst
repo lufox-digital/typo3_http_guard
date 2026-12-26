@@ -212,9 +212,11 @@ Für ein Update von 0.1.5 ohne Composer gelten zwei Grenzen:
     endet die Installation mit dem Fehler :literal:`Call to undefined method` für
     :php:`guardLayers()`. Der Request wird nicht gesendet und die Website läuft
     weiter, aber die Einrichtung der anderen Extension ist unvollständig. Dann
-    alle Caches leeren und danach :literal:`extension:setup` ausführen. Der Fehler
-    lässt sich vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches
-    leeren und erst dann die andere Extension installieren.
+    alle Caches leeren und danach die andere Extension im Extension Manager
+    deaktivieren und wieder aktivieren. Der Befehl :literal:`extension:setup`
+    wiederholt nicht alle Schritte einer Aktivierung. Der Fehler lässt sich
+    vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches leeren und
+    erst dann die andere Extension installieren.
 
 Der Weg zurück zu einer früheren Version braucht dasselbe. Bis dahin endet jede
 Seite und jeder Befehl mit einem Fehler, wenn sie den HTTP-Client im Container,
