@@ -53,7 +53,8 @@ Guzzle, PSR components and Symfony.
 
 1. Prepare a supported classic TYPO3 installation. The official Core
    archives tested at 13.4.36 and 14.3.8 contain Guzzle 8.2.0, Promises
-   3.0.2 and PSR-7 3.1.0, within the supported ranges.
+   3.0.2 and PSR-7 3.1.0. The runtime accepts these versions; the Composer
+   range for Guzzle starts later, see :ref:`installation-requirements`.
 2. Install from TER or import its extension ZIP using the Extension
    Manager's upload function. For a manual installation from a GitHub
    release, extract the source archive and copy the **contents** of its
@@ -107,11 +108,18 @@ and rejects incompatible APIs before a native send.
     * - :literal:`^7.15.2`
       - :literal:`^2.5.1`
       - :literal:`^2.13.0`
-    * - :literal:`^8.2`
+    * - :literal:`^8.5.5`
       - :literal:`^3.0.2`
       - :literal:`^3.1`
 
-The minima provide the required transport APIs. Composer must resolve a
+Guzzle 8.0.0 to 8.5.4 can send to another host than an application has read
+from the URI of another PSR-7 library
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_),
+so Composer installs 8.5.5 or later. The guard judges the server that Guzzle
+contacts, but it does not repeat a check of the application. Without Composer,
+TYPO3 supplies Guzzle, and the runtime accepts it from 8.2.0 on.
+
+The other minima provide the required transport APIs. Composer must resolve a
 compatible complete graph within the supported majors. Each transfer
 lease allocates at most one native handle; hidden SDK retries cannot
 bypass the per-attempt policy boundary.
@@ -217,7 +225,10 @@ If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
 without Composer. Such a version rejects the key: every page and almost every
 command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
-included.
+included. Before you remove the key, change or disable each service that uses
+:php:`ConnectionClientFactoryInterface`, such as the example in
+:ref:`connections-usage`. Without its profile a service gets no client, and a
+version before 0.2.0 does not have this interface.
 
 Without a command line, use the Install Tool. It also opens while the website
 answers with an error. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
