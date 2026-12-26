@@ -127,7 +127,7 @@ final class TerminalGuardMiddleware
         // Without an origin the boundary has already reported the request.
         if (!$observation instanceof ObservedRequest || $observation->origin !== null) {
             try {
-                if (!$observation instanceof ObservedRequest || array_key_exists('nr_http_guard_grant', $options)) {
+                if (!$observation instanceof ObservedRequest || array_intersect_key($options, RequestEnvelope::RESERVED_OPTIONS) !== []) {
                     throw new PolicyException('grant_invalid');
                 }
                 $this->unchanged($request, (string) $observation->origin, $observation->publicFetch);
