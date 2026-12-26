@@ -18,6 +18,7 @@ use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -83,6 +84,7 @@ final class DiagnosticsServiceTest extends TestCase
             $clock,
             new GuzzleClientFactory(),
             AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

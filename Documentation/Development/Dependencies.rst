@@ -22,8 +22,8 @@ On 9 October 2026, TYPO3 released
 `13.4.36 <https://get.typo3.org/release-notes/13.4.36>`_ and
 `14.3.8 <https://get.typo3.org/release-notes/14.3.8>`_. Both releases require
 :literal:`enshrined/svg-sanitize` **1.0.0**, which fixes the three recorded
-SVG advisories. These patches were the minimum Core versions until
-November 2026. The Composer range is now :literal:`^13.4.12 || ^14.3`:
+SVG advisories. These patches were the minimum Core versions up to
+version 0.1.4. The Composer range is now :literal:`^13.4.12 || ^14.3`:
 Core 13.4.12 is the first 13.4 release with the four-argument
 :literal:`RequestFactory::request()` that the guarded factory requires. As in
 other Lufox extensions, keeping Core on a patched release is the
@@ -37,18 +37,19 @@ All four graphs selected sanitizer 1.0.0, and their vulnerability audits
 reported **zero advisory findings**. Composer's advisory blocking
 remains enabled; active preparation and CI contain no ignored advisory IDs.
 
-The security workflow resolves two isolated production dependency graphs
-from the actual root manifest, one for each supported Core major. Its
-preflight checks verify supported ranges and fixture consistency before
-matrix overrides. After resolution, the installed runtime check validates
-the actual Core parent API and the supported SDK minima, majors and
-capabilities before generating a CycloneDX SBOM. Each Core job preserves its own manifest,
-lock, SBOM and audit JSON. The audit fails on any vulnerability advisory or
-an unavailable audit service; abandoned-package metadata is reported
-separately. The recorded main run
-`37964357280 <https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964357280>`_
-passes both production-graph jobs at :literal:`e2e125f`. This is a source-bound
-remote execution; later edits require new applicable checks before merge.
+The security workflow resolves two isolated production dependency graphs from
+the actual root manifest, one for each supported Core major. Its preflight
+checks verify supported ranges and fixture consistency before matrix
+overrides. After resolution, the installed runtime check validates the actual
+Core parent API and the supported SDK minima, majors and capabilities before
+generating a CycloneDX SBOM. Each Core job preserves its own manifest, lock,
+SBOM and audit JSON. The audit fails on any vulnerability advisory or an
+unavailable audit service; abandoned-package metadata is reported separately.
+The recorded main run `37964357280
+<https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964357280>`_
+passes both production-graph jobs at :literal:`e2e125f`. This is a
+source-bound remote execution; later edits require new applicable checks
+before merge.
 
 Core 13 still requires the abandoned upstream package
 :literal:`doctrine/annotations` and no replacement is declared. Its default
@@ -65,9 +66,14 @@ GuzzleClientFactory sources are byte-identical to the previous Core patches;
 actual patched-Core runtime results are recorded in
 :ref:`verification-current-core`.
 
-Active fixture manifests live under :file:`Build/Fixtures/`. The original
-twelve manifests and twelve lock files remain byte-for-byte in the
-`historical archive records
+Active fixture manifests live under :file:`Build/Fixtures/`. Since December
+2026 they pin Core 13.4.42 and 14.3.14 with Guzzle 7.19.1 and 8.8.1:
+security advisories name both Core versions and both Guzzle versions above,
+and Composer no longer installs them. The results on this page belong to the
+earlier versions.
+
+The original twelve manifests and twelve lock files remain byte-for-byte in
+the `historical archive records
 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/evidence/packaging/composer-locks/README.md>`_
 and verified external source archive, with original-path and SHA256 mappings.
 They describe historical runs and are never active installation inputs.
@@ -89,8 +95,9 @@ the semantic-range correction:
 There is no additional production package for the core. In addition to the
 Composer constraints, that historical runtime rejected unknown or mixed
 combinations before native send. The current semantic contract is described
-in :ref:`installation-requirements` and :ref:`verification-semantic-support`. Minimal test locks are resolved with PHP 8.2 platform
-requirements; higher PHP versions do not replace checking the lower bound.
+in :ref:`compatibility-constraints` and :ref:`verification-semantic-support`.
+Minimal test locks are resolved with PHP 8.2 platform requirements; higher PHP
+versions do not replace checking the lower bound.
 
 The recorded extension limited Core to 13.4.35 or 14.3.7. These Core versions
 were tested in four Composer bootstrap/RequestFactory instances and in
@@ -175,7 +182,9 @@ does not prove safe transport behavior.
 
 New address data is updated from the documented primary sources during
 development and release, checked and supplied as a versioned corpus. The
-request path does not download security lists from the Internet.
+request path does not download security lists from the Internet. The weekly
+Security run compares the bundled IANA registers with those of today and fails
+when an address block was added, removed or changed.
 
 The historical `twelve-cell kernel matrix
 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/verification/evidence/extension-matrix/README.md>`_

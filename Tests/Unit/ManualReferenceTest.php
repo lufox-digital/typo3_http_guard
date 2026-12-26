@@ -13,6 +13,8 @@ use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use Symfony\Component\Console\Attribute\AsCommand;
 
 /** The reference pages of the manual say in both languages what the code does. */
 final class ManualReferenceTest extends TestCase
@@ -30,6 +32,20 @@ final class ManualReferenceTest extends TestCase
         $table = explode('.. list-table::', self::page($directory, 'Operations/Reasons.rst'))[1];
         self::assertGreaterThan(0, preg_match_all('/^    \* - :literal:`(\w+)`$/m', $table, $codes));
         self::assertSame(PolicyException::REASONS, $codes[1]);
+    }
+
+    #[DataProvider('languages')]
+    public function testEveryCommandHasASection(string $directory): void
+    {
+        $commands = [];
+        foreach ((array) glob(dirname(__DIR__, 2) . '/Classes/Command/*.php') as $file) {
+            $class = new ReflectionClass('Netresearch\NrHttpGuard\Command\\' . basename((string) $file, '.php'));
+            foreach ($class->getAttributes(AsCommand::class) as $attribute) {
+                $commands[] = $attribute->newInstance()->name;
+            }
+        }
+        self::assertGreaterThan(0, preg_match_all('/^(http-guard:[\w-]+)\n=+$/m', self::page($directory, 'Operations/Cli.rst'), $sections));
+        self::assertEqualsCanonicalizing($commands, $sections[1]);
     }
 
     #[DataProvider('languages')]
@@ -59,7 +75,7 @@ final class ManualReferenceTest extends TestCase
             if ($key === null || !is_numeric($option['default'])) {
                 continue;
             }
-            self::assertSame(1, preg_match('/(?:Range:|Bereich:?|from|zwischen) (\d+) (?:to|bis|und) (\d+)/', $option['text'], $range), $name . ' needs a range.');
+            self::assertSame(1, preg_match('/(?:Range:|Bereich:|from|von) (\d+) (?:to|bis) (\d+)/', $option['text'], $range), $name . ' needs a range.');
             foreach ([[(int) $range[1], true], [(int) $range[2], true], [$range[1] - 1, false], [$range[2] + 1, false]] as [$value, $accepted]) {
                 self::assertSame($accepted, GuardConfig::problems([$section => [$key => $value]]) === [], sprintf('%s with the value %d', $name, $value));
             }

@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
 """Execute local guards against disposable indexes and deliberate broken wiring."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -184,12 +185,16 @@ class HarnessBindingTest(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix='http-guard-harness-')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        scripts = self.root / 'Build/Scripts'
-        scripts.mkdir(parents=True)
-        shutil.copyfile(SOURCE / 'Build/Scripts/verify-harness.py', scripts / 'verify-harness.py')
+        shutil.copytree(SOURCE / 'Build/Scripts', self.root / 'Build/Scripts')
         for name in ('AGENTS.md', '.github/copilot-instructions.md', '.github/instructions/php.instructions.md',
-                     '.github/instructions/tests.instructions.md', '.github/CODEOWNERS', 'Build/captainhook.json'):
+                     '.github/instructions/tests.instructions.md', '.github/CODEOWNERS', 'Build/captainhook.json',
+                     'README.md', 'README.de.md', 'CONTRIBUTING.de.md',
+                     'Documentation/Localization.de_DE/Development/Index.rst',
+                     'Build/Fixtures/prepare.py', 'Build/Fixtures/prepare-wire.sh', 'Build/Fixtures/run-matrix.py'):
             self.copy(name)
+        # The Makefile includes a file of a development package.
+        (self.root / '.Build').mkdir()
+        (self.root / '.Build/vendor').symlink_to((SOURCE / '.Build/vendor').resolve(), target_is_directory=True)
         # Copy only documented entry points, never vendor or historical evidence.
         import re
         for document in (self.root / 'AGENTS.md', self.root / '.github/copilot-instructions.md'):
@@ -204,16 +209,22 @@ class HarnessBindingTest(unittest.TestCase):
                     self.copy(target)
         manifest = json.loads((SOURCE / 'composer.json').read_text())
         manifest['scripts'] = {name: 'true' for name in (
-            'ci:test:php:cgl', 'ci:test:php:phpstan', 'ci:test:php:unit', 'ci:test:php:functional')}
+            'ci:test:php:cgl', 'ci:test:php:phpstan', 'ci:test:php:unit', 'ci:test:php:functional',
+            'ci:test:php:backend')}
         manifest['scripts'].update({
             'check:harness': 'python3 Build/Scripts/verify-harness.py',
             'check:secrets': 'python3 Build/Scripts/check-staged-secrets.py',
             'check:local': 'bash Build/Scripts/check-local-quality.sh'})
+        # The other documents and the make targets call more scripts than AGENTS.md.
+        for name, command in json.loads((SOURCE / 'composer.json').read_text())['scripts'].items():
+            manifest['scripts'].setdefault(name, command)
         self.manifest = manifest
         self.save_manifest()
         self.workflow = self.root / '.github/workflows/ci.yml'
         self.workflow.parent.mkdir(parents=True)
-        self.workflow.write_text('jobs:\n  quality:\n    steps:\n      - run: |\n          composer check:harness\n')
+        self.workflow.write_text(
+            'jobs:\n  php:\n    with:\n      phpunit-cmd: composer ci:test:php:unit && composer ci:test:php:backend\n'
+            '  quality:\n    steps:\n      - run: |\n          composer check:harness\n')
 
     def copy(self, name):
         target = self.root / name
@@ -227,12 +238,29 @@ class HarnessBindingTest(unittest.TestCase):
         result = subprocess.run(['python3', 'Build/Scripts/verify-harness.py'], cwd=self.root,
                                 capture_output=True, check=False)
         self.assertEqual(expected, result.returncode, result.stderr.decode(errors='replace'))
+        return result.stderr.decode()
+
+    def assert_refused(self, name, old, new, reason):
+        """Change one text and expect the harness to refuse it for exactly this reason."""
+        path = self.root / name
+        text = path.read_text()
+        self.assertEqual(1, text.count(old), old)
+        path.write_text(text.replace(old, new))
+        self.assertIn(reason, self.scan(1))
 
     def test_real_run_and_valid_pointers(self):
         self.scan(0)
 
     def test_comment_does_not_count_as_ci_execution(self):
-        self.workflow.write_text('# composer check:harness\njobs: {}\n')
+        text = self.workflow.read_text()
+        self.assertEqual(1, text.count('          composer check:harness'))
+        self.workflow.write_text(text.replace('          composer check:harness', '          # composer check:harness'))
+        self.scan(1)
+
+    def test_ci_without_the_suite_that_boots_typo3_rejected(self):
+        text = self.workflow.read_text()
+        self.assertEqual(1, text.count(' && composer ci:test:php:backend'))
+        self.workflow.write_text(text.replace(' && composer ci:test:php:backend', ''))
         self.scan(1)
 
     def test_composer_command_drift_rejected(self):
@@ -244,6 +272,11 @@ class HarnessBindingTest(unittest.TestCase):
         self.manifest['config']['allow-plugins']['captainhook/hook-installer'] = False
         self.save_manifest()
         self.scan(1)
+
+    def test_time_limit_for_composer_scripts_rejected(self):
+        del self.manifest['config']['process-timeout']
+        self.save_manifest()
+        self.assertIn('Composer ends a script after 300 seconds', self.scan(1))
 
     def test_broken_pointer_rejected(self):
         (self.root / 'Configuration/Services.yaml').unlink()
@@ -264,6 +297,94 @@ class HarnessBindingTest(unittest.TestCase):
         hooks['config']['bootstrap'] = 'vendor/autoload.php'
         path.write_text(json.dumps(hooks))
         self.scan(1)
+
+    def test_documented_command_without_required_option_rejected(self):
+        self.assert_refused('AGENTS.md', 'build-extension.py --output .Build/nr_http_guard.zip', 'build-extension.py',
+                            'Documented command does not start: python3 Build/Scripts/build-extension.py: '
+                            'build-extension.py: error: the following arguments are required: --output')
+
+    def test_recipe_of_a_documented_make_target_is_followed(self):
+        self.assert_refused('Makefile', ' --output .Build/nr_http_guard.zip', '', 'arguments are required: --output')
+
+    def test_documented_make_target_without_rule_rejected(self):
+        self.assert_refused('AGENTS.md', '`make fuzz`', '`make fuzzing`', "No rule to make target 'fuzzing'")
+
+    def test_make_target_with_undeclared_composer_command_rejected(self):
+        del self.manifest['scripts']['ci:test:php:rector']
+        self.save_manifest()
+        path = self.root / 'CONTRIBUTING.md'
+        path.write_text(path.read_text().replace('`composer ci:test:php:rector`', 'Rector'))
+        self.assertIn('Undeclared Composer command: ci:test:php:rector', self.scan(1))
+
+    def test_composer_command_with_missing_script_rejected(self):
+        self.manifest['scripts']['ci:test:php:fuzz'] = ['bash Build/Scripts/removed.sh']
+        self.save_manifest()
+        self.assertIn('Documented script is missing: Build/Scripts/removed.sh', self.scan(1))
+
+    def test_documented_option_and_suite_must_exist(self):
+        command = 'bash Build/Scripts/runTests.sh -s unit -p 8.5 -t 14.3.14'
+        self.assert_refused('Build/Fixtures/README.md', command, command + ' -x', 'illegal option -- x')
+        self.assert_refused('Build/Fixtures/README.md', command + ' -x', command.replace('unit', 'units'),
+                            'Documented suite does not exist')
+
+    def test_documented_direct_call_needs_an_executable_script(self):
+        self.assert_refused('Build/Fixtures/README.md', 'bash Build/Fixtures/prepare-wire.sh',
+                            'Build/Fixtures/prepare-wire.sh', 'Documented script is not executable')
+
+    def test_document_without_a_recognised_command_rejected(self):
+        name = 'Documentation/Localization.de_DE/Development/Index.rst'
+        (self.root / name).write_text('Entwicklung\n===========\n')
+        self.assertIn(f'No command found in {name}', self.scan(1))
+
+
+class HookWithoutToolsTest(unittest.TestCase):
+    """The hooks that the installed CaptainHook writes from the configuration of this repository."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='http-guard-hooks-')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.hooks = self.root / '.git/hooks'
+        # CaptainHook skips every hook when CI is set.
+        self.env = {name: value for name, value in os.environ.items()
+                    if name != 'CI' and not name.startswith(('GIT_', 'CAPTAINHOOK_'))}
+        self.env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+        settings = json.loads((SOURCE / 'composer.json').read_text())['extra']['captainhook']
+        for name in (settings['config'], 'Build/Scripts/captainhook.sh'):
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(SOURCE / name, target)
+        self.tools = self.root / '.Build/vendor'
+        self.tools.parent.mkdir()
+        self.tools.symlink_to((SOURCE / '.Build/vendor').resolve(), target_is_directory=True)
+        self.call(0, 'git', 'init', '-q')
+        # The same call as that of the Composer plugin.
+        self.call(0, 'php', '.Build/vendor/bin/captainhook', 'install', '--no-interaction', '-s',
+                  *(['--only-enabled'] if settings.get('only-enabled') else []),
+                  '-c', str(self.root / settings['config']), '-g', str(self.root / '.git'))
+
+    def call(self, expected, *command):
+        result = subprocess.run(command, cwd=self.root, env=self.env, text=True, timeout=30,
+                                stdin=subprocess.DEVNULL, capture_output=True, check=False)
+        self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
+        return result.stdout + result.stderr
+
+    def test_checkout_without_tools_refuses_commits_and_pushes(self):
+        self.tools.unlink()
+        # Any other hook would let "git switch" and "git worktree add" fail as well.
+        self.assertEqual(['commit-msg', 'pre-commit', 'pre-push'],
+                         sorted(path.name for path in self.hooks.iterdir() if path.suffix != '.sample'))
+        for name in ('commit-msg', 'pre-commit', 'pre-push'):
+            self.assertIn('Run "composer install" in ', self.call(1, f'.git/hooks/{name}', 'argument'))
+        self.call(1, 'git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                  'commit', '--allow-empty', '-m', 'test: no tools')
+
+    def test_installed_tools_receive_the_commit_message(self):
+        message = self.root / 'message.txt'
+        message.write_text('no convention\n')
+        self.assertIn('Use a Conventional Commit subject.', self.call(1, '.git/hooks/commit-msg', message.name))
+        message.write_text('test: with convention\n\nSigned-off-by: Fixture <fixture@example.invalid>\n')
+        self.call(0, '.git/hooks/commit-msg', message.name)
 
 
 if __name__ == '__main__':

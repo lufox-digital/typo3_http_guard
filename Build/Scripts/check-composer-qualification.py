@@ -71,6 +71,28 @@ def check_message_rows(root, constraint):
             raise ValueError(f'ci.yml: no row for {MESSAGE} {".".join(map(str, lower))}')
 
 
+def check_php_rows(root, constraint):
+    """Require CI rows for every PHP version from the declared minimum to the newest one that ci.yml lists."""
+    ci, verification = ((root / '.github/workflows' / name).read_text() for name in ('ci.yml', 'verification.yml'))
+    versions = re.search(r"^ +php-versions: '(.+)'$", ci, re.MULTILINE)
+    if versions is None:
+        raise ValueError('ci.yml: the list of PHP versions is not readable')
+    if re.search(r'^ +matrix-exclude:', ci, re.MULTILINE):
+        raise ValueError('ci.yml: an exclusion leaves a declared combination without a row')
+    if 'php-version: ${{ matrix.php }}' not in verification:
+        raise ValueError('verification.yml: the transport rows do not select their PHP version')
+    rows = {'ci.yml': json.loads(versions[1]),
+            'verification.yml': re.findall(r"^ +- php: '(.+)'$", verification, re.MULTILINE)}
+    (lowest, _), = caret_ranges(constraint)
+    newest = max(version_tuple(version + '.0') for version in rows['ci.yml'])
+    declared = [f'{lowest[0]}.{minor}' for minor in range(lowest[1], newest[1] + 1)]
+    for name, present in rows.items():
+        missing = [version for version in declared if version not in present]
+        if missing:
+            raise ValueError(f'{name}: no row for PHP {", ".join(missing)}')
+    return declared
+
+
 def check(root, core=None, sdk=None, message=None):
     requested = json.loads((root / 'composer.json').read_text())['require']
     check_message_rows(root, requested[MESSAGE])
@@ -102,6 +124,7 @@ def check(root, core=None, sdk=None, message=None):
         if not all(contains(ranges, version) for version in versions):
             raise ValueError(f'{package}: recorded fixtures fall outside package support')
         declared[package] = ranges
+    php_versions = check_php_rows(root, requested['php'])
     if core is not None:
         selected_range(declared[CORE], core)
     if sdk is not None:
@@ -124,6 +147,7 @@ def check(root, core=None, sdk=None, message=None):
         if classic[version]['sha256'] != releases[version] or classic[version]['url'] != f'https://get.typo3.org/{version}/tar.gz':
             raise ValueError('classic release provenance differs from executable fixture')
     return {'status': 'PASS', 'package_ranges_include_recorded_fixtures': True,
+            'php_versions_with_rows': php_versions,
             'recorded_core_versions': sorted(cores),
             'recorded_sdk_tuples': len({tuple(row[package] for package in SDK) for row in [*required, legacy]}),
             'selected_runtime_within_supported_ranges': True if core is not None or sdk is not None else None,

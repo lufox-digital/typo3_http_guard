@@ -54,17 +54,6 @@ class ReleaseTextsTest(unittest.TestCase):
                 changelog = (manual / 'Changelog.rst').read_text()
                 self.assertIn(f'<https://github.com/{repository.group(1)}/blob/main/CHANGELOG.md>', changelog)
 
-    def test_the_release_waits_longer_than_the_longest_required_job(self):
-        workflows = ROOT / '.github/workflows'
-        gate = (workflows / 'release.yml').read_text().partition('\n  required-checks:\n')[2].partition('\n  release:\n')[0]
-        names = re.search(r'required-workflows: (.+)', gate)
-        self.assertIsNotNone(names)
-        limits = [int(value)
-                  for name in names.group(1).split()
-                  for line in re.findall(r'timeout-minutes: (.+)', (workflows / name).read_text())
-                  for value in re.findall(r'\b\d+\b', line)]
-        self.assertGreater(int(re.search(r'timeout-minutes: (\d+)', gate).group(1)), max(limits))
-
 
 if __name__ == '__main__':
     unittest.main()

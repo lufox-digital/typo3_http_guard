@@ -28,6 +28,22 @@ class SupportedVersionsTest(unittest.TestCase):
         self.assertIn(f"'version' => '{manifest['extra']['typo3/cms']['version']}'", classic)
         self.assertIn(f"'php' => '{manifest['require']['php'].removeprefix('^')}.0-", classic)
 
+    def test_every_other_place_names_the_version_too(self):
+        """A release changes the version by hand, and only composer.json is compared with the tag."""
+        version = json.loads((ROOT / 'composer.json').read_text())['extra']['typo3/cms']['version']
+        for guides in ('Documentation/guides.xml', 'Documentation/Localization.de_DE/guides.xml'):
+            with self.subTest(file=guides):
+                self.assertIn(f'version="{version}" release="{version}"', (ROOT / guides).read_text())
+        manual = ROOT / 'Documentation'
+        entry = [ROOT / name for name in ('README.md', 'README.de.md', 'SECURITY.md', 'SECURITY.de.md')]
+        required = [*entry, manual / 'Index.rst', manual / 'Localization.de_DE/Index.rst']
+        for page in [*entry, *sorted(manual.rglob('*.rst'))]:
+            status = set(re.findall(r'(?:Version|HTTP Guard)\s+(\d+\.\d+\.\d+),?\s+(?:is\s+an|an|ist\s+eine|eine)\s+alpha',
+                                    page.read_text(), re.I))
+            with self.subTest(file=str(page.relative_to(ROOT))):
+                self.assertLessEqual(status, {version})
+                self.assertTrue(status or page not in required, 'names no version')
+
     def test_both_files_load_the_same_namespaces(self):
         """TYPO3 13 without Composer takes the list of ext_emconf.php in place of the one of composer.json."""
         classic = re.search(r"'psr-4' => \[(.*?)\]", (ROOT / 'ext_emconf.php').read_text(), re.S)

@@ -23,6 +23,8 @@ final readonly class PolicyDecision
     /**
      * The decision that a refusal is in a mode. A target or a transport that cannot be verified says nothing about
      * the policy, in no mode.
+     *
+     * @return 'deny'|'would_deny'|'unverifiable'
      */
     public static function refusal(string $mode, string $reasonCode): string
     {

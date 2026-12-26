@@ -69,7 +69,10 @@ final class ActivePolicy
         return $this->boot->registered ? ($this->policyRegistry)()->configuration() : (new ConfigurationLoader())->load();
     }
 
-    /** @param Target|null $target the server, unless nothing can name it */
+    /**
+     * @param 'allow'|'deny'|'would_deny'|'unverifiable' $decision
+     * @param Target|null                                $target   the server, unless nothing can name it
+     */
     public function report(string $decision, PolicyException $error, ?Target $target = null): void
     {
         [$engine, $registry] = $this->boot->registered ? [($this->policyEngine)(), ($this->policyRegistry)()] : $this->early();

@@ -20,6 +20,7 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -83,6 +84,7 @@ final class DiagnosticsContractTest extends TestCase
                     'streamHandlerSupported'              => false,
                     'earlyBootstrapCallsCovered'          => false,
                 ],
+                'statistics'     => ['enabled' => true, 'tableAvailable' => true],
                 'mode'           => $mode,
                 'policyRevision' => $this->fixture->config->revision,
                 'registryValid'  => true,
@@ -187,6 +189,7 @@ final class DiagnosticsContractTest extends TestCase
             $this->fixture->clock,
             new GuzzleClientFactory(),
             AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
         foreach ([$diagnostics->configCheck(), $diagnostics->doctor(), $diagnostics->policyCheck('https://api.example/', null, true)] as $result) {
             self::assertSame(3, $result->exitCode);
@@ -468,6 +471,7 @@ final class DiagnosticsContractTest extends TestCase
             $this->fixture->clock,
             new GuzzleClientFactory(),
             AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/', null, true);
         self::assertSame($exit, $result->exitCode);
@@ -505,6 +509,7 @@ final class DiagnosticsContractTest extends TestCase
             $this->fixture->clock,
             new GuzzleClientFactory(),
             AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/');
         self::assertSame(3, $result->exitCode);

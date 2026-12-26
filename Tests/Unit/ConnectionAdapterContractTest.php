@@ -126,14 +126,7 @@ final class ConnectionAdapterContractTest extends TestCase
         );
         self::assertSame(['alias' => ConnectionClientFactory::class, 'public' => true], $services[ConnectionClientFactoryInterface::class]);
         self::assertSame(
-            [
-                'class'     => GuardedConnectionFactory::class,
-                'arguments' => [
-                    '$engine'   => '@Netresearch\HttpGuard\PolicyEngine',
-                    '$config'   => '@Netresearch\HttpGuard\GuardConfig',
-                    '$registry' => '@Netresearch\HttpGuard\PolicyRegistry',
-                ],
-            ],
+            ['class' => GuardedConnectionFactory::class],
             $services['nr_http_guard.connection_factory'],
         );
         // The kernel factory stays private: extensions receive the adapter service or the interface.

@@ -9,6 +9,14 @@ Changelog
 Unreleased
 ==========
 
+After an update without Composer, reload PHP-FPM, flush all caches and then run
+:literal:`extension:setup`, which creates the table of the
+:ref:`control-center`; :ref:`installation-update` names all steps. Until the
+flush the site keeps running with the service container of the former release,
+and the guard judges as that release did. On the way back to a version without
+the control center, the website and the backend answer with HTTP 500 until the
+flush. The command :literal:`cache:flush` and the Install Tool still work then.
+
 On the 8.x line of Guzzle, Composer installs 8.5.5 or later. Guzzle 8.0.0 to
 8.5.4 can send a request to another host or port than an application has read
 from the URI of another PSR-7 library
@@ -40,7 +48,9 @@ A URL with an anchor, such as
 redirect and :literal:`http-guard:policy-check`. The guard refused it, so the
 link validator of TYPO3 reported working links as broken. The fragment is not
 part of the target: the guard removes it before the check and requests exactly
-what it checked. See :ref:`api-raw-uri`.
+what it checked. :php:`TargetNormalizer::assertRawUri()` still refuses every
+:literal:`#`; the new method :php:`TargetNormalizer::withoutFragment()` returns
+the part that it accepts. See :ref:`api-raw-uri`.
 
 Each client sends only its own requests. TYPO3 creates a client for almost
 every request, and all of them shared one list of waiting requests. When code
@@ -61,7 +71,7 @@ request is resolved and judged when it is sent. The setting
 :literal:`allowed_hosts` in a client that an extension builds from the complete
 :literal:`HTTP` settings, the :literal:`sink` of the caller during a digest
 login with Guzzle 8 and :literal:`multiplex` with the value :literal:`none`
-cannot change the route of a request. See :ref:`api-refused-options`.
+cannot change the route of a request. See :ref:`api-sdk-options`.
 
 The package can be installed next to packages that still need
 :literal:`psr/http-message` 1.1, as TYPO3 13.4 and 14.3 permit. It insisted on
@@ -75,12 +85,12 @@ server. When the guard cannot tell whose request it is, because a promise
 callback gets a value made from the answer, such as a token, it logs a refusal
 once a minute for each server and reason. A decision reporter of your own
 recognizes the requests of the log writer by the new property :php:`nested` of
-:php:`DecisionEvent`. See :ref:`api-sdk-options`.
+:php:`DecisionEvent`. See :ref:`api-nested-requests-send`.
 
 A refusal of the application is logged also while a log writer sends an entry,
 for example in a pool of requests. The log missed it when a promise callback
 started the request to the server named in that entry and the policy refused it
-for the same reason. See :ref:`api-sdk-options`.
+for the same reason. See :ref:`api-nested-requests-send`.
 
 The number :php:`1.0` is accepted as HTTP version, as with Guzzle alone. With
 :literal:`HTTP.version` set to it, :php:`send()`, :php:`sendRequest()`, bound
@@ -127,6 +137,31 @@ guard permits one attempt for each decision, so in enforce mode it failed with
 fails with an exception of Guzzle that names this cause, as it does with a newer
 Guzzle, and is still sent once. In observe and disabled mode, Guzzle repeats it
 as before.
+
+Names behind traffic managers and content networks now resolve, such as
+:literal:`login.microsoftonline.com`, :literal:`graph.microsoft.com` and
+:literal:`www.paypal.com`. The resolver asked for A, AAAA and CNAME records of
+every name in an alias chain and required the answers to agree. These services
+can name another server in every answer, so their names were refused with
+:literal:`resolution_unverified`, often or every time. The resolver now asks
+for A and AAAA once each, judges every answer on its own and asks again only
+for an alias that the answer leaves without an address. As before, every
+address is checked, one forbidden address or one question without a valid
+answer refuses the request, and only checked addresses are used for the
+connection. The longest possible resolution falls from 81 to 54 seconds. An
+implementation of :php:`DnsQueryInterface` of your own must name the aliases
+in its answers for A and AAAA, as a name server does.
+
+A DNS question is sent again when its datagram or the answer is lost: after a
+quarter and after three quarters of the second that each name server has, on
+the same socket. A single loss cost this second and, with one name server, the
+request. A signal that the process handles, such as SIGTERM in a queue worker
+with :php:`pcntl_async_signals(true)`, no longer ends the wait for a DNS
+answer. Names inside DNS records may contain an underscore, such as an alias
+to :literal:`_edge.provider.example`, and a DNAME record is accepted beside
+the alias that follows from it. The signal and such answers had the request
+refused with :literal:`resolution_unverified`. The host of a URL must still
+not contain an underscore. See :ref:`security-dns`.
 
 The diagnostic commands start with an invalid policy although another extension
 needs the :literal:`RequestFactory`,
@@ -203,9 +238,9 @@ stop. See :ref:`operations-warnings`.
 When a client of a missing or expired endpoint or connection profile is refused
 with :literal:`grant_invalid`, the message of the exception names the profile.
 The log entry of an expired endpoint profile names it as well; it had no profile
-ID. :ref:`api-endpoint` now shows how to create a bound client only for its
-first request, so that a missing or expired profile stops only the request and
-not every page that TYPO3 creates the service for.
+ID. :ref:`developer-howto-several` shows how to create a bound client only for
+its first request, so that a missing or expired profile stops only the request
+and not every page that TYPO3 creates the service for.
 
 The event of every HTTP request names scheme, host and port if the guard can
 read the URL. They were missing when the guard refused a redirect, an option, a
@@ -321,6 +356,65 @@ factory only creates request objects. See :ref:`adr-0016-decision`.
 When the TYPO3 setting :literal:`HTTP.allow_redirects` is :php:`null`, no
 redirect is followed, as without the guard. Enforce mode replaced the value by a
 limit of five redirects.
+
+The manual and the repository documents were restructured and extended in
+English and German. New chapters are a developer guide with recipes, testing
+and troubleshooting, an administrator guide with rollout, secure
+configuration, auditing, pitfalls and incident response, references for
+commands, decision events and compatibility, a FAQ and a glossary. The option,
+endpoint profile and reason code references were rewritten from the code. New
+recipes cover a check with two real requests, the move of an existing Guzzle
+client to the guard, extensions of other vendors, the rollback and the removal
+of the extension. :ref:`security-versions` lists what differs in versions up
+to 0.2.0. :ref:`compatibility-constraints` names 13.4.34 and 14.3.6 as the
+first TYPO3 packages that work without Composer. The descriptions for
+Packagist and the TYPO3 Extension Repository name SSRF protection, and the
+documentation link of the Composer package leads to docs.typo3.org. The
+documentation work does not change HTTP protection.
+
+.. _changelog-unreleased-control-center:
+
+Control center
+--------------
+
+The backend module :guilabel:`HTTP Guard` shows administrators how the guard
+decided on outbound HTTP requests and on the connections of connection profiles:
+what to check first, the policy violations with their causes and a remedy, and
+the figures per extension, destination and profile. Violations, extensions and
+destinations have a risk level with its reasons, profiles have a status. Lists
+can be searched, filtered and sorted and exported as CSV files, one of them for
+Excel. The module needs TYPO3 13.4 or 14.3 with the optional packages
+:literal:`typo3/cms-backend` and :literal:`typo3/cms-fluid`. See
+:ref:`control-center`.
+
+Recording is off by default. After an administrator switched on the extension
+setting :literal:`statisticsEnabled`, every policy decision is counted in
+hourly, aggregated counters in the new table
+:literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body or resolved
+address is stored; destinations follow :literal:`logging.hostMode`. In the
+default configuration, the mode :literal:`hash` without a key, no destination is
+recorded, as in the decision log. The counters are bounded per process, per hour
+and by a retention period of 30 days, separately for allowed decisions and for
+all other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup` **after
+installing this version**: it creates the table. If recording is on without the
+table, each process that sends a request logs a warning and counts nothing;
+requests are not affected. If the counters cannot be read, the module and its
+export say so instead of showing figures of zero. Also run
+:literal:`http-guard:statistics-prune` daily.
+
+New are the extension settings :literal:`statisticsEnabled`,
+:literal:`statisticsRecordDestinations`,
+:literal:`statisticsDeriveDestinationKey`,
+:literal:`statisticsRetentionDays` and
+:literal:`statisticsMaxRowsPerHour`, the command
+:literal:`http-guard:statistics-prune`, which removes expired counters or,
+with :literal:`--all`, all of them, and :ref:`adr-0021`. The output of
+:literal:`http-guard:doctor` has the new entry :literal:`statistics` with
+:literal:`enabled` and :literal:`tableAvailable`.
+
+The control center changes no policy decision, no entry of the decision log and
+nothing in the security core. The module only sees requests that pass through
+the guard; it cannot detect connections that bypass it.
 
 .. _changelog-020:
 
@@ -475,7 +569,7 @@ With :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which Composer
 still allows, a promise callback that cancels or waits for its own promise
 causes such a failure, and it ends the transfer that is driven or awaited at
 that moment, which need not be the one whose callback failed. See
-:ref:`api-sdk-options`.
+:ref:`api-nested-requests`.
 
 A refusal that the guard raises inside the native handler is reported as
 :literal:`deny`: the check of the connected address after a response, and the
@@ -594,7 +688,7 @@ end of the web request, counts as one of the application. While the writer sends
 an entry, the log misses a refusal when a promise callback of the application
 starts a request to the server and port that the entry names, and the policy
 refuses it for the same reason; the request is refused and counted. See
-:ref:`api-sdk-options`.
+:ref:`api-nested-requests-send`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current

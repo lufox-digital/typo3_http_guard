@@ -1,0 +1,25 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures\OwnRequestFactory: ~
+
+  Psr\Http\Message\RequestFactoryInterface:
+    alias: Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures\OwnRequestFactory
+    public: true
+
+  Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures\RequestAfterTheBoot:
+    tags:
+      - name: event.listener
+        identifier: other-extension/request-after-the-boot
+        after: 'nr-http-guard/register'
+
+  # A bound client as the manual defines it.
+  other_extension.orders:
+    class: Psr\Http\Client\ClientInterface
+    lazy: Psr\Http\Client\ClientInterface
+    factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+    arguments: ['orders']
+    public: true

@@ -19,6 +19,7 @@ use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
@@ -141,6 +142,7 @@ final class AdapterInputShapeTest extends TestCase
             $clock,
             new GuzzleClientFactory(),
             AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

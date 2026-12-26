@@ -122,7 +122,11 @@ trait RawRequestGuardTrait
         return $this->originalFactory->request($uri, $method, $options, $context);
     }
 
-    /** The event names the server, unless the guard cannot read the URL. */
+    /**
+     * The event names the server, unless the guard cannot read the URL.
+     *
+     * @param 'allow'|'deny'|'would_deny'|'unverifiable' $decision
+     */
     private function report(string $decision, PolicyException $error, string $uri): void
     {
         $target = null;

@@ -7,7 +7,7 @@ Verbindungsprofile
 Ein Verbindungsprofil benennt ein geprüftes Ziel, das kein HTTP spricht:
 Protokoll, Host und Port, die Netze, in denen seine Adressen liegen müssen,
 und wer dafür verantwortlich ist. Ohne Profil gibt es keine Verbindung.
-Profile stehen unter dem Wurzelschlüssel :literal:`connections` von
+Profile stehen unter dem Schlüssel :literal:`connections` von
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, neben den
 Optionen aus :ref:`configuration-options`.
 
@@ -19,9 +19,9 @@ Optionen aus :ref:`configuration-options`.
     Höchstens 128 benannte Verbindungsprofile. Eine ID hat 1 bis 64
     ASCII-Zeichen: Buchstaben, Ziffern, Punkte, Unterstriche und
     Bindestriche, beginnend mit Buchstabe oder Ziffer. Eine ID wie
-    :literal:`2024` wird nicht angenommen, weil PHP einen
-    solchen Array-Schlüssel in eine Ganzzahl umwandelt. Eine ID, die auch
-    unter :literal:`endpoints` vorkommt, macht die Konfiguration ungültig.
+    :literal:`2024` wird nicht angenommen, weil PHP einen solchen
+    Array-Schlüssel in eine Ganzzahl umwandelt. Eine ID, die auch unter
+    :literal:`endpoints` vorkommt, macht die Konfiguration ungültig.
 
 .. _connections-configuration-example:
 
@@ -29,13 +29,14 @@ Beispiel
 ========
 
 Hosts, Adressen und Host-Schlüssel sind durch die freigegebenen
-Produktionswerte zu ersetzen. Eine Profil-ID darf nie aus Benutzerfeldern,
-Datensätzen, URL-Parametern oder Request-Headern abgeleitet werden. Das
-Beispiel weist nur den Schlüssel :literal:`connections` zu. Würde
-stattdessen das ganze Array des Guards zugewiesen, ersetzte das den Modus,
-die Endpoint-Profile, :literal:`deniedCidrs` und jede andere anderswo
-konfigurierte Option, und das Ergebnis wäre trotzdem eine gültige
-Konfiguration.
+Produktionswerte zu ersetzen. Eine Profil-ID darf nie aus Benutzereingaben,
+Datensätzen, URL-Parametern oder Headern eines Webaufrufs abgeleitet werden. Das
+Beispiel weist nur den Schlüssel :literal:`connections` zu. Eine Zuweisung des
+ganzen Arrays würde den Modus, die Endpunktprofile, :literal:`deniedCidrs` und
+jede weitere anderswo gesetzte Option ersetzen, und das Ergebnis wäre trotzdem
+eine gültige Konfiguration. Die Zeilen gehören hinter die Zuweisung des
+ganzen Arrays: Eine spätere Zuweisung des ganzen Arrays entfernt die Profile
+ohne Fehlermeldung.
 
 .. code-block:: php
     :caption: Projektkonfiguration mit drei gebundenen Verbindungen
@@ -44,8 +45,8 @@ Konfiguration.
 
     declare(strict_types=1);
 
-    // Synthetische Hosts, Adressen und Hostkey durch die freigegebenen Produktionswerte ersetzen.
-    // Nur der Schlüssel "connections" wird zugewiesen: Die übrigen Optionen des Guards bleiben, wie sie sind.
+    // Hosts, Adressen und Host-Schlüssel durch die freigegebenen Produktionswerte ersetzen.
+    // Nur der Schlüssel "connections" wird zugewiesen, alle anderen Optionen bleiben unverändert.
     $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['connections'] = [
         'erp-files' => [
             'target' => 'ftpes://files.erp.internal.example',
@@ -83,13 +84,13 @@ Felder
 .. confval:: target
     :name: connections-target
     :type: string
-    :default: kein Default; erforderlich
+    :default: kein Standardwert; Pflichtfeld
 
-    Scheme, Host und optionaler Port, beispielsweise
+    Schema, Host und optionaler Port, beispielsweise
     :literal:`ftpes://files.erp.internal.example` oder
     :literal:`tls://events.erp.internal.example:6514`. Nichts anderes ist
     zulässig: kein Benutzername, kein Pfad, keine Query, kein Fragment. Das
-    Scheme ist eines von :literal:`ftp`, :literal:`ftpes`, :literal:`ftps`,
+    Schema ist eines von :literal:`ftp`, :literal:`ftpes`, :literal:`ftps`,
     :literal:`sftp`, :literal:`ssh`, :literal:`tcp` und :literal:`tls`;
     siehe :ref:`connections-schemes`. Der Host ist ein DNS-Name in
     ASCII-Form oder ein IP-Literal; IPv6-Literale benötigen eckige
@@ -101,14 +102,14 @@ Felder
 .. confval:: allowedCidrs
     :name: connections-allowedCidrs
     :type: list<string>
-    :default: kein Default; erforderlich
+    :default: kein Standardwert; Pflichtfeld
 
     Nicht leere Liste. IPv4-Netze dürfen nicht breiter als /24 sein,
     IPv6-Netze nicht breiter als /64. Eine einzelne Adresse wird als /32
     beziehungsweise /128 angegeben. Jede aufgelöste Adresse des Hosts muss
-    zu einem dieser Netze passen, auch bei einem öffentlich auflösenden
-    Host. Betreiber-Sperren aus :literal:`deniedCidrs` und die festen
-    Sperren für Metadaten- und Sonderadressen bleiben vorrangig.
+    zu einem dieser Netze passen, auch bei einem Host mit öffentlichen
+    Adressen. Die Sperrliste :literal:`deniedCidrs` und die festen Sperren für
+    Metadatenadressen und Adressen für besondere Zwecke haben Vorrang.
 
 .. confval:: allowLoopback
     :name: connections-allowLoopback
@@ -125,7 +126,7 @@ Felder
     :default: []
 
     Pflicht für :literal:`sftp` und :literal:`ssh`, mit einem bis acht
-    Einträgen; für jedes andere Scheme verboten. Jeder Eintrag ist ein
+    Einträgen; für jedes andere Schema verboten. Jeder Eintrag ist ein
     öffentlicher Schlüssel des Servers in OpenSSH-Schreibweise,
     :literal:`<Schlüsseltyp> <base64>`, ohne Kommentar. Zulässige
     Schlüsseltypen sind :literal:`ssh-ed25519`, :literal:`ssh-rsa` mit
@@ -144,12 +145,14 @@ Felder
     :default: null
 
     Nur für :literal:`ftpes`, :literal:`ftps` und :literal:`tls` zulässig.
-    Absoluter Pfad in UTF-8 einer PEM-Datei mit Zertifizierungsstellen, für
-    einen Server, dessen Zertifikat eine interne CA ausgestellt hat. Die Datei
-    ist kein Pin: Je nach Bau und Konfiguration von PHP und libcurl können die
-    Stellen des Systemspeichers zusätzlich vertraut bleiben. Ohne Angabe gilt
-    der Standardspeicher. Der Pfad wird beim Laden der Konfiguration nicht
-    gelesen; eine fehlende oder unlesbare Datei lässt die Verbindung mit
+    Absoluter Pfad (in UTF-8) einer PEM-Datei mit den Zertifikaten der
+    Zertifizierungsstellen, für einen Server, dessen Zertifikat eine interne
+    CA ausgestellt hat. Die Datei ist kein Pin: Je nachdem, wie PHP und
+    libcurl gebaut und konfiguriert sind, können die Zertifizierungsstellen
+    des Betriebssystems zusätzlich als vertrauenswürdig gelten. Ohne Angabe
+    gelten die Zertifizierungsstellen, die PHP oder libcurl als Standard
+    verwendet. Der Pfad wird beim Laden der Konfiguration nicht gelesen; eine
+    fehlende oder unlesbare Datei lässt die Verbindung mit
     :literal:`tls_failed` scheitern. Es gibt keine Option, die Zertifikats-
     oder Hostnamenprüfung abschaltet.
 
@@ -172,18 +175,19 @@ Felder
 .. confval:: purpose
     :name: connections-purpose
     :type: string
-    :default: kein Default; erforderlich
+    :default: kein Standardwert; Pflichtfeld
 
-    Nicht leerer Zweck in UTF-8 mit höchstens 200 Zeichen und ohne
-    Steuerzeichen.
+    Zweck der Verbindung als nicht leerer UTF-8-Text mit höchstens 200 Zeichen
+    und ohne Steuerzeichen.
 
 .. confval:: owner
     :name: connections-owner
     :type: string
-    :default: kein Default; erforderlich
+    :default: kein Standardwert; Pflichtfeld
 
-    Nicht leeres verantwortliches Team oder Rolle, höchstens 120
-    UTF-8-Zeichen, ohne Steuerzeichen. Keine Zugangsdaten eintragen.
+    Verantwortliches Team oder verantwortliche Rolle als nicht leerer
+    UTF-8-Text mit höchstens 120 Zeichen und ohne Steuerzeichen. Keine
+    Zugangsdaten eintragen.
 
 .. confval:: reviewAfter
     :name: connections-reviewAfter
@@ -219,16 +223,18 @@ Validierung
 ===========
 
 Die Konfiguration wird beim Laden als Ganzes geprüft. Ein unbekanntes Feld,
-ein falscher Typ, ein nicht unterstütztes Scheme, ein fehlender Port bei
+ein falscher Typ, ein nicht unterstütztes Schema, ein fehlender Port bei
 :literal:`tcp` oder :literal:`tls`, ein ungültiges Netz, ein fehlender oder
 fehlerhafter Host-Schlüssel, eine ID, die PHP in eine Ganzzahl umwandelt, oder
 eine ID, die auch ein Endpunktprofil trägt, führt zu
-:literal:`configuration_invalid`. Wie bei den HTTP-Optionen wird eine ungültige
-Konfiguration nicht durch eine schwächere ersetzt: TYPO3 startet erst wieder,
-wenn sie korrigiert ist. :literal:`http-guard:config-check` startet trotzdem und
-nennt jeden Fehler mit seinem Feld, zum Beispiel
-:literal:`connections.erp-files.allowedCidrs#2`; siehe
-:ref:`operations-invalid-configuration`.
+:literal:`configuration_invalid`. Wie bei den HTTP-Optionen wird eine
+ungültige Konfiguration nicht durch eine schwächere ersetzt: Schon ein Fehler
+in einem Verbindungsprofil stoppt TYPO3 beim Start. Webaufrufe und fast alle
+Befehle schlagen fehl, bis er korrigiert ist; siehe
+:ref:`configuration-recovery`. :literal:`http-guard:config-check` startet
+trotzdem und nennt jeden Fehler mit seinem Feld, zum Beispiel
+:literal:`connections.erp-files.allowedCidrs#2`. Den Befehl vor dem Ausrollen
+ausführen.
 
 Auch ein gültiges Profil kann nutzlos sein, zum Beispiel weil seine Netze die
 Adresse seines Hosts nicht enthalten. :literal:`http-guard:config-check` und
@@ -241,9 +247,8 @@ zur Laufzeit; siehe :ref:`connections-usage-credentials`.
 
 Verbindungsprofile gehen in die Policyrevision ein, sobald eines existiert.
 Eine Installation ohne Profile behält ihre bisherige Revision. Wie bei
-Endpoint-Profilen erreicht eine geänderte Konfiguration laufende Worker
-erst, nachdem Caches neu aufgebaut und langlebige Worker neu gestartet
-wurden; siehe :ref:`operations-changes`.
+Endpunktprofilen erreicht eine geänderte Konfiguration laufende Worker
+erst nach ihrem Neustart; siehe :ref:`operations-changes`.
 
 .. _connections-configuration-resolution:
 
@@ -264,6 +269,6 @@ das Zertifikat diese Adresse als IP-Adress-Eintrag seiner alternativen
 Namen (Subject Alternative Name) nennt (RFC 9525). Ein Hostname muss dort als
 DNS-Eintrag stehen. Bei :literal:`tls` prüft der Guard beides selbst, weil PHP
 allein auch den Common Name akzeptieren würde und bei einer Adresse einen
-DNS-Namen, der sie ausschreibt. Bei :literal:`ftpes` und :literal:`ftps` prüft
+gleichlautenden DNS-Namen. Bei :literal:`ftpes` und :literal:`ftps` prüft
 libcurl das Zertifikat; es akzeptiert den Common Name weiterhin, wenn das
 Zertifikat gar keine alternativen Namen hat.

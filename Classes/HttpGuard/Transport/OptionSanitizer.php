@@ -272,17 +272,19 @@ final readonly class OptionSanitizer
      * is the value in the environment of the process itself. Windows finds a variable under every
      * spelling of its name, so there each variable is named once, as the list spells it.
      *
+     * @param list<string> $variables the names to look for, in lower case
+     *
      * @return list<string>
      */
-    public static function processProxyNames(): array
+    public static function processProxyNames(array $variables = self::PROXY_VARIABLES): array
     {
         $candidates = [];
         foreach (array_keys(self::processEnvironment()) as $name) {
-            if (in_array(strtolower((string) $name), self::PROXY_VARIABLES, true)) {
+            if (in_array(strtolower((string) $name), $variables, true)) {
                 $candidates[] = (string) $name;
             }
         }
-        foreach (self::PROXY_VARIABLES as $name) {
+        foreach ($variables as $name) {
             $candidates[] = $name;
             $candidates[] = strtoupper($name);
         }

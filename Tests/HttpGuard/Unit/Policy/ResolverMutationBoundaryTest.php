@@ -83,7 +83,7 @@ final class ResolverMutationBoundaryTest extends TestCase
         } catch (PolicyException $error) {
             self::assertSame('resolution_unverified', $error->reasonCode());
         }
-        self::assertSame([['root.example.', 1], ['root.example.', 28], ['root.example.', 5]], $query->calls);
+        self::assertSame([['root.example.', 1]], $query->calls);
     }
 
     #[DataProvider('duplicateRecordKinds')]
@@ -117,8 +117,8 @@ final class ResolverMutationBoundaryTest extends TestCase
 
     public static function duplicateRecordKinds(): iterable
     {
-        yield 'CNAME duplicate' => [true, 2];
-        yield 'address duplicate' => [false, 3];
+        yield 'CNAME duplicate' => [true, 3];
+        yield 'address duplicate' => [false, 4];
     }
 
     private function clock(): ClockInterface

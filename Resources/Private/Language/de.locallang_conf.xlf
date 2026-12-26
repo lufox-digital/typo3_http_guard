@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf" date="2026-12-24T00:00:00Z" product-name="nr_http_guard">
+        <header/>
+        <body>
+            <trans-unit id="category.statistics" resname="category.statistics">
+                <source>Decision statistics</source>
+                <target>Entscheidungsstatistik</target>
+            </trans-unit>
+            <trans-unit id="category.recording" resname="category.recording">
+                <source>Recording</source>
+                <target>Aufzeichnung</target>
+            </trans-unit>
+            <trans-unit id="category.limits" resname="category.limits">
+                <source>Limits</source>
+                <target>Grenzen</target>
+            </trans-unit>
+            <trans-unit id="statisticsEnabled" resname="statisticsEnabled">
+                <source>Record decision statistics: Counts every decision of the guard per hour for the backend module "HTTP Guard". Off by default. It never affects a decision.</source>
+                <target>Entscheidungsstatistik aufzeichnen: Zählt jede Entscheidung des Guards je Stunde für das Backend-Modul „HTTP Guard“. Die Vorgabe ist aus. Entscheidungen beeinflusst sie nie.</target>
+            </trans-unit>
+            <trans-unit id="statisticsRecordDestinations" resname="statisticsRecordDestinations">
+                <source>Record destinations: Keeps the destination host with each counter, in the form that logging.hostMode in the policy prescribes. Without a key for pseudonyms no destination is kept. Counters recorded before keep theirs; the command "http-guard:statistics-prune --all" deletes all counters.</source>
+                <target>Ziele aufzeichnen: Speichert zu jedem Zähler den Ziel-Host in der Form, die logging.hostMode in der Policy vorgibt. Ohne Schlüssel für Pseudonyme wird kein Ziel gespeichert. Früher aufgezeichnete Zähler behalten ihres; der Befehl „http-guard:statistics-prune --all“ löscht alle Zähler.</target>
+            </trans-unit>
+            <trans-unit id="statisticsDeriveDestinationKey" resname="statisticsDeriveDestinationKey">
+                <source>Derive the key for pseudonyms: Applies when logging.hostMode is "hash" and no key is set. The statistics then keep pseudonyms whose key is derived from the TYPO3 encryption key. The decision log still keeps no destination.</source>
+                <target>Schlüssel für Pseudonyme ableiten: Gilt, wenn logging.hostMode „hash“ ist und kein Schlüssel gesetzt ist. Die Statistik speichert dann Pseudonyme, deren Schlüssel aus dem Encryption Key von TYPO3 abgeleitet ist. Das Entscheidungsprotokoll speichert weiterhin kein Ziel.</target>
+            </trans-unit>
+            <trans-unit id="statisticsRetentionDays" resname="statisticsRetentionDays">
+                <source>Retention in days: Older counters are removed by the command "http-guard:statistics-prune", and a few hours at a time while decisions are recorded.</source>
+                <target>Aufbewahrung in Tagen: Ältere Zähler entfernt der Befehl „http-guard:statistics-prune“, einige Stunden auf einmal auch die laufende Aufzeichnung.</target>
+            </trans-unit>
+            <trans-unit id="statisticsMaxRowsPerHour" resname="statisticsMaxRowsPerHour">
+                <source>Counters with a destination per hour: Further ones are counted without host name and port. Allowed decisions and all others have a limit of their own.</source>
+                <target>Zähler mit Ziel je Stunde: Weitere werden ohne Hostname und Port gezählt. Erlaubte und alle anderen Entscheidungen haben je eine eigene Obergrenze.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

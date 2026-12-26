@@ -11,6 +11,7 @@ namespace Netresearch\HttpGuard\Tests\Unit\Policy;
 
 use ErrorException;
 use Netresearch\HttpGuard\NativeOperation;
+use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\NativeWarning;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use ValueError;
@@ -160,6 +161,44 @@ final class NativeOperationTest extends TestCase
         self::assertSame('Native operation failed', $markers[0]->getMessage());
         self::assertSame(0, $markers[0]->getCode());
         self::assertSame(E_WARNING, $markers[0]->getSeverity());
+    }
+
+    /** PHP names the error of stream_select() only in the text of its warning; the number 4 is EINTR. */
+    #[\PHPUnit\Framework\Attributes\DataProvider('nativeWarnings')]
+    public function testOnlyAnInterruptionByASignalIsReported(string $warning, bool $expected): void
+    {
+        $interrupted = !$expected;
+        self::assertFalse(NativeOperation::attempt(static fn () => NativeWarning::raise($warning), $interrupted));
+        self::assertSame($expected, $interrupted);
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function nativeWarnings(): iterable
+    {
+        yield 'interrupted system call' => ['Unable to select [4]: Interrupted system call (max_fd=7)', true];
+        yield 'bad file descriptor' => ['Unable to select [9]: Bad file descriptor (max_fd=7)', false];
+        yield 'bad address' => ['Unable to select [14]: Bad address (max_fd=7)', false];
+        yield 'too many links' => ['Unable to select [40]: Too many levels of symbolic links (max_fd=7)', false];
+        yield 'other operation' => ['Interrupted system call [4]', false];
+    }
+
+    public function testAnOperationWithAResultWasNotInterrupted(): void
+    {
+        $interrupted = true;
+        self::assertSame(1, NativeOperation::attempt(static fn () => 1, $interrupted));
+        self::assertFalse($interrupted);
+
+        $recovered = static function (): string {
+            try {
+                NativeWarning::raise('Unable to select [4]: Interrupted system call');
+            } catch (ErrorException) {
+                return 'recovered';
+            }
+
+            return 'no warning';
+        };
+        self::assertSame('recovered', NativeOperation::attempt($recovered, $interrupted));
+        self::assertFalse($interrupted);
     }
 
     public function testNestedOperationsRestoreEachHandler(): void

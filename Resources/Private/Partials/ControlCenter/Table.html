@@ -1,0 +1,63 @@
+<f:if condition="{table.plain}">
+    <f:then><div class="table-fit hg-frame" role="group" tabindex="0" aria-label="{table.caption}"><f:render section="Table" arguments="{table: table, nested: nested, ui: ui}" /></div></f:then>
+    <f:else><div class="table-fit hg-frame"><f:render section="Table" arguments="{table: table, nested: nested, ui: ui}" /></div></f:else>
+</f:if>
+
+<f:section name="Table">
+    <table class="table table-hover hg-table">
+        <caption class="visually-hidden">{table.caption}</caption>
+        <thead>
+            <tr>
+                <f:if condition="{table.details}">
+                    <th scope="col" class="hg-toggle-cell"><span class="visually-hidden">{ui.column_details}</span></th>
+                </f:if>
+                <f:for each="{table.columns}" as="column">
+                    <f:switch expression="{column.sorted}">
+                        <f:case value="ascending">
+                            <th scope="col" aria-sort="ascending" class="{f:if(condition: column.numeric, then: 'hg-num')}"><f:render section="ColumnHead" arguments="{column: column, ui: ui}" /></th>
+                        </f:case>
+                        <f:case value="descending">
+                            <th scope="col" aria-sort="descending" class="{f:if(condition: column.numeric, then: 'hg-num')}"><f:render section="ColumnHead" arguments="{column: column, ui: ui}" /></th>
+                        </f:case>
+                        <f:defaultCase>
+                            <th scope="col" class="{f:if(condition: column.numeric, then: 'hg-num')}"><f:render section="ColumnHead" arguments="{column: column, ui: ui}" /></th>
+                        </f:defaultCase>
+                    </f:switch>
+                </f:for>
+            </tr>
+        </thead>
+        <tbody>
+            <f:for each="{table.rows}" as="row">
+                <tr>
+                    <f:if condition="{table.details}">
+                        <td class="hg-toggle-cell">
+                            <f:if condition="{row.details}">
+                                <button type="button" class="btn btn-default btn-sm collapsed hg-toggle" data-bs-toggle="collapse" data-bs-target="#{row.id}" aria-expanded="false" aria-controls="{row.id}" aria-label="{row.name}" title="{ui.column_details}"><core:icon identifier="actions-chevron-down" size="small" /></button>
+                            </f:if>
+                        </td>
+                    </f:if>
+                    <f:for each="{row.cells}" as="cell">
+                        <f:if condition="{cell.header}">
+                            <f:then><th scope="row"><f:render partial="ControlCenter/Cell" arguments="{cell: cell}" /></th></f:then>
+                            <f:else><td class="{f:if(condition: cell.numeric, then: 'hg-num')}"><f:render partial="ControlCenter/Cell" arguments="{cell: cell}" /></td></f:else>
+                        </f:if>
+                    </f:for>
+                </tr>
+                <f:if condition="{row.details}">
+                    <tr class="collapse" id="{row.id}">
+                        <td colspan="{table.columnCount}" class="hg-details">
+                            <f:render partial="ControlCenter/Details" arguments="{details: row.details, nested: nested, ui: ui}" />
+                        </td>
+                    </tr>
+                </f:if>
+            </f:for>
+        </tbody>
+    </table>
+</f:section>
+
+<f:section name="ColumnHead">
+    <f:if condition="{column.sortUrl}">
+        <f:then><a class="hg-head hg-sort" href="{column.sortUrl}" title="{ui.sort_by}">{column.label} <core:icon identifier="{column.icon}" size="small" /></a></f:then>
+        <f:else><span class="hg-head">{column.label}</span></f:else>
+    </f:if>
+</f:section>

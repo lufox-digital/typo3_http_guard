@@ -1,0 +1,19 @@
+{
+    "name": "http-guard-tests/other-extension",
+    "description": "Test fixture: an extension that replaces a service of TYPO3 and sends a request when TYPO3 has started",
+    "type": "typo3-cms-extension",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "netresearch/nr-http-guard": "*",
+        "typo3/cms-core": "*"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "other_extension",
+            "version": "1.0.0",
+            "Package": {
+                "providesPackages": {}
+            }
+        }
+    }
+}

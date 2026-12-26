@@ -171,7 +171,10 @@ final class PolicyEngine
         $this->registry->validateConnectionContext($context);
     }
 
-    /** @param string|null $correlationId the identifier that the events of one operation share, null for a new one */
+    /**
+     * @param 'allow'|'deny'|'would_deny'|'unverifiable' $decision
+     * @param string|null                                $correlationId the identifier that the events of one operation share, null for a new one
+     */
     public function reportConnectionDiagnostic(
         ConnectionPolicyContext $context,
         string $decision,
@@ -200,7 +203,10 @@ final class PolicyEngine
         ));
     }
 
-    /** @param string|null $correlationId the identifier that the events of one request share, null for a new one */
+    /**
+     * @param 'allow'|'deny'|'would_deny'|'unverifiable' $decision
+     * @param string|null                                $correlationId the identifier that the events of one request share, null for a new one
+     */
     public function reportDiagnostic(
         RequestPolicyContext $context,
         string $decision,

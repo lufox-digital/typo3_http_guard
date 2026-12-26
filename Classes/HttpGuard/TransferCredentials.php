@@ -28,6 +28,7 @@ final class TransferCredentials
     /** @var WeakMap<self,array{string,string}>|null User name and password by instance */
     private static ?WeakMap $values = null;
 
+    /** @throws PolicyException for an empty user name, a value that is too long or one with a control character */
     public function __construct(#[SensitiveParameter] string $username, #[SensitiveParameter] string $password)
     {
         if ($username === '' || strlen($username) > 255 || strlen($password) > 1024 || preg_match('/[\x00-\x1f\x7f]/', $username . $password) === 1) {

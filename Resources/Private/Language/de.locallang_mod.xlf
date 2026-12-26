@@ -1,0 +1,1556 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="EXT:nr_http_guard/Resources/Private/Language/locallang_mod.xlf" date="2026-12-24T00:00:00Z" product-name="nr_http_guard">
+        <header/>
+        <body>
+            <trans-unit id="mlang_tabs_tab" resname="mlang_tabs_tab">
+                <source>HTTP Guard</source>
+                <target>HTTP Guard</target>
+            </trans-unit>
+            <trans-unit id="mlang_labels_tabdescr" resname="mlang_labels_tabdescr">
+                <source>Control center for outbound connections: which extensions violate the policy, where requests go and which profiles need attention.</source>
+                <target>Schaltzentrale für ausgehende Verbindungen: welche Extensions die Policy verletzen, wohin Anfragen gehen und welche Profile Aufmerksamkeit brauchen.</target>
+            </trans-unit>
+            <trans-unit id="mlang_labels_tablabel" resname="mlang_labels_tablabel">
+                <source>Policy decisions about outbound connections</source>
+                <target>Policy-Entscheidungen zu ausgehenden Verbindungen</target>
+            </trans-unit>
+            <trans-unit id="title" resname="title">
+                <source>HTTP Guard control center</source>
+                <target>HTTP-Guard-Schaltzentrale</target>
+            </trans-unit>
+            <trans-unit id="views" resname="views">
+                <source>Views</source>
+                <target>Ansichten</target>
+            </trans-unit>
+            <trans-unit id="period" resname="period">
+                <source>Period</source>
+                <target>Zeitraum</target>
+            </trans-unit>
+            <trans-unit id="tab.overview" resname="tab.overview">
+                <source>Overview</source>
+                <target>Übersicht</target>
+            </trans-unit>
+            <trans-unit id="tab.extensions" resname="tab.extensions">
+                <source>Extensions</source>
+                <target>Extensions</target>
+            </trans-unit>
+            <trans-unit id="tab.destinations" resname="tab.destinations">
+                <source>Destinations</source>
+                <target>Ziele</target>
+            </trans-unit>
+            <trans-unit id="tab.violations" resname="tab.violations">
+                <source>Policy violations</source>
+                <target>Policy-Verstöße</target>
+            </trans-unit>
+            <trans-unit id="tab.profiles" resname="tab.profiles">
+                <source>Profiles</source>
+                <target>Profile</target>
+            </trans-unit>
+            <trans-unit id="period.24h" resname="period.24h">
+                <source>Last 24 hours</source>
+                <target>Letzte 24 Stunden</target>
+            </trans-unit>
+            <trans-unit id="period.7d" resname="period.7d">
+                <source>Last 7 days</source>
+                <target>Letzte 7 Tage</target>
+            </trans-unit>
+            <trans-unit id="period.30d" resname="period.30d">
+                <source>Last 30 days</source>
+                <target>Letzte 30 Tage</target>
+            </trans-unit>
+            <trans-unit id="state.observe.title" resname="state.observe.title">
+                <source>Observe mode: the guard reports violations of HTTP requests, but does not block them</source>
+                <target>Modus observe: Der Guard meldet Verstöße von HTTP-Anfragen, blockiert sie aber nicht</target>
+            </trans-unit>
+            <trans-unit id="state.enforce.title" resname="state.enforce.title">
+                <source>Enforce mode: the guard blocks violations</source>
+                <target>Modus enforce: Der Guard blockiert Verstöße</target>
+            </trans-unit>
+            <trans-unit id="state.disabled.title" resname="state.disabled.title">
+                <source>The guard is switched off</source>
+                <target>Der Guard ist ausgeschaltet</target>
+            </trans-unit>
+            <trans-unit id="state.disabled.text" resname="state.disabled.text">
+                <source>Requests are neither checked nor recorded, except for those that the guard refuses because another extension has changed its request handlers.</source>
+                <target>Anfragen werden weder geprüft noch aufgezeichnet. Ausnahme: Anfragen, die der Guard ablehnt, weil eine andere Extension seine HTTP-Handler verändert hat.</target>
+            </trans-unit>
+            <trans-unit id="state.invalid.title" resname="state.invalid.title">
+                <source>HTTP Guard is not set up correctly</source>
+                <target>HTTP Guard ist nicht korrekt eingerichtet</target>
+            </trans-unit>
+            <trans-unit id="state.invalid.text" resname="state.invalid.text">
+                <source>An extension or the project has changed the request handlers of HTTP Guard or replaced the RequestFactory or TYPO3's client factory, TYPO3 cannot create an HTTP client, or its service container still comes from an earlier version of HTTP Guard. Depending on the cause, requests are refused, fail or are sent unchecked.</source>
+                <target>Eine Extension oder das Projekt hat die HTTP-Handler von HTTP Guard verändert oder die RequestFactory oder die Client-Factory von TYPO3 ersetzt, TYPO3 kann keinen HTTP-Client erzeugen, oder sein Service-Container stammt noch von einer früheren Version von HTTP Guard. Je nach Ursache werden Anfragen abgelehnt, scheitern oder werden ungeprüft gesendet.</target>
+            </trans-unit>
+            <trans-unit id="state.unsupported.title" resname="state.unsupported.title">
+                <source>The guard cannot protect requests in this environment</source>
+                <target>Der Guard kann Anfragen in dieser Umgebung nicht schützen</target>
+            </trans-unit>
+            <trans-unit id="state.settings.title" resname="state.settings.title">
+                <source>The HTTP settings of TYPO3 block every request</source>
+                <target>Die HTTP-Einstellungen von TYPO3 blockieren jede Anfrage</target>
+            </trans-unit>
+            <trans-unit id="state.settings.text" resname="state.settings.text">
+                <source>The guard refuses every request because of these settings: %s. They are in $GLOBALS['TYPO3_CONF_VARS']['HTTP']. What each of them has to be is printed on the server by {typo3} http-guard:doctor.</source>
+                <target>Der Guard lehnt wegen dieser Einstellungen jede Anfrage ab: %s. Sie stehen in $GLOBALS['TYPO3_CONF_VARS']['HTTP']. Welche Werte erlaubt sind, gibt {typo3} http-guard:doctor auf dem Server aus.</target>
+            </trans-unit>
+            <trans-unit id="state.unavailable.title" resname="state.unavailable.title">
+                <source>The state of the guard could not be determined</source>
+                <target>Der Zustand des Guards ließ sich nicht ermitteln</target>
+            </trans-unit>
+            <trans-unit id="state.unprotected.title" resname="state.unprotected.title">
+                <source>The check does not confirm that requests are protected</source>
+                <target>Die Prüfung bestätigt nicht, dass Anfragen geschützt sind</target>
+            </trans-unit>
+            <trans-unit id="state.doctor" resname="state.doctor">
+                <source>Find the cause on the server with {typo3} http-guard:doctor.</source>
+                <target>Die Ursache auf dem Server ermitteln mit {typo3} http-guard:doctor.</target>
+            </trans-unit>
+            <trans-unit id="state.cause" resname="state.cause">
+                <source>The check reports:</source>
+                <target>Die Prüfung meldet auf Englisch:</target>
+            </trans-unit>
+            <trans-unit id="state.week" resname="state.week">
+                <source>in the last 7 days</source>
+                <target>in den letzten 7 Tagen</target>
+            </trans-unit>
+            <trans-unit id="state.kept" resname="state.kept">
+                <source>in the whole retention period</source>
+                <target>in der gesamten Aufbewahrungsfrist</target>
+            </trans-unit>
+            <trans-unit id="state.sent" resname="state.sent">
+                <source>Policy violations: %1$s in the last 24 hours, %2$s %3$s. The requests were sent anyway.</source>
+                <target>Policy-Verstöße: %1$s in den letzten 24 Stunden, %2$s %3$s. Die Anfragen wurden trotzdem gesendet.</target>
+            </trans-unit>
+            <trans-unit id="state.blocked" resname="state.blocked">
+                <source>Blocked policy violations: %1$s in the last 24 hours, %2$s %3$s.</source>
+                <target>Blockierte Policy-Verstöße: %1$s in den letzten 24 Stunden, %2$s %3$s.</target>
+            </trans-unit>
+            <trans-unit id="state.sentBefore" resname="state.sentBefore">
+                <source>Sent anyway %2$s, while observe mode was on: %1$s.</source>
+                <target>Trotzdem gesendet %2$s, solange der Modus observe eingeschaltet war: %1$s.</target>
+            </trans-unit>
+            <trans-unit id="state.blockedBefore" resname="state.blockedBefore">
+                <source>Blocked %2$s: %1$s, by enforce mode or by a check that blocks in every mode.</source>
+                <target>Blockiert %2$s: %1$s, durch den Modus enforce oder eine Prüfung, die in jedem Modus blockiert.</target>
+            </trans-unit>
+            <trans-unit id="state.none" resname="state.none">
+                <source>No policy violation %1$s. Decisions in the last 24 hours: %2$s.</source>
+                <target>Kein Policy-Verstoß %1$s. Entscheidungen in den letzten 24 Stunden: %2$s.</target>
+            </trans-unit>
+            <trans-unit id="state.last" resname="state.last">
+                <source>The last one was recorded on %s.</source>
+                <target>Die letzte wurde am %s aufgezeichnet.</target>
+            </trans-unit>
+            <trans-unit id="state.since" resname="state.since">
+                <source>The first stored counter dates from %s.</source>
+                <target>Der erste gespeicherte Zähler stammt vom %s.</target>
+            </trans-unit>
+            <trans-unit id="state.nothing" resname="state.nothing">
+                <source>No decision was recorded %s.</source>
+                <target>Es wurde keine Entscheidung %s aufgezeichnet.</target>
+            </trans-unit>
+            <trans-unit id="state.unknown" resname="state.unknown">
+                <source>Decisions are not recorded at the moment. The module cannot tell whether there were violations.</source>
+                <target>Entscheidungen werden derzeit nicht aufgezeichnet. Ob es Verstöße gab, kann das Modul nicht sagen.</target>
+            </trans-unit>
+            <trans-unit id="state.unreadable" resname="state.unreadable">
+                <source>The stored decisions could not be read. The module cannot tell whether there were violations.</source>
+                <target>Die gespeicherten Entscheidungen konnten nicht gelesen werden. Ob es Verstöße gab, kann das Modul nicht sagen.</target>
+            </trans-unit>
+            <trans-unit id="state.wouldBlock" resname="state.wouldBlock">
+                <source>What enforce mode would block</source>
+                <target>Was der Modus enforce blockieren würde</target>
+            </trans-unit>
+            <trans-unit id="state.obstacle" resname="state.obstacle">
+                <source>Enforce mode would block every request at the moment:</source>
+                <target>Der Modus enforce würde derzeit jede Anfrage blockieren:</target>
+            </trans-unit>
+            <trans-unit id="notice.storageUnavailable.title" resname="notice.storageUnavailable.title">
+                <source>Statistics table not available</source>
+                <target>Statistiktabelle nicht verfügbar</target>
+            </trans-unit>
+            <trans-unit id="notice.storageUnavailable.text" resname="notice.storageUnavailable.text">
+                <source>The table tx_nrhttpguard_decision_stat is missing or out of date. Until that is repaired, no decision is recorded and the module shows no figures. Repair it with {typo3} extension:setup, or with "Analyze Database Structure" in the Maintenance module (for system maintainers; System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4).</source>
+                <target>Die Tabelle tx_nrhttpguard_decision_stat fehlt oder ist veraltet. Bis das behoben ist, wird keine Entscheidung aufgezeichnet, und das Modul zeigt keine Zahlen. Abhilfe: {typo3} extension:setup oder „Analyze Database Structure“ im Modul Wartung (für System-Maintainer; System &gt; Wartung in TYPO3 14.3, Verwaltungswerkzeuge &gt; Wartung in TYPO3 13.4).</target>
+            </trans-unit>
+            <trans-unit id="notice.readFailed.title" resname="notice.readFailed.title">
+                <source>The figures could not be read</source>
+                <target>Die Zahlen konnten nicht gelesen werden</target>
+            </trans-unit>
+            <trans-unit id="notice.readFailed.text" resname="notice.readFailed.text">
+                <source>A database query failed, so this page shows no figures or only a part of them. Load it again. If the message stays, look for "The decision statistics could not be read" in the TYPO3 log: the entry names the error.</source>
+                <target>Eine Datenbankabfrage ist fehlgeschlagen. Diese Seite zeigt deshalb keine Zahlen oder nur einen Teil davon. Bitte neu laden. Bleibt die Meldung, steht der Fehler im TYPO3-Log beim Eintrag „The decision statistics could not be read“.</target>
+            </trans-unit>
+            <trans-unit id="notice.recordingDisabled.title" resname="notice.recordingDisabled.title">
+                <source>Recording is switched off</source>
+                <target>Aufzeichnung ist ausgeschaltet</target>
+            </trans-unit>
+            <trans-unit id="notice.recordingDisabled.text" resname="notice.recordingDisabled.text">
+                <source>Nothing is recorded until a system maintainer switches it on: with statisticsEnabled in the extension configuration of nr_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4. The first figures appear with the next request.</source>
+                <target>Es wird nichts aufgezeichnet, bis ein System-Maintainer es einschaltet: mit statisticsEnabled in der Extension-Konfiguration von nr_http_guard, in TYPO3 14.3 unter System &gt; Einstellungen, in TYPO3 13.4 unter Verwaltungswerkzeuge &gt; Einstellungen. Die ersten Zahlen erscheinen mit der nächsten Anfrage.</target>
+            </trans-unit>
+            <trans-unit id="notice.recordingDisabled.outdated" resname="notice.recordingDisabled.outdated">
+                <source>New decisions are not recorded; the views show what was recorded before. A system maintainer switches recording on with statisticsEnabled in the extension configuration of nr_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4.</source>
+                <target>Neue Entscheidungen werden nicht aufgezeichnet; die Ansichten zeigen, was zuvor aufgezeichnet wurde. Ein System-Maintainer schaltet die Aufzeichnung mit statisticsEnabled in der Extension-Konfiguration von nr_http_guard ein, in TYPO3 14.3 unter System &gt; Einstellungen, in TYPO3 13.4 unter Verwaltungswerkzeuge &gt; Einstellungen.</target>
+            </trans-unit>
+            <trans-unit id="notice.truncated.title" resname="notice.truncated.title">
+                <source>Analysis shortened</source>
+                <target>Auswertung gekürzt</target>
+            </trans-unit>
+            <trans-unit id="notice.truncated.text" resname="notice.truncated.text">
+                <source>This period holds more than %s different counters, too many for one analysis. Requests that were sent anyway were read first, then blocked ones, then allowed decisions, each starting with the most frequent. Figures and lists may therefore be incomplete. A shorter period avoids this.</source>
+                <target>Dieser Zeitraum enthält mehr als %s verschiedene Zähler, zu viele für eine Auswertung. Gelesen wurden zuerst trotzdem gesendete Anfragen, dann blockierte, dann erlaubte Entscheidungen, jeweils die häufigsten zuerst. Zahlen und Listen können deshalb unvollständig sein. Ein kürzerer Zeitraum vermeidet das.</target>
+            </trans-unit>
+            <trans-unit id="notice.truncated.shortest" resname="notice.truncated.shortest">
+                <source>The last 24 hours hold more than %s different counters, too many for one analysis. Requests that were sent anyway were read first, then blocked ones, then allowed decisions, each starting with the most frequent. Figures and lists may therefore be incomplete. For new decisions, a lower value of statisticsMaxRowsPerHour in the extension configuration avoids this: more destinations are then summed up as "Further destinations".</source>
+                <target>Die letzten 24 Stunden enthalten mehr als %s verschiedene Zähler, zu viele für eine Auswertung. Gelesen wurden zuerst trotzdem gesendete Anfragen, dann blockierte, dann erlaubte Entscheidungen, jeweils die häufigsten zuerst. Zahlen und Listen können deshalb unvollständig sein. Für neue Entscheidungen vermeidet das ein kleinerer Wert von statisticsMaxRowsPerHour in der Extension-Konfiguration: Dann werden mehr Ziele unter „Weitere Ziele“ zusammengefasst.</target>
+            </trans-unit>
+            <trans-unit id="notice.guardDisabled.title" resname="notice.guardDisabled.title">
+                <source>The guard is switched off</source>
+                <target>Der Guard ist ausgeschaltet</target>
+            </trans-unit>
+            <trans-unit id="notice.guardDisabled.text" resname="notice.guardDisabled.text">
+                <source>Requests are neither checked nor recorded, except for those that the guard refuses because another extension has changed its request handlers. This view shows what was recorded.</source>
+                <target>Anfragen werden weder geprüft noch aufgezeichnet. Ausnahme: Anfragen, die der Guard ablehnt, weil eine andere Extension seine HTTP-Handler verändert hat. Diese Ansicht zeigt, was aufgezeichnet wurde.</target>
+            </trans-unit>
+            <trans-unit id="notice.observeBefore.title" resname="notice.observeBefore.title">
+                <source>This period includes observe mode</source>
+                <target>Dieser Zeitraum enthält noch den Modus observe</target>
+            </trans-unit>
+            <trans-unit id="notice.observeBefore.text" resname="notice.observeBefore.text">
+                <source>Until %s the guard only reported. "Sent anyway" refers to that time.</source>
+                <target>Bis %s hat der Guard nur gemeldet. „Trotzdem gesendet“ bezieht sich auf diese Zeit.</target>
+            </trans-unit>
+            <trans-unit id="notice.startsLate.title" resname="notice.startsLate.title">
+                <source>The figures do not cover the whole period</source>
+                <target>Die Zahlen decken nicht den ganzen Zeitraum ab</target>
+            </trans-unit>
+            <trans-unit id="notice.startsLate.text" resname="notice.startsLate.text">
+                <source>The first counter of this period dates from %s. Whether the guard decided anything before that is not known: recording may have been off, or no request was sent.</source>
+                <target>Der erste Zähler dieses Zeitraums stammt vom %s. Ob der Guard davor etwas entschieden hat, ist nicht bekannt: Die Aufzeichnung kann aus gewesen sein, oder es wurde keine Anfrage gesendet.</target>
+            </trans-unit>
+            <trans-unit id="notice.beyondRetention.title" resname="notice.beyondRetention.title">
+                <source>This period is longer than the retention period</source>
+                <target>Der Zeitraum ist länger als die Aufbewahrungsfrist</target>
+            </trans-unit>
+            <trans-unit id="notice.beyondRetention.text" resname="notice.beyondRetention.text">
+                <source>Decisions are kept for a limited time (retention period in days: %s). Older ones are deleted and missing from the figures; the charts mark the days before.</source>
+                <target>Entscheidungen werden nur begrenzt aufbewahrt (Aufbewahrungsfrist in Tagen: %s). Ältere sind gelöscht und fehlen in den Zahlen; die Diagramme kennzeichnen die Tage davor.</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsNotRecorded.title" resname="notice.destinationsNotRecorded.title">
+                <source>The module does not show where requests go</source>
+                <target>Das Modul zeigt nicht, wohin Anfragen gehen</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsNotRecorded.text" resname="notice.destinationsNotRecorded.text">
+                <source>Destinations are not recorded; this is the default. To record them, choose one: as pseudonyms, switch on statisticsDeriveDestinationKey in the extension configuration, or set your own key with logging.hostHmacKeyEnv; in clear text, set logging.hostMode to "plain". Host names can be personal data.</source>
+                <target>Ziele werden nicht aufgezeichnet; das ist das Standardverhalten. Zum Aufzeichnen eine Möglichkeit wählen: als Pseudonym statisticsDeriveDestinationKey in der Extension-Konfiguration einschalten oder mit logging.hostHmacKeyEnv einen eigenen Schlüssel setzen; im Klartext logging.hostMode auf „plain“ setzen. Hostnamen können personenbezogene Daten sein.</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsNotRecorded.key" resname="notice.destinationsNotRecorded.key">
+                <source>The website counts requests without their destination: the policy takes the key from the environment variable %1$s (logging.hostHmacKeyEnv), which is missing or empty in the PHP process of the website. With PHP-FPM, the configuration of the pool needs a line that begins with env[%1$s]. Then restart PHP-FPM.</source>
+                <target>Die Website zählt Anfragen ohne ihr Ziel: Die Policy nimmt den Schlüssel aus der Umgebungsvariable %1$s (logging.hostHmacKeyEnv), die im PHP-Prozess der Website fehlt oder leer ist. Bei PHP-FPM braucht die Konfiguration des Pools eine Zeile, die mit env[%1$s] beginnt. Danach PHP-FPM neu starten.</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsOff.text" resname="notice.destinationsOff.text">
+                <source>The extension setting statisticsRecordDestinations is off: new decisions are counted without a destination.</source>
+                <target>Die Extension-Einstellung statisticsRecordDestinations ist ausgeschaltet: Neue Entscheidungen werden ohne Ziel gezählt.</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.title" resname="notice.destinationsPlainKept.title">
+                <source>Host names in clear text are still stored</source>
+                <target>Hostnamen im Klartext sind noch gespeichert</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.text" resname="notice.destinationsPlainKept.text">
+                <source>This period still holds host names that were recorded in clear text before the setting changed. This view and its export show them until the retention period removes them. {typo3} http-guard:statistics-prune --all deletes all statistics at once.</source>
+                <target>Dieser Zeitraum enthält noch Hostnamen, die vor der Umstellung im Klartext aufgezeichnet wurden. Diese Ansicht und ihr Export zeigen sie, bis die Aufbewahrungsfrist sie entfernt. {typo3} http-guard:statistics-prune --all löscht sofort die gesamte Statistik.</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.hidden" resname="notice.destinationsPlainKept.hidden">
+                <source>The table still holds host names of this period that were recorded in clear text before the setting changed. The module shows them as pseudonyms. The retention period removes them from the table; {typo3} http-guard:statistics-prune --all deletes all statistics at once.</source>
+                <target>Die Tabelle enthält noch Hostnamen dieses Zeitraums, die vor der Umstellung im Klartext aufgezeichnet wurden. Das Modul zeigt sie als Pseudonyme. Die Aufbewahrungsfrist entfernt sie aus der Tabelle; {typo3} http-guard:statistics-prune --all löscht sofort die gesamte Statistik.</target>
+            </trans-unit>
+            <trans-unit id="note.timeZone" resname="note.timeZone">
+                <source>Times are shown in the server time zone %s.</source>
+                <target>Zeiten werden in der Server-Zeitzone %s angezeigt.</target>
+            </trans-unit>
+            <trans-unit id="note.figures" resname="note.figures">
+                <source>The figures show decisions of the guard about outbound HTTP requests and about connections through a connection profile (FTP, SSH, TCP, TLS). Both are called requests here. Not included: whatever bypasses the guard, and counters that were lost before they were stored. The module only displays; the policy is changed in {policyFile}.</source>
+                <target>Die Zahlen zeigen Entscheidungen des Guards zu ausgehenden HTTP-Anfragen und zu Verbindungen über ein Verbindungsprofil (FTP, SSH, TCP, TLS). Beides heißt hier Anfrage. Nicht enthalten: alles, was am Guard vorbei läuft, und Zähler, die vor dem Speichern verloren gingen. Das Modul zeigt nur an; geändert wird die Policy in {policyFile}.</target>
+            </trans-unit>
+            <trans-unit id="note.scope" resname="note.scope">
+                <source>What the figures say and what they do not</source>
+                <target>Was die Zahlen aussagen und was nicht</target>
+            </trans-unit>
+            <trans-unit id="note.level" resname="note.level">
+                <source>The level shows what to check first. It is no proof of a vulnerability, and a low level is no proof of safety.</source>
+                <target>Die Einstufung zeigt, was zuerst zu prüfen ist. Sie belegt keine Schwachstelle, und eine niedrige Einstufung belegt keine Sicherheit.</target>
+            </trans-unit>
+            <trans-unit id="note.levels" resname="note.levels">
+                <source>How the level is calculated</source>
+                <target>So entsteht die Einstufung</target>
+            </trans-unit>
+            <trans-unit id="first.title" resname="first.title">
+                <source>Check this first</source>
+                <target>Das zuerst prüfen</target>
+            </trans-unit>
+            <trans-unit id="first.all" resname="first.all">
+                <source>Show all policy violations</source>
+                <target>Alle Policy-Verstöße anzeigen</target>
+            </trans-unit>
+            <trans-unit id="open.title" resname="open.title">
+                <source>Open points</source>
+                <target>Offene Punkte</target>
+            </trans-unit>
+            <trans-unit id="open.item" resname="open.item">
+                <source>%1$s (%2$s)</source>
+                <target>%1$s (%2$s)</target>
+            </trans-unit>
+            <trans-unit id="open.expired" resname="open.expired">
+                <source>Expired profiles, with the time of expiry: %s. Enforce mode refuses every request through them.</source>
+                <target>Abgelaufene Profile mit Ablaufzeitpunkt: %s. Der Modus enforce lehnt jede Anfrage über diese Profile ab.</target>
+            </trans-unit>
+            <trans-unit id="open.expiresSoon" resname="open.expiresSoon">
+                <source>Profiles that expire within 30 days: %s. After that, enforce mode refuses every request through them.</source>
+                <target>Profile, die in den nächsten 30 Tagen ablaufen: %s. Danach lehnt der Modus enforce jede Anfrage über diese Profile ab.</target>
+            </trans-unit>
+            <trans-unit id="open.reviewOverdue" resname="open.reviewOverdue">
+                <source>Profiles whose review is overdue: %s. They keep working; the owner should confirm that they are still needed.</source>
+                <target>Profile mit überfälligem Review: %s. Sie gelten weiter; die verantwortliche Stelle sollte bestätigen, dass sie noch gebraucht werden.</target>
+            </trans-unit>
+            <trans-unit id="open.reviewDue" resname="open.reviewDue">
+                <source>Profiles whose review is due within 30 days: %s.</source>
+                <target>Profile mit fälligem Review in den nächsten 30 Tagen: %s.</target>
+            </trans-unit>
+            <trans-unit id="open.profiles" resname="open.profiles">
+                <source>Show the profiles</source>
+                <target>Profile anzeigen</target>
+            </trans-unit>
+            <trans-unit id="open.tls" resname="open.tls">
+                <source>Extensions may switch off certificate checks for single requests. tls.requireVerification = true in the policy forbids this.</source>
+                <target>Extensions dürfen die Zertifikatsprüfung für einzelne Anfragen abschalten. tls.requireVerification = true in der Policy verbietet das.</target>
+            </trans-unit>
+            <trans-unit id="open.tls.link" resname="open.tls.link">
+                <source>TLS options in the manual</source>
+                <target>TLS-Optionen im Handbuch</target>
+            </trans-unit>
+            <trans-unit id="open.settings" resname="open.settings">
+                <source>Enforce mode would refuse every request because of these settings in $GLOBALS['TYPO3_CONF_VARS']['HTTP']: %s. Change them before the switch.</source>
+                <target>Der Modus enforce würde wegen dieser Einstellungen in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] jede Anfrage ablehnen: %s. Diese Einstellungen vor dem Umschalten ändern.</target>
+            </trans-unit>
+            <trans-unit id="open.settings.link" resname="open.settings.link">
+                <source>The command http-guard:doctor in the manual</source>
+                <target>Der Befehl http-guard:doctor im Handbuch</target>
+            </trans-unit>
+            <trans-unit id="open.proxy" resname="open.proxy">
+                <source>Proxy variables are set for the PHP process: %s. Enforce mode refuses every request (reason code proxy_unsupported).</source>
+                <target>Für den PHP-Prozess sind Proxy-Variablen gesetzt: %s. Der Modus enforce lehnt jede Anfrage ab (Ursachencode proxy_unsupported).</target>
+            </trans-unit>
+            <trans-unit id="open.proxy.link" resname="open.proxy.link">
+                <source>Reason codes in the manual</source>
+                <target>Ursachencodes im Handbuch</target>
+            </trans-unit>
+            <trans-unit id="open.recording.link" resname="open.recording.link">
+                <source>Setting up the module in the manual</source>
+                <target>Einrichtung des Moduls im Handbuch</target>
+            </trans-unit>
+            <trans-unit id="open.destinations.link" resname="open.destinations.link">
+                <source>Recording destinations in the manual</source>
+                <target>Aufzeichnung der Ziele im Handbuch</target>
+            </trans-unit>
+            <trans-unit id="priority.danger" resname="priority.danger">
+                <source>Problem</source>
+                <target>Problem</target>
+            </trans-unit>
+            <trans-unit id="priority.warning" resname="priority.warning">
+                <source>Check</source>
+                <target>Prüfen</target>
+            </trans-unit>
+            <trans-unit id="priority.info" resname="priority.info">
+                <source>Note</source>
+                <target>Hinweis</target>
+            </trans-unit>
+            <trans-unit id="figures.title" resname="figures.title">
+                <source>Decisions in this period</source>
+                <target>Entscheidungen in diesem Zeitraum</target>
+            </trans-unit>
+            <trans-unit id="tile.total" resname="tile.total">
+                <source>Decisions</source>
+                <target>Entscheidungen</target>
+            </trans-unit>
+            <trans-unit id="tile.allowed" resname="tile.allowed">
+                <source>Allowed</source>
+                <target>Erlaubt</target>
+            </trans-unit>
+            <trans-unit id="tile.blocked" resname="tile.blocked">
+                <source>Blocked</source>
+                <target>Blockiert</target>
+            </trans-unit>
+            <trans-unit id="tile.sent" resname="tile.sent">
+                <source>Sent anyway</source>
+                <target>Trotzdem gesendet</target>
+            </trans-unit>
+            <trans-unit id="tile.total.detail" resname="tile.total.detail">
+                <source>One request can cause several decisions, for example after a redirect.</source>
+                <target>Eine Anfrage kann mehrere Entscheidungen auslösen, zum Beispiel nach einem Redirect.</target>
+            </trans-unit>
+            <trans-unit id="share.exact" resname="share.exact">
+                <source>%s of all decisions</source>
+                <target>%s aller Entscheidungen</target>
+            </trans-unit>
+            <trans-unit id="share.less" resname="share.less">
+                <source>less than %s of all decisions</source>
+                <target>weniger als %s aller Entscheidungen</target>
+            </trans-unit>
+            <trans-unit id="share.more" resname="share.more">
+                <source>more than %s of all decisions</source>
+                <target>mehr als %s aller Entscheidungen</target>
+            </trans-unit>
+            <trans-unit id="chart.violations.hour" resname="chart.violations.hour">
+                <source>Policy violations per hour</source>
+                <target>Policy-Verstöße je Stunde</target>
+            </trans-unit>
+            <trans-unit id="chart.violations.day" resname="chart.violations.day">
+                <source>Policy violations per day</source>
+                <target>Policy-Verstöße je Tag</target>
+            </trans-unit>
+            <trans-unit id="chart.allowed.hour" resname="chart.allowed.hour">
+                <source>Allowed decisions per hour</source>
+                <target>Erlaubte Entscheidungen je Stunde</target>
+            </trans-unit>
+            <trans-unit id="chart.allowed.day" resname="chart.allowed.day">
+                <source>Allowed decisions per day</source>
+                <target>Erlaubte Entscheidungen je Tag</target>
+            </trans-unit>
+            <trans-unit id="chart.description" resname="chart.description">
+                <source>%1$s, %2$s. Highest value: %3$s. The table below holds all figures.</source>
+                <target>%1$s, %2$s. Höchster Wert: %3$s. Die Tabelle darunter enthält alle Zahlen.</target>
+            </trans-unit>
+            <trans-unit id="chart.violations.tooltip" resname="chart.violations.tooltip">
+                <source>%1$s: blocked %2$s, sent anyway %3$s</source>
+                <target>%1$s: blockiert %2$s, trotzdem gesendet %3$s</target>
+            </trans-unit>
+            <trans-unit id="chart.allowed.tooltip" resname="chart.allowed.tooltip">
+                <source>%1$s: allowed %2$s</source>
+                <target>%1$s: erlaubt %2$s</target>
+            </trans-unit>
+            <trans-unit id="chart.partial" resname="chart.partial">
+                <source>covers only %1$s to %2$s</source>
+                <target>umfasst nur %1$s bis %2$s</target>
+            </trans-unit>
+            <trans-unit id="chart.expired" resname="chart.expired">
+                <source>before the retention period, nothing is counted</source>
+                <target>vor der Aufbewahrungsfrist, nichts gezählt</target>
+            </trans-unit>
+            <trans-unit id="chart.span" resname="chart.span">
+                <source>%1$s to %2$s</source>
+                <target>%1$s bis %2$s</target>
+            </trans-unit>
+            <trans-unit id="chart.incomplete" resname="chart.incomplete">
+                <source>Incomplete: %s.</source>
+                <target>Unvollständig: %s.</target>
+            </trans-unit>
+            <trans-unit id="chart.legend.expired" resname="chart.legend.expired">
+                <source>Before the retention period</source>
+                <target>Vor der Aufbewahrungsfrist</target>
+            </trans-unit>
+            <trans-unit id="chart.nothing" resname="chart.nothing">
+                <source>Nothing was recorded in this period.</source>
+                <target>In diesem Zeitraum wurde nichts aufgezeichnet.</target>
+            </trans-unit>
+            <trans-unit id="chart.table" resname="chart.table">
+                <source>Show the figures as a table</source>
+                <target>Zahlen als Tabelle anzeigen</target>
+            </trans-unit>
+            <trans-unit id="totals.title" resname="totals.title">
+                <source>Decisions by period</source>
+                <target>Entscheidungen je Zeitraum</target>
+            </trans-unit>
+            <trans-unit id="totals.retained" resname="totals.retained">
+                <source>%1$s (cut to the retention period, in days: %2$s)</source>
+                <target>%1$s (auf die Aufbewahrungsfrist gekürzt, in Tagen: %2$s)</target>
+            </trans-unit>
+            <trans-unit id="column.period" resname="column.period">
+                <source>Period</source>
+                <target>Zeitraum</target>
+            </trans-unit>
+            <trans-unit id="column.hour" resname="column.hour">
+                <source>Hour</source>
+                <target>Stunde</target>
+            </trans-unit>
+            <trans-unit id="column.day" resname="column.day">
+                <source>Day</source>
+                <target>Tag</target>
+            </trans-unit>
+            <trans-unit id="column.allowed" resname="column.allowed">
+                <source>Allowed</source>
+                <target>Erlaubt</target>
+            </trans-unit>
+            <trans-unit id="column.wouldDeny" resname="column.wouldDeny">
+                <source>Sent anyway: rule violated</source>
+                <target>Trotzdem gesendet: Regel verletzt</target>
+            </trans-unit>
+            <trans-unit id="column.unverifiable" resname="column.unverifiable">
+                <source>Sent anyway: could not be checked</source>
+                <target>Trotzdem gesendet: nicht prüfbar</target>
+            </trans-unit>
+            <trans-unit id="status.title" resname="status.title">
+                <source>Guard and recording</source>
+                <target>Guard und Aufzeichnung</target>
+            </trans-unit>
+            <trans-unit id="status.mode" resname="status.mode">
+                <source>Mode</source>
+                <target>Modus</target>
+            </trans-unit>
+            <trans-unit id="status.revision" resname="status.revision">
+                <source>Policy revision</source>
+                <target>Policyrevision</target>
+            </trans-unit>
+            <trans-unit id="status.revision.detail" resname="status.revision.detail">
+                <source>It changes whenever the policy changes.</source>
+                <target>Sie ändert sich, sobald sich die Policy ändert.</target>
+            </trans-unit>
+            <trans-unit id="status.copy" resname="status.copy">
+                <source>Copy the complete policy revision</source>
+                <target>Vollständige Policyrevision kopieren</target>
+            </trans-unit>
+            <trans-unit id="mode.enforce" resname="mode.enforce">
+                <source>Violations are blocked.</source>
+                <target>Verstöße werden blockiert.</target>
+            </trans-unit>
+            <trans-unit id="mode.observe" resname="mode.observe">
+                <source>Violations are reported, the requests are sent.</source>
+                <target>Verstöße werden gemeldet, die Anfragen werden gesendet.</target>
+            </trans-unit>
+            <trans-unit id="mode.disabled" resname="mode.disabled">
+                <source>Requests are not checked.</source>
+                <target>Anfragen werden nicht geprüft.</target>
+            </trans-unit>
+            <trans-unit id="storage.recording" resname="storage.recording">
+                <source>Recording</source>
+                <target>Aufzeichnung</target>
+            </trans-unit>
+            <trans-unit id="storage.on" resname="storage.on">
+                <source>On</source>
+                <target>Ein</target>
+            </trans-unit>
+            <trans-unit id="storage.off" resname="storage.off">
+                <source>Off</source>
+                <target>Aus</target>
+            </trans-unit>
+            <trans-unit id="storage.paused" resname="storage.paused">
+                <source>Paused: the guard is switched off</source>
+                <target>Ruht: Der Guard ist ausgeschaltet</target>
+            </trans-unit>
+            <trans-unit id="storage.rows" resname="storage.rows">
+                <source>Stored counters</source>
+                <target>Gespeicherte Zähler</target>
+            </trans-unit>
+            <trans-unit id="storage.oldest" resname="storage.oldest">
+                <source>Oldest hour</source>
+                <target>Älteste Stunde</target>
+            </trans-unit>
+            <trans-unit id="storage.newest" resname="storage.newest">
+                <source>Latest decision</source>
+                <target>Letzte Entscheidung</target>
+            </trans-unit>
+            <trans-unit id="storage.never" resname="storage.never">
+                <source>None yet</source>
+                <target>Noch keine</target>
+            </trans-unit>
+            <trans-unit id="storage.retention" resname="storage.retention">
+                <source>Retention period (days)</source>
+                <target>Aufbewahrungsfrist (Tage)</target>
+            </trans-unit>
+            <trans-unit id="storage.limit" resname="storage.limit">
+                <source>Upper limit per hour</source>
+                <target>Obergrenze je Stunde</target>
+            </trans-unit>
+            <trans-unit id="storage.limit.value" resname="storage.limit.value">
+                <source>%s different counters with a destination for allowed decisions, and as many for violations. Decisions beyond that are counted as "Further destinations".</source>
+                <target>%s verschiedene Zähler mit Ziel für erlaubte Entscheidungen, ebenso viele für Verstöße. Weitere Entscheidungen werden als „Weitere Ziele“ gezählt.</target>
+            </trans-unit>
+            <trans-unit id="storage.destinations" resname="storage.destinations">
+                <source>Destinations</source>
+                <target>Ziele</target>
+            </trans-unit>
+            <trans-unit id="storage.source.plain" resname="storage.source.plain">
+                <source>Host names in clear text (logging.hostMode is "plain")</source>
+                <target>Hostnamen im Klartext (logging.hostMode ist „plain“)</target>
+            </trans-unit>
+            <trans-unit id="storage.source.env" resname="storage.source.env">
+                <source>Pseudonyms with your own key (logging.hostHmacKeyEnv)</source>
+                <target>Pseudonyme mit eigenem Schlüssel (logging.hostHmacKeyEnv)</target>
+            </trans-unit>
+            <trans-unit id="storage.source.derived" resname="storage.source.derived">
+                <source>Pseudonyms with a key derived from the encryption key of TYPO3</source>
+                <target>Pseudonyme mit einem Schlüssel, der aus dem Encryption Key von TYPO3 abgeleitet ist</target>
+            </trans-unit>
+            <trans-unit id="storage.source.none" resname="storage.source.none">
+                <source>Not recorded</source>
+                <target>Nicht aufgezeichnet</target>
+            </trans-unit>
+            <trans-unit id="storage.source.missing" resname="storage.source.missing">
+                <source>Not recorded: the variable with your own key is missing (logging.hostHmacKeyEnv)</source>
+                <target>Nicht aufgezeichnet: Die Variable mit dem eigenen Schlüssel fehlt (logging.hostHmacKeyEnv)</target>
+            </trans-unit>
+            <trans-unit id="storage.plainKept" resname="storage.plainKept">
+                <source>Host names recorded in clear text before are still stored. They are deleted at the end of the retention period, or at once with {typo3} http-guard:statistics-prune --all.</source>
+                <target>Früher im Klartext aufgezeichnete Hostnamen sind noch gespeichert. Sie werden nach der Aufbewahrungsfrist gelöscht, sofort mit {typo3} http-guard:statistics-prune --all.</target>
+            </trans-unit>
+            <trans-unit id="lead.extensions" resname="lead.extensions">
+                <source>Extensions and packages whose code sent requests through the guard, or tried to. The attribution reads the call stack and can be wrong in single cases.</source>
+                <target>Extensions und Pakete, deren Code Anfragen über den Guard gesendet hat oder senden wollte. Die Zuordnung liest den Aufrufstapel und kann im Einzelfall falsch sein.</target>
+            </trans-unit>
+            <trans-unit id="lead.extensions.link" resname="lead.extensions.link">
+                <source>How requests are attributed</source>
+                <target>So werden Anfragen zugeordnet</target>
+            </trans-unit>
+            <trans-unit id="lead.destinations" resname="lead.destinations">
+                <source>Hosts that requests went to or were meant to go to.</source>
+                <target>Hosts, an die Anfragen gingen oder gehen sollten.</target>
+            </trans-unit>
+            <trans-unit id="lead.violations" resname="lead.violations">
+                <source>One row for each combination of extension, destination and reason in this period. "Sent anyway" means: the guard ran in observe mode and only reported.</source>
+                <target>Eine Zeile je Kombination aus Extension, Ziel und Grund in diesem Zeitraum. „Trotzdem gesendet“ heißt: Der Guard lief im Modus observe und hat nur gemeldet.</target>
+            </trans-unit>
+            <trans-unit id="lead.profiles" resname="lead.profiles">
+                <source>Endpoint profiles (HTTP) and connection profiles (FTP, SSH, TCP, TLS) of the policy, with their review state and their use in this period.</source>
+                <target>Endpunktprofile (HTTP) und Verbindungsprofile (FTP, SSH, TCP, TLS) der Policy mit ihrem Review-Stand und ihrer Nutzung in diesem Zeitraum.</target>
+            </trans-unit>
+            <trans-unit id="link.endpoints" resname="link.endpoints">
+                <source>Endpoint profiles in the manual</source>
+                <target>Endpunktprofile im Handbuch</target>
+            </trans-unit>
+            <trans-unit id="link.connections" resname="link.connections">
+                <source>Connection profiles in the manual</source>
+                <target>Verbindungsprofile im Handbuch</target>
+            </trans-unit>
+            <trans-unit id="violations.observe.title" resname="violations.observe.title">
+                <source>What enforce mode would block</source>
+                <target>Was der Modus enforce blockieren würde</target>
+            </trans-unit>
+            <trans-unit id="violations.observe.text" resname="violations.observe.text">
+                <source>All requests counted under "Sent anyway", including those that could not be checked, as long as the cause persists. Not listed: requests that bypass the guard, jobs that did not run in this period, and redirects if enforce mode follows none at all: with redirects.max 0 or a profile without redirects. Check 30 days so that monthly jobs are included.</source>
+                <target>Alle unter „Trotzdem gesendet“ gezählten Anfragen, auch die nicht prüfbaren, solange die Ursache besteht. Nicht aufgeführt: Anfragen am Guard vorbei, Aufgaben, die in diesem Zeitraum nicht gelaufen sind, und Redirects, wenn der Modus enforce gar keinem folgt: bei redirects.max 0 oder einem Profil ohne Redirects. 30 Tage prüfen, damit auch monatliche Aufgaben enthalten sind.</target>
+            </trans-unit>
+            <trans-unit id="violations.observe.link" resname="violations.observe.link">
+                <source>Before you switch to enforce mode</source>
+                <target>Vor dem Wechsel zum Modus enforce</target>
+            </trans-unit>
+            <trans-unit id="binding.without.title" resname="binding.without.title">
+                <source>Requests without a profile</source>
+                <target>Anfragen ohne Profil</target>
+            </trans-unit>
+            <trans-unit id="binding.without.text" resname="binding.without.text">
+                <source>They are allowed as long as they go to public addresses. For public services this is normal. Create an endpoint profile for connections you depend on: internal addresses, payment, ERP, login.</source>
+                <target>Sie sind erlaubt, solange sie an öffentliche Adressen gehen. Für öffentliche Dienste ist das normal. Ein Endpunktprofil lohnt sich für Verbindungen, auf die es ankommt: interne Adressen, Zahlung, ERP, Login.</target>
+            </trans-unit>
+            <trans-unit id="profiles.step.1" resname="profiles.step.1">
+                <source>Add an entry under endpoints in {policyFile}: origin, methods, allowedCidrs, purpose, owner.</source>
+                <target>In {policyFile} unter endpoints einen Eintrag anlegen: origin, methods, allowedCidrs, purpose, owner.</target>
+            </trans-unit>
+            <trans-unit id="profiles.step.2" resname="profiles.step.2">
+                <source>The code of the extension has to use it: forEndpoint('&lt;profile&gt;'). Without this step the profile has no effect.</source>
+                <target>Der Code der Extension muss ihn verwenden: forEndpoint('&lt;Profil&gt;'). Ohne diesen Schritt wirkt das Profil nicht.</target>
+            </trans-unit>
+            <trans-unit id="column.details" resname="column.details">
+                <source>Details</source>
+                <target>Details</target>
+            </trans-unit>
+            <trans-unit id="column.level" resname="column.level">
+                <source>Level</source>
+                <target>Einstufung</target>
+            </trans-unit>
+            <trans-unit id="column.reason" resname="column.reason">
+                <source>Reason</source>
+                <target>Grund</target>
+            </trans-unit>
+            <trans-unit id="column.extension" resname="column.extension">
+                <source>Extension</source>
+                <target>Extension</target>
+            </trans-unit>
+            <trans-unit id="column.extensions" resname="column.extensions">
+                <source>Extensions</source>
+                <target>Extensions</target>
+            </trans-unit>
+            <trans-unit id="column.destination" resname="column.destination">
+                <source>Destination</source>
+                <target>Ziel</target>
+            </trans-unit>
+            <trans-unit id="column.blocked" resname="column.blocked">
+                <source>Blocked</source>
+                <target>Blockiert</target>
+            </trans-unit>
+            <trans-unit id="column.sent" resname="column.sent">
+                <source>Sent anyway</source>
+                <target>Trotzdem gesendet</target>
+            </trans-unit>
+            <trans-unit id="column.total" resname="column.total">
+                <source>Decisions</source>
+                <target>Entscheidungen</target>
+            </trans-unit>
+            <trans-unit id="column.firstViolation" resname="column.firstViolation">
+                <source>First violation</source>
+                <target>Erster Verstoß</target>
+            </trans-unit>
+            <trans-unit id="column.lastViolation" resname="column.lastViolation">
+                <source>Last violation</source>
+                <target>Letzter Verstoß</target>
+            </trans-unit>
+            <trans-unit id="column.profile" resname="column.profile">
+                <source>Profile</source>
+                <target>Profil</target>
+            </trans-unit>
+            <trans-unit id="column.status" resname="column.status">
+                <source>Status</source>
+                <target>Status</target>
+            </trans-unit>
+            <trans-unit id="column.owner" resname="column.owner">
+                <source>Owner and purpose</source>
+                <target>Verantwortlich und Zweck</target>
+            </trans-unit>
+            <trans-unit id="column.reviewAfter" resname="column.reviewAfter">
+                <source>Review due</source>
+                <target>Review fällig am</target>
+            </trans-unit>
+            <trans-unit id="column.expiresAt" resname="column.expiresAt">
+                <source>Expires</source>
+                <target>Läuft ab am</target>
+            </trans-unit>
+            <trans-unit id="violation.none" resname="violation.none">
+                <source>None</source>
+                <target>Keiner</target>
+            </trans-unit>
+            <trans-unit id="violation.earlier" resname="violation.earlier">
+                <source>or earlier</source>
+                <target>oder früher</target>
+            </trans-unit>
+            <trans-unit id="sort.by" resname="sort.by">
+                <source>Sort by this column</source>
+                <target>Nach dieser Spalte sortieren</target>
+            </trans-unit>
+            <trans-unit id="details.toggle" resname="details.toggle">
+                <source>Details: %s</source>
+                <target>Details: %s</target>
+            </trans-unit>
+            <trans-unit id="details.what" resname="details.what">
+                <source>What happened?</source>
+                <target>Was ist passiert?</target>
+            </trans-unit>
+            <trans-unit id="details.next" resname="details.next">
+                <source>What to do</source>
+                <target>Was ist zu tun?</target>
+            </trans-unit>
+            <trans-unit id="details.where" resname="details.where">
+                <source>Where?</source>
+                <target>Wo?</target>
+            </trans-unit>
+            <trans-unit id="details.factors" resname="details.factors">
+                <source>Reasons for the level</source>
+                <target>Gründe für die Einstufung</target>
+            </trans-unit>
+            <trans-unit id="details.factors.note" resname="details.factors.note">
+                <source>One request can appear in several lines.</source>
+                <target>Eine Anfrage kann in mehreren Zeilen vorkommen.</target>
+            </trans-unit>
+            <trans-unit id="details.factors.none" resname="details.factors.none">
+                <source>No violation and nothing else to check in this period.</source>
+                <target>Kein Verstoß und nichts anderes zu prüfen in diesem Zeitraum.</target>
+            </trans-unit>
+            <trans-unit id="details.figures" resname="details.figures">
+                <source>Figures</source>
+                <target>Zahlen</target>
+            </trans-unit>
+            <trans-unit id="details.profile" resname="details.profile">
+                <source>Profile in the policy</source>
+                <target>Profil in der Policy</target>
+            </trans-unit>
+            <trans-unit id="fact.kind.endpoint" resname="fact.kind.endpoint">
+                <source>Endpoint profile for HTTP, listed under endpoints</source>
+                <target>Endpunktprofil für HTTP, aufgeführt unter endpoints</target>
+            </trans-unit>
+            <trans-unit id="fact.kind.connection" resname="fact.kind.connection">
+                <source>Connection profile, listed under connections</source>
+                <target>Verbindungsprofil, aufgeführt unter connections</target>
+            </trans-unit>
+            <trans-unit id="fact.blocked" resname="fact.blocked">
+                <source>Blocked: %1$s, the last on %2$s</source>
+                <target>Blockiert: %1$s, zuletzt am %2$s</target>
+            </trans-unit>
+            <trans-unit id="fact.sent" resname="fact.sent">
+                <source>Sent anyway: %1$s, the first on %2$s</source>
+                <target>Trotzdem gesendet: %1$s, zuerst am %2$s</target>
+            </trans-unit>
+            <trans-unit id="fact.blockedThenSent" resname="fact.blockedThenSent">
+                <source>Blocked until %1$s (%2$s), sent since %3$s (%4$s)</source>
+                <target>Blockiert bis %1$s (%2$s), gesendet seit %3$s (%4$s)</target>
+            </trans-unit>
+            <trans-unit id="fact.sentThenBlocked" resname="fact.sentThenBlocked">
+                <source>Sent anyway until %1$s (%2$s), blocked most recently on %3$s (%4$s)</source>
+                <target>Trotzdem gesendet bis %1$s (%2$s), zuletzt blockiert am %3$s (%4$s)</target>
+            </trans-unit>
+            <trans-unit id="fact.named" resname="fact.named">
+                <source>%1$s: %2$s (%3$s)</source>
+                <target>%1$s: %2$s (%3$s)</target>
+            </trans-unit>
+            <trans-unit id="fact.class" resname="fact.class">
+                <source>Address class: %s</source>
+                <target>Adressklasse: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.profile" resname="fact.profile">
+                <source>Profile: %s</source>
+                <target>Profil: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.profiles" resname="fact.profiles">
+                <source>Profiles used: %s</source>
+                <target>Verwendete Profile: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.bound" resname="fact.bound">
+                <source>Profiles for this destination: %s</source>
+                <target>Profile für dieses Ziel: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.unused" resname="fact.unused">
+                <source>Profiles for this destination that the requests did not use: %s</source>
+                <target>Profile für dieses Ziel, die die Anfragen nicht verwendet haben: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.cleartext" resname="fact.cleartext">
+                <source>Sent unencrypted (http://, ftp://, tcp://): %s</source>
+                <target>Unverschlüsselt gesendet (http://, ftp://, tcp://): %s</target>
+            </trans-unit>
+            <trans-unit id="fact.withoutProfile" resname="fact.withoutProfile">
+                <source>Decisions without a profile: %s</source>
+                <target>Entscheidungen ohne Profil: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.destinations" resname="fact.destinations">
+                <source>Different destinations: %s</source>
+                <target>Verschiedene Ziele: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.extensions" resname="fact.extensions">
+                <source>Extensions: %s</source>
+                <target>Extensions: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.unverifiable" resname="fact.unverifiable">
+                <source>Sent although it could not be checked: %s</source>
+                <target>Gesendet, obwohl nicht prüfbar: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.first" resname="fact.first">
+                <source>First decision: %s</source>
+                <target>Erste Entscheidung: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.last" resname="fact.last">
+                <source>Last decision: %s</source>
+                <target>Letzte Entscheidung: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.methods" resname="fact.methods">
+                <source>Methods: %s</source>
+                <target>Methoden: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.redirects" resname="fact.redirects">
+                <source>Redirects: %s</source>
+                <target>Redirects: %s</target>
+            </trans-unit>
+            <trans-unit id="fact.dataPorts" resname="fact.dataPorts">
+                <source>Ports for the data connection: %1$s to %2$s</source>
+                <target>Ports der Datenverbindung: %1$s bis %2$s</target>
+            </trans-unit>
+            <trans-unit id="list.item" resname="list.item">
+                <source>%1$s (%2$s)</source>
+                <target>%1$s (%2$s)</target>
+            </trans-unit>
+            <trans-unit id="list.more" resname="list.more">
+                <source>and %s more</source>
+                <target>und %s weitere</target>
+            </trans-unit>
+            <trans-unit id="link.destinationsOf" resname="link.destinationsOf">
+                <source>Destinations of "%s"</source>
+                <target>Ziele von „%s“</target>
+            </trans-unit>
+            <trans-unit id="link.violationsOf" resname="link.violationsOf">
+                <source>Policy violations of "%s"</source>
+                <target>Policy-Verstöße von „%s“</target>
+            </trans-unit>
+            <trans-unit id="link.violationsTo" resname="link.violationsTo">
+                <source>Policy violations for this destination</source>
+                <target>Policy-Verstöße zu diesem Ziel</target>
+            </trans-unit>
+            <trans-unit id="link.requestsOf" resname="link.requestsOf">
+                <source>All requests of "%s"</source>
+                <target>Alle Anfragen von „%s“</target>
+            </trans-unit>
+            <trans-unit id="link.profile" resname="link.profile">
+                <source>Open profile "%s"</source>
+                <target>Profil „%s“ öffnen</target>
+            </trans-unit>
+            <trans-unit id="link.reason" resname="link.reason">
+                <source>Reason code in the manual</source>
+                <target>Ursachencode im Handbuch</target>
+            </trans-unit>
+            <trans-unit id="manual.opens" resname="manual.opens">
+                <source>(opens docs.typo3.org in a new tab)</source>
+                <target>(öffnet docs.typo3.org in einem neuen Tab)</target>
+            </trans-unit>
+            <trans-unit id="filter.label" resname="filter.label">
+                <source>Filter</source>
+                <target>Filter</target>
+            </trans-unit>
+            <trans-unit id="filter.search" resname="filter.search">
+                <source>Search</source>
+                <target>Suche</target>
+            </trans-unit>
+            <trans-unit id="filter.search.extensions" resname="filter.search.extensions">
+                <source>Extension key, package name or title.</source>
+                <target>Extension-Key, Paketname oder Titel.</target>
+            </trans-unit>
+            <trans-unit id="filter.search.destinations" resname="filter.search.destinations">
+                <source>Part of a host name, or a profile.</source>
+                <target>Teil eines Hostnamens oder ein Profil.</target>
+            </trans-unit>
+            <trans-unit id="filter.search.pseudonyms" resname="filter.search.pseudonyms">
+                <source>Complete host name, the first characters of a pseudonym (at least 6), or a profile.</source>
+                <target>Vollständiger Hostname, die ersten Zeichen eines Pseudonyms (mindestens 6) oder ein Profil.</target>
+            </trans-unit>
+            <trans-unit id="filter.search.violations" resname="filter.search.violations">
+                <source>Extension, host name, profile, reason or reason code.</source>
+                <target>Extension, Hostname, Profil, Grund oder Ursachencode.</target>
+            </trans-unit>
+            <trans-unit id="filter.search.profiles" resname="filter.search.profiles">
+                <source>Name, address, owner or purpose of the profile.</source>
+                <target>Name, Adresse, Verantwortliche oder Zweck des Profils.</target>
+            </trans-unit>
+            <trans-unit id="filter.apply" resname="filter.apply">
+                <source>Apply filter</source>
+                <target>Filter anwenden</target>
+            </trans-unit>
+            <trans-unit id="filter.reset" resname="filter.reset">
+                <source>Reset filter</source>
+                <target>Filter zurücksetzen</target>
+            </trans-unit>
+            <trans-unit id="filter.any" resname="filter.any">
+                <source>All</source>
+                <target>Alle</target>
+            </trans-unit>
+            <trans-unit id="filter.caller" resname="filter.caller">
+                <source>Extension</source>
+                <target>Extension</target>
+            </trans-unit>
+            <trans-unit id="filter.profile" resname="filter.profile">
+                <source>Profile name</source>
+                <target>Profilname</target>
+            </trans-unit>
+            <trans-unit id="filter.destination" resname="filter.destination">
+                <source>Destination</source>
+                <target>Ziel</target>
+            </trans-unit>
+            <trans-unit id="filter.decision" resname="filter.decision">
+                <source>Decision</source>
+                <target>Entscheidung</target>
+            </trans-unit>
+            <trans-unit id="filter.decision.rows" resname="filter.decision.rows">
+                <source>Decision: rows with at least one such decision. The figures still count all decisions.</source>
+                <target>Entscheidung: Zeilen mit mindestens einer solchen Entscheidung. Die Zahlen zählen weiterhin alle.</target>
+            </trans-unit>
+            <trans-unit id="filter.level" resname="filter.level">
+                <source>Level</source>
+                <target>Einstufung</target>
+            </trans-unit>
+            <trans-unit id="filter.level.low" resname="filter.level.low">
+                <source>Low or higher</source>
+                <target>Niedrig oder höher</target>
+            </trans-unit>
+            <trans-unit id="filter.level.medium" resname="filter.level.medium">
+                <source>Medium or higher</source>
+                <target>Mittel oder höher</target>
+            </trans-unit>
+            <trans-unit id="filter.level.high" resname="filter.level.high">
+                <source>High or higher</source>
+                <target>Hoch oder höher</target>
+            </trans-unit>
+            <trans-unit id="filter.level.critical" resname="filter.level.critical">
+                <source>Critical</source>
+                <target>Kritisch</target>
+            </trans-unit>
+            <trans-unit id="filter.binding" resname="filter.binding">
+                <source>Profile</source>
+                <target>Profil</target>
+            </trans-unit>
+            <trans-unit id="filter.binding.with" resname="filter.binding.with">
+                <source>With profile</source>
+                <target>Mit Profil</target>
+            </trans-unit>
+            <trans-unit id="filter.binding.without" resname="filter.binding.without">
+                <source>Without profile</source>
+                <target>Ohne Profil</target>
+            </trans-unit>
+            <trans-unit id="decision.allow" resname="decision.allow">
+                <source>Allowed</source>
+                <target>Erlaubt</target>
+            </trans-unit>
+            <trans-unit id="decision.deny" resname="decision.deny">
+                <source>Blocked</source>
+                <target>Blockiert</target>
+            </trans-unit>
+            <trans-unit id="decision.sent_anyway" resname="decision.sent_anyway">
+                <source>Sent anyway (all)</source>
+                <target>Trotzdem gesendet (alle)</target>
+            </trans-unit>
+            <trans-unit id="decision.would_deny" resname="decision.would_deny">
+                <source>Sent anyway: rule violated</source>
+                <target>Trotzdem gesendet: Regel verletzt</target>
+            </trans-unit>
+            <trans-unit id="decision.unverifiable" resname="decision.unverifiable">
+                <source>Sent anyway: could not be checked</source>
+                <target>Trotzdem gesendet: nicht prüfbar</target>
+            </trans-unit>
+            <trans-unit id="empty.never" resname="empty.never">
+                <source>No decisions recorded yet. Recording is on. The first figures appear when TYPO3 or an extension sends a request through the guard, for example during an import or a Scheduler task.</source>
+                <target>Noch keine Entscheidungen aufgezeichnet. Die Aufzeichnung läuft. Die ersten Zahlen erscheinen, wenn TYPO3 oder eine Extension eine Anfrage über den Guard sendet, zum Beispiel bei einem Import oder einer Aufgabe im Scheduler.</target>
+            </trans-unit>
+            <trans-unit id="empty.period" resname="empty.period">
+                <source>No decisions in this period. The last one was recorded on %s.</source>
+                <target>Keine Entscheidungen in diesem Zeitraum. Die letzte wurde am %s aufgezeichnet.</target>
+            </trans-unit>
+            <trans-unit id="empty.unknown" resname="empty.unknown">
+                <source>Nothing was recorded in this period. Whether there were violations cannot be told.</source>
+                <target>In diesem Zeitraum wurde nichts aufgezeichnet. Ob es Verstöße gab, lässt sich nicht sagen.</target>
+            </trans-unit>
+            <trans-unit id="empty.unreadable" resname="empty.unreadable">
+                <source>The stored decisions could not be read. Whether there were violations cannot be told.</source>
+                <target>Die gespeicherten Entscheidungen konnten nicht gelesen werden. Ob es Verstöße gab, lässt sich nicht sagen.</target>
+            </trans-unit>
+            <trans-unit id="empty.violations" resname="empty.violations">
+                <source>No policy violation in this period.</source>
+                <target>Kein Policy-Verstoß in diesem Zeitraum.</target>
+            </trans-unit>
+            <trans-unit id="empty.allowed" resname="empty.allowed">
+                <source>No allowed decision in this period.</source>
+                <target>Keine erlaubte Entscheidung in diesem Zeitraum.</target>
+            </trans-unit>
+            <trans-unit id="empty.filtered" resname="empty.filtered">
+                <source>No row matches the selected filters.</source>
+                <target>Keine Zeile passt zu den gewählten Filtern.</target>
+            </trans-unit>
+            <trans-unit id="empty.search" resname="empty.search">
+                <source>No row matches "%s" and the selected filters.</source>
+                <target>Keine Zeile passt zu „%s“ und den gewählten Filtern.</target>
+            </trans-unit>
+            <trans-unit id="empty.profiles" resname="empty.profiles">
+                <source>The policy contains no profile. HTTP requests to public addresses are allowed without one; FTP, SSH and other connections are possible only with a connection profile. To create an endpoint profile for HTTP:</source>
+                <target>Die Policy enthält kein Profil. HTTP-Anfragen an öffentliche Adressen sind auch ohne Profil erlaubt; FTP, SSH und andere Verbindungen gibt es nur mit einem Verbindungsprofil. So entsteht ein Endpunktprofil für HTTP:</target>
+            </trans-unit>
+            <trans-unit id="pagination.label" resname="pagination.label">
+                <source>Pages</source>
+                <target>Seiten</target>
+            </trans-unit>
+            <trans-unit id="pagination.summary" resname="pagination.summary">
+                <source>Rows %1$s to %2$s of %3$s</source>
+                <target>Zeilen %1$s bis %2$s von %3$s</target>
+            </trans-unit>
+            <trans-unit id="pagination.first" resname="pagination.first">
+                <source>First page</source>
+                <target>Erste Seite</target>
+            </trans-unit>
+            <trans-unit id="pagination.previous" resname="pagination.previous">
+                <source>Previous page</source>
+                <target>Vorherige Seite</target>
+            </trans-unit>
+            <trans-unit id="pagination.next" resname="pagination.next">
+                <source>Next page</source>
+                <target>Nächste Seite</target>
+            </trans-unit>
+            <trans-unit id="pagination.last" resname="pagination.last">
+                <source>Last page</source>
+                <target>Letzte Seite</target>
+            </trans-unit>
+            <trans-unit id="export.button" resname="export.button">
+                <source>Export</source>
+                <target>Exportieren</target>
+            </trans-unit>
+            <trans-unit id="export.csv" resname="export.csv">
+                <source>CSV (comma, UTF-8)</source>
+                <target>CSV (Komma, UTF-8)</target>
+            </trans-unit>
+            <trans-unit id="export.excel" resname="export.excel">
+                <source>CSV for Excel (semicolon)</source>
+                <target>CSV für Excel (Semikolon)</target>
+            </trans-unit>
+            <trans-unit id="export.help.overview" resname="export.help.overview">
+                <source>Export all policy violations of this period</source>
+                <target>Alle Policy-Verstöße dieses Zeitraums exportieren</target>
+            </trans-unit>
+            <trans-unit id="export.help.list" resname="export.help.list">
+                <source>Export all rows with the current filter</source>
+                <target>Alle Zeilen mit dem aktuellen Filter exportieren</target>
+            </trans-unit>
+            <trans-unit id="button.reload" resname="button.reload">
+                <source>Reload</source>
+                <target>Neu laden</target>
+            </trans-unit>
+            <trans-unit id="provided.by" resname="provided.by">
+                <source>Provided by</source>
+                <target>Bereitgestellt von</target>
+            </trans-unit>
+            <trans-unit id="error.forbidden" resname="error.forbidden">
+                <source>This module is available to administrators only.</source>
+                <target>Dieses Modul steht nur Administratoren zur Verfügung.</target>
+            </trans-unit>
+            <trans-unit id="error.request" resname="error.request">
+                <source>Unknown export.</source>
+                <target>Unbekannter Export.</target>
+            </trans-unit>
+            <trans-unit id="error.unreadable" resname="error.unreadable">
+                <source>The stored decisions cannot be read, so nothing was exported. The module says what to do.</source>
+                <target>Die gespeicherten Entscheidungen sind nicht lesbar, deshalb wurde nichts exportiert. Das Modul sagt, was zu tun ist.</target>
+            </trans-unit>
+            <trans-unit id="caller.unknown" resname="caller.unknown">
+                <source>Unknown caller</source>
+                <target>Unbekannter Aufrufer</target>
+            </trans-unit>
+            <trans-unit id="caller.unknown.detail" resname="caller.unknown.detail">
+                <source>The call stack named no extension and no package.</source>
+                <target>Der Aufrufstapel nannte keine Extension und kein Paket.</target>
+            </trans-unit>
+            <trans-unit id="caller.project" resname="caller.project">
+                <source>Project code</source>
+                <target>Projektcode</target>
+            </trans-unit>
+            <trans-unit id="caller.project.detail" resname="caller.project.detail">
+                <source>Code outside of extensions and Composer packages.</source>
+                <target>Code außerhalb von Extensions und Composer-Paketen.</target>
+            </trans-unit>
+            <trans-unit id="kind.core" resname="kind.core">
+                <source>TYPO3 Core</source>
+                <target>TYPO3 Core</target>
+            </trans-unit>
+            <trans-unit id="kind.library" resname="kind.library">
+                <source>Composer package</source>
+                <target>Composer-Paket</target>
+            </trans-unit>
+            <trans-unit id="badge.pseudonym" resname="badge.pseudonym">
+                <source>Pseudonym</source>
+                <target>Pseudonym</target>
+            </trans-unit>
+            <trans-unit id="destination.none" resname="destination.none">
+                <source>Not recorded</source>
+                <target>Nicht aufgezeichnet</target>
+            </trans-unit>
+            <trans-unit id="destination.none.detail" resname="destination.none.detail">
+                <source>Destinations were not recorded at that time.</source>
+                <target>Ziele wurden zu dieser Zeit nicht aufgezeichnet.</target>
+            </trans-unit>
+            <trans-unit id="destination.unknown" resname="destination.unknown">
+                <source>Unknown</source>
+                <target>Unbekannt</target>
+            </trans-unit>
+            <trans-unit id="destination.unknown.detail" resname="destination.unknown.detail">
+                <source>The check stopped before the destination was known.</source>
+                <target>Die Prüfung endete, bevor das Ziel feststand.</target>
+            </trans-unit>
+            <trans-unit id="destination.folded" resname="destination.folded">
+                <source>Further destinations</source>
+                <target>Weitere Ziele</target>
+            </trans-unit>
+            <trans-unit id="destination.folded.detail" resname="destination.folded.detail">
+                <source>Counted without host name because an upper limit was reached.</source>
+                <target>Ohne Hostnamen gezählt, weil eine Obergrenze erreicht war.</target>
+            </trans-unit>
+            <trans-unit id="level.none" resname="level.none">
+                <source>Unremarkable</source>
+                <target>Unauffällig</target>
+            </trans-unit>
+            <trans-unit id="level.low" resname="level.low">
+                <source>Low</source>
+                <target>Niedrig</target>
+            </trans-unit>
+            <trans-unit id="level.medium" resname="level.medium">
+                <source>Medium</source>
+                <target>Mittel</target>
+            </trans-unit>
+            <trans-unit id="level.high" resname="level.high">
+                <source>High</source>
+                <target>Hoch</target>
+            </trans-unit>
+            <trans-unit id="level.critical" resname="level.critical">
+                <source>Critical</source>
+                <target>Kritisch</target>
+            </trans-unit>
+            <trans-unit id="factor.reason" resname="factor.reason">
+                <source>%1$s: blocked %2$s, sent anyway %3$s</source>
+                <target>%1$s: blockiert %2$s, trotzdem gesendet %3$s</target>
+            </trans-unit>
+            <trans-unit id="factor.hint" resname="factor.hint">
+                <source>%1$s: %2$s</source>
+                <target>%1$s: %2$s</target>
+            </trans-unit>
+            <trans-unit id="hint.cleartext" resname="hint.cleartext">
+                <source>Requests without encryption (http://, ftp://, tcp://)</source>
+                <target>Unverschlüsselte Anfragen (http://, ftp://, tcp://)</target>
+            </trans-unit>
+            <trans-unit id="hint.many_destinations" resname="hint.many_destinations">
+                <source>Many different destinations</source>
+                <target>Viele verschiedene Ziele</target>
+            </trans-unit>
+            <trans-unit id="hint.review_overdue" resname="hint.review_overdue">
+                <source>Requests through a profile with overdue review</source>
+                <target>Anfragen über ein Profil mit überfälligem Review</target>
+            </trans-unit>
+            <trans-unit id="hint.unusual_port" resname="hint.unusual_port">
+                <source>HTTP requests to a port other than 80 or 443</source>
+                <target>HTTP-Anfragen an einen anderen Port als 80 oder 443</target>
+            </trans-unit>
+            <trans-unit id="status.expired" resname="status.expired">
+                <source>Expired</source>
+                <target>Abgelaufen</target>
+            </trans-unit>
+            <trans-unit id="status.expires_soon" resname="status.expires_soon">
+                <source>Expires soon</source>
+                <target>Läuft bald ab</target>
+            </trans-unit>
+            <trans-unit id="status.review_overdue" resname="status.review_overdue">
+                <source>Review overdue</source>
+                <target>Review überfällig</target>
+            </trans-unit>
+            <trans-unit id="status.review_due" resname="status.review_due">
+                <source>Review due soon</source>
+                <target>Review bald fällig</target>
+            </trans-unit>
+            <trans-unit id="status.unused" resname="status.unused">
+                <source>Unused</source>
+                <target>Unbenutzt</target>
+            </trans-unit>
+            <trans-unit id="status.not_configured" resname="status.not_configured">
+                <source>Not in the policy</source>
+                <target>Nicht in der Policy</target>
+            </trans-unit>
+            <trans-unit id="status.ok" resname="status.ok">
+                <source>OK</source>
+                <target>In Ordnung</target>
+            </trans-unit>
+            <trans-unit id="status.expired.next" resname="status.expired.next">
+                <source>Enforce mode refuses every request through this profile. After the expiry it counts only those of processes that created their client before, so the figures do not tell whether the profile is still needed. Ask its owner. If it is needed, set a new expiresAt and restart all workers. If not, delete it.</source>
+                <target>Der Modus enforce lehnt jede Anfrage über dieses Profil ab. Nach dem Ablauf zählt er nur noch Anfragen von Prozessen, die ihren Client vorher erzeugt haben. Die Zahlen zeigen also nicht, ob das Profil noch gebraucht wird. Bei der verantwortlichen Stelle nachfragen. Wird es gebraucht, expiresAt neu setzen und alle Worker neu starten. Wenn nicht, das Profil löschen.</target>
+            </trans-unit>
+            <trans-unit id="status.expired.counted.next" resname="status.expired.counted.next">
+                <source>Enforce mode refuses every request through this profile. Attempts are still counted, so the figures show whether it is still used. Ask its owner. If it is needed, set a new expiresAt and restart all workers. If not, delete it.</source>
+                <target>Der Modus enforce lehnt jede Anfrage über dieses Profil ab. Versuche werden weiter gezählt: Die Zahlen zeigen, ob es noch verwendet wird. Bei der verantwortlichen Stelle nachfragen. Wird es gebraucht, expiresAt neu setzen und alle Worker neu starten. Wenn nicht, das Profil löschen.</target>
+            </trans-unit>
+            <trans-unit id="status.expires_soon.next" resname="status.expires_soon.next">
+                <source>The profile expires within 30 days. Ask its owner in time whether the connection is still needed. If it is, set a new expiresAt and restart all workers: a running worker keeps the policy that it loaded.</source>
+                <target>Das Profil läuft innerhalb von 30 Tagen ab. Rechtzeitig bei der verantwortlichen Stelle nachfragen, ob die Verbindung noch gebraucht wird. Wenn ja, expiresAt neu setzen und alle Worker neu starten: Ein laufender Worker behält die Policy, die er geladen hat.</target>
+            </trans-unit>
+            <trans-unit id="status.review_overdue.next" resname="status.review_overdue.next">
+                <source>Ask the owner whether the entries of the profile are still right, then set a new reviewAfter. The profile keeps working until then.</source>
+                <target>Bei der verantwortlichen Stelle nachfragen, ob die Angaben des Profils noch stimmen, und dann reviewAfter neu setzen. Bis dahin gilt das Profil weiter.</target>
+            </trans-unit>
+            <trans-unit id="status.review_due.next" resname="status.review_due.next">
+                <source>The review is due within 30 days. Ask the owner whether address, methods and networks are still right, then set a new reviewAfter.</source>
+                <target>Das Review ist innerhalb von 30 Tagen fällig. Bei der verantwortlichen Stelle nachfragen, ob Adresse, Methoden und Netze noch stimmen, und dann reviewAfter neu setzen.</target>
+            </trans-unit>
+            <trans-unit id="status.unused.next" resname="status.unused.next">
+                <source>No request of this period named this profile. Check 30 days before you delete it: some jobs run only once a month.</source>
+                <target>Keine Anfrage dieses Zeitraums nannte dieses Profil. Vor dem Löschen 30 Tage prüfen: Manche Aufgaben laufen nur einmal im Monat.</target>
+            </trans-unit>
+            <trans-unit id="status.not_configured.next" resname="status.not_configured.next">
+                <source>Recorded decisions name this profile, but the policy no longer contains it. Clients that still ask for it are refused.</source>
+                <target>Aufgezeichnete Entscheidungen nennen dieses Profil, die Policy enthält es aber nicht mehr. Clients, die es noch anfordern, werden abgewiesen.</target>
+            </trans-unit>
+            <trans-unit id="status.ok.next" resname="status.ok.next">
+                <source>Nothing to do.</source>
+                <target>Nichts zu tun.</target>
+            </trans-unit>
+            <trans-unit id="status.ok.violations.next" resname="status.ok.violations.next">
+                <source>No date is due, but requests through this profile were blocked, or enforce mode would block them. Open the policy violations of this profile: they show the cause and what to do.</source>
+                <target>Kein Termin steht an, aber Anfragen über dieses Profil wurden blockiert, oder der Modus enforce würde sie blockieren. Die Policy-Verstöße dieses Profils öffnen: Dort stehen Ursache und Abhilfe.</target>
+            </trans-unit>
+            <trans-unit id="profile.notCountable" resname="profile.notCountable">
+                <source>not countable</source>
+                <target>nicht zählbar</target>
+            </trans-unit>
+            <trans-unit id="profile.noDate" resname="profile.noDate">
+                <source>No date</source>
+                <target>Kein Datum</target>
+            </trans-unit>
+            <trans-unit id="profile.test" resname="profile.test">
+                <source>Test the connection profile: {typo3} http-guard:connection-check %s</source>
+                <target>Das Verbindungsprofil testen: {typo3} http-guard:connection-check %s</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.metadata.name" resname="reason.address_forbidden.metadata.name">
+                <source>Cloud metadata address</source>
+                <target>Cloud-Metadaten-Adresse</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.metadata.what" resname="reason.address_forbidden.metadata.what">
+                <source>The request goes to a special address of the cloud provider that can hand out credentials of the server.</source>
+                <target>Die Anfrage geht an eine besondere Adresse des Cloud-Anbieters, die Zugangsdaten des Servers herausgeben kann.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.metadata.next" resname="reason.address_forbidden.metadata.next">
+                <source>This address cannot be allowed. Check where the extension gets it from.</source>
+                <target>Diese Adresse lässt sich nicht freigeben. Prüfen, woher die Extension sie hat.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.mixed.name" resname="reason.address_forbidden.mixed.name">
+                <source>DNS answer contains a forbidden address</source>
+                <target>DNS-Antwort enthält eine verbotene Adresse</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.mixed.what" resname="reason.address_forbidden.mixed.what">
+                <source>The name server returned addresses of different kinds for this host name, and at least one of them is forbidden. This happens with an internal host that has an IPv4 and an IPv6 address and with faulty DNS entries, but also when someone tries to reach internal addresses through a public name.</source>
+                <target>Der Nameserver hat für diesen Hostnamen Adressen unterschiedlicher Art geliefert, und mindestens eine davon ist verboten. Das kommt bei einem internen Host mit IPv4- und IPv6-Adresse und bei fehlerhaften DNS-Einträgen vor, aber auch bei Versuchen, über einen öffentlichen Namen interne Adressen zu erreichen.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.mixed.next" resname="reason.address_forbidden.mixed.next">
+                <source>Look up all addresses of the host name on the server. If they are right and the connection is intended, create an endpoint profile and enter all its networks under allowedCidrs. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). If they are wrong and the host belongs to you, correct its DNS entries. If the host is a foreign one, check where the extension gets the address from.</source>
+                <target>Auf dem Server alle Adressen des Hostnamens abfragen. Sind sie richtig und ist die Verbindung gewollt, ein Endpunktprofil anlegen und alle Netze unter allowedCidrs eintragen. Der Code der Extension muss das Profil verwenden: forEndpoint('&lt;Profil>'). Sind sie falsch und gehört der Host zum eigenen Netz, die DNS-Einträge korrigieren. Bei einem fremden Host prüfen, woher die Extension die Adresse hat.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.mixed.bound.next" resname="reason.address_forbidden.mixed.bound.next">
+                <source>A profile exists, but it cannot allow every address of the host name: deniedCidrs of the policy blocks one, one is a link-local address (169.254.0.0/16, fe80::/10) or belongs to a reserved range, or one leads to the server itself and the profile does not set allowLoopback = true. Look up all addresses of the host name on the server and compare them with deniedCidrs.</source>
+                <target>Ein Profil gibt es, aber es kann nicht alle Adressen des Hostnamens erlauben: deniedCidrs der Policy sperrt eine, eine ist eine Link-Local-Adresse (169.254.0.0/16, fe80::/10) oder gehört zu einem reservierten Bereich, oder eine führt zum eigenen Server und im Profil fehlt allowLoopback = true. Auf dem Server alle Adressen des Hostnamens abfragen und mit deniedCidrs vergleichen.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.name" resname="reason.address_forbidden.local.name">
+                <source>This server itself (localhost)</source>
+                <target>Dieser Server selbst (localhost)</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.what" resname="reason.address_forbidden.local.what">
+                <source>The address leads to the server that TYPO3 runs on. Services there often answer without a login.</source>
+                <target>Die Adresse führt zu dem Server, auf dem TYPO3 läuft. Dienste dort antworten oft ohne Anmeldung.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.next" resname="reason.address_forbidden.local.next">
+                <source>Is this connection intended? If yes, create an endpoint profile, enter the address under allowedCidrs and set allowLoopback = true. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). Without this call it has no effect. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+                <target>Ist diese Verbindung gewollt? Wenn ja, ein Endpunktprofil anlegen, die Adresse unter allowedCidrs eintragen und allowLoopback = true setzen. Der Code der Extension muss das Profil verwenden: forEndpoint('&lt;Profil>'). Ohne diesen Aufruf wirkt es nicht. Wenn nein, die Extension prüfen: Die Adresse kann von außen kommen, zum Beispiel aus einem Formular oder einem Feed.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.never.next" resname="reason.address_forbidden.local.never.next">
+                <source>No profile can allow this address: 0.0.0.0, :: and the rest of 0.0.0.0/8 name no particular server. Is a service on this server meant? If yes, use 127.0.0.1 or ::1 and a profile with allowLoopback = true. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+                <target>Diese Adresse kann kein Profil erlauben: 0.0.0.0, :: und der übrige Bereich 0.0.0.0/8 bezeichnen keinen bestimmten Server. Ist ein Dienst auf dem eigenen Server gemeint? Wenn ja, 127.0.0.1 oder ::1 verwenden und dazu ein Profil mit allowLoopback = true. Wenn nein, die Extension prüfen: Die Adresse kann von außen kommen, zum Beispiel aus einem Formular oder einem Feed.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.bound.next" resname="reason.address_forbidden.local.bound.next">
+                <source>The profile names another address, but the host name leads to the server itself. Look up the address of the host name there. If the service really runs on this server, enter its address under allowedCidrs in the profile and set allowLoopback = true. If deniedCidrs of the policy blocks the address, no profile can allow it.</source>
+                <target>Das Profil nennt eine andere Adresse, der Hostname führt aber zum eigenen Server. Dort die Adresse des Hostnamens abfragen. Läuft der Dienst wirklich auf diesem Server, seine Adresse im Profil unter allowedCidrs eintragen und allowLoopback = true setzen. Sperrt deniedCidrs der Policy die Adresse, kann kein Profil sie erlauben.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.name" resname="reason.address_forbidden.internal.name">
+                <source>Internal network address</source>
+                <target>Interne Netzadresse</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.what" resname="reason.address_forbidden.internal.what">
+                <source>The host name leads to an address in an internal network.</source>
+                <target>Der Hostname führt zu einer Adresse in einem internen Netz.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.next" resname="reason.address_forbidden.internal.next">
+                <source>Is this connection intended? If yes, create an endpoint profile and enter the network under allowedCidrs. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). Without this call it has no effect. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+                <target>Ist diese Verbindung gewollt? Wenn ja, ein Endpunktprofil anlegen und das Netz unter allowedCidrs eintragen. Der Code der Extension muss das Profil verwenden: forEndpoint('&lt;Profil>'). Ohne diesen Aufruf wirkt es nicht. Wenn nein, die Extension prüfen: Die Adresse kann von außen kommen, zum Beispiel aus einem Formular oder einem Feed.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.never.next" resname="reason.address_forbidden.internal.never.next">
+                <source>No profile can allow a link-local address (169.254.0.0/16, fe80::/10): it is valid only in its own network segment. Is this connection intended? If yes, use another address of the server, and correct the DNS entry of its host name. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+                <target>Eine Link-Local-Adresse (169.254.0.0/16, fe80::/10) kann kein Profil erlauben: Sie gilt nur im eigenen Netzsegment. Ist diese Verbindung gewollt? Wenn ja, eine andere Adresse des Servers verwenden und den DNS-Eintrag seines Hostnamens korrigieren. Wenn nein, die Extension prüfen: Die Adresse kann von außen kommen, zum Beispiel aus einem Formular oder einem Feed.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.bound.next" resname="reason.address_forbidden.internal.bound.next">
+                <source>A profile exists, but it cannot allow this address, because deniedCidrs of the policy blocks it. Look up the address of the host name on the server and compare it with deniedCidrs.</source>
+                <target>Ein Profil gibt es, aber es kann diese Adresse nicht erlauben, weil deniedCidrs der Policy sie sperrt. Auf dem Server die Adresse des Hostnamens abfragen und mit deniedCidrs vergleichen.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.other.name" resname="reason.address_forbidden.other.name">
+                <source>Address not allowed</source>
+                <target>Adresse nicht erlaubt</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.other.what" resname="reason.address_forbidden.other.what">
+                <source>deniedCidrs of the policy blocks the address, or the address belongs to a range that is not meant for connections, for example to an example or multicast network.</source>
+                <target>deniedCidrs der Policy sperrt die Adresse, oder sie gehört zu einem Bereich, der nicht für Verbindungen gedacht ist, zum Beispiel zu einem Beispiel- oder Multicast-Netz.</target>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.other.next" resname="reason.address_forbidden.other.next">
+                <source>Look up the address of the host name on the server and compare it with deniedCidrs. No profile can allow a blocked address or a reserved range. If the address is wrong, correct it in the extension or in the DNS entries.</source>
+                <target>Auf dem Server die Adresse des Hostnamens abfragen und mit deniedCidrs vergleichen. Eine gesperrte Adresse oder einen reservierten Bereich kann kein Profil erlauben. Ist die Adresse falsch, sie in der Extension oder in den DNS-Einträgen korrigieren.</target>
+            </trans-unit>
+            <trans-unit id="reason.redirect_forbidden.name" resname="reason.redirect_forbidden.name">
+                <source>Redirect not allowed</source>
+                <target>Redirect nicht erlaubt</target>
+            </trans-unit>
+            <trans-unit id="reason.redirect_forbidden.what" resname="reason.redirect_forbidden.what">
+                <source>The server redirected to a different host or port, or from https:// to http://, or the endpoint profile allows no redirects. Or the extension uses a redirect setting that the guard does not support.</source>
+                <target>Der Server hat auf einen anderen Host oder Port oder von https:// auf http:// weitergeleitet, oder das Endpunktprofil erlaubt keine Redirects. Oder die Extension nutzt eine Redirect-Einstellung, die der Guard nicht unterstützt.</target>
+            </trans-unit>
+            <trans-unit id="reason.redirect_forbidden.next" resname="reason.redirect_forbidden.next">
+                <source>Find out where the server redirects to and enter the final address in the extension. In an endpoint profile, redirects = 'same-origin' allows redirects with the same scheme, host and port.</source>
+                <target>Prüfen, wohin der Server weiterleitet, und in der Extension gleich die endgültige Adresse eintragen. Im Endpunktprofil erlaubt redirects = 'same-origin' Redirects mit gleichem Schema, Host und Port.</target>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.name" resname="reason.endpoint_mismatch.name">
+                <source>Does not match the profile</source>
+                <target>Passt nicht zum Profil</target>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.what" resname="reason.endpoint_mismatch.what">
+                <source>The extension uses the client of an endpoint profile, but the request does not fit it: another address or HTTP method, or the host name leads to an IP address outside allowedCidrs.</source>
+                <target>Die Extension nutzt den Client eines Endpunktprofils, aber die Anfrage passt nicht dazu: eine andere Adresse oder HTTP-Methode, oder der Hostname führt zu einer IP-Adresse außerhalb von allowedCidrs.</target>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.next" resname="reason.endpoint_mismatch.next">
+                <source>Compare scheme, host, port and method of the call with origin and methods in the profile, and the IP addresses of the host name with allowedCidrs. The operator of the destination may have changed them.</source>
+                <target>Schema, Host, Port und Methode des Aufrufs mit origin und methods im Profil vergleichen, die IP-Adressen des Hostnamens mit allowedCidrs. Der Betreiber des Ziels kann sie geändert haben.</target>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.connection.what" resname="reason.endpoint_mismatch.connection.what">
+                <source>The connection does not fit its profile: the host name leads to an IP address outside allowedCidrs, the SSH server shows a key that the profile does not contain, or the FTP server names another address or port for the data connection. Or the extension uses the wrong method for this kind of profile.</source>
+                <target>Die Verbindung passt nicht zu ihrem Profil: Der Hostname führt zu einer IP-Adresse außerhalb von allowedCidrs, der SSH-Server zeigt einen Schlüssel, den das Profil nicht enthält, oder der FTP-Server nennt für die Datenverbindung eine andere Adresse oder einen anderen Port. Oder die Extension verwendet die falsche Methode für diese Art von Profil.</target>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.connection.next" resname="reason.endpoint_mismatch.connection.next">
+                <source>Compare the profile with the server: IP addresses, host key, port range of the data connection. Ask the operator before you change it: an unexpected host key can also mean that another server answers.</source>
+                <target>Das Profil mit dem Server vergleichen: IP-Adressen, Host-Schlüssel, Portbereich der Datenverbindung. Vor einer Änderung beim Betreiber nachfragen: Ein unerwarteter Host-Schlüssel kann auch bedeuten, dass ein anderer Server antwortet.</target>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.name" resname="reason.grant_invalid.name">
+                <source>Profile expired or request not recognized</source>
+                <target>Profil abgelaufen oder Anfrage nicht erkannt</target>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.what" resname="reason.grant_invalid.what">
+                <source>The profile that the extension uses has expired. Or a request handler of another extension replaces the options of the request, so that the guard no longer recognizes it.</source>
+                <target>Das Profil, das die Extension verwendet, ist abgelaufen. Oder ein HTTP-Handler einer anderen Extension ersetzt die Optionen der Anfrage, sodass der Guard sie nicht mehr erkennt.</target>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.next" resname="reason.grant_invalid.next">
+                <source>Check expiresAt of the profile. If it has expired, extend it only after asking its owner. Then restart all workers: a running worker keeps the policy that it loaded. If the message returns, look in $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] for a handler that replaces the options.</source>
+                <target>expiresAt des Profils prüfen. Ist es abgelaufen, das Profil nur nach Rückfrage bei der verantwortlichen Stelle verlängern. Danach alle Worker neu starten: Ein laufender Worker behält die Policy, die er geladen hat. Kommt die Meldung wieder, in $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] nach einem Handler suchen, der die Optionen ersetzt.</target>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.connection.what" resname="reason.grant_invalid.connection.what">
+                <source>The connection profile that the extension uses has expired.</source>
+                <target>Das Verbindungsprofil, das die Extension verwendet, ist abgelaufen.</target>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.connection.next" resname="reason.grant_invalid.connection.next">
+                <source>Check expiresAt of the profile. Extend it only after asking its owner. Then restart all workers: a running worker keeps the policy that it loaded.</source>
+                <target>expiresAt des Profils prüfen. Das Profil nur nach Rückfrage bei der verantwortlichen Stelle verlängern. Danach alle Worker neu starten: Ein laufender Worker behält die Policy, die er geladen hat.</target>
+            </trans-unit>
+            <trans-unit id="reason.authority_mismatch.name" resname="reason.authority_mismatch.name">
+                <source>Destination does not match the checked URL</source>
+                <target>Ziel passt nicht zur geprüften URL</target>
+            </trans-unit>
+            <trans-unit id="reason.authority_mismatch.what" resname="reason.authority_mismatch.what">
+                <source>The Host header names another host or port than the URL, or a request handler of another extension changed scheme, host or port after the check.</source>
+                <target>Der Host-Header nennt einen anderen Host oder Port als die URL, oder ein HTTP-Handler einer anderen Extension hat Schema, Host oder Port nach der Prüfung geändert.</target>
+            </trans-unit>
+            <trans-unit id="reason.authority_mismatch.next" resname="reason.authority_mismatch.next">
+                <source>Remove the Host header in the extension: it is derived from the URL. If the extension sets none, look in $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] for a handler that changes the request.</source>
+                <target>Den Host-Header in der Extension entfernen: Er ergibt sich aus der URL. Setzt die Extension keinen, in $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] nach einem Handler suchen, der die Anfrage ändert.</target>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.name" resname="reason.invalid_target.name">
+                <source>Invalid URL or path</source>
+                <target>Ungültige URL oder ungültiger Pfad</target>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.what" resname="reason.invalid_target.what">
+                <source>The URL is faulty or contains parts that the guard rejects, for example a user name and password.</source>
+                <target>Die URL ist fehlerhaft oder enthält Teile, die der Guard ablehnt, zum Beispiel Benutzername und Passwort.</target>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.next" resname="reason.invalid_target.next">
+                <source>Check the URL in the settings of the extension.</source>
+                <target>Die URL in den Einstellungen der Extension prüfen.</target>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.connection.what" resname="reason.invalid_target.connection.what">
+                <source>The path on the server is not allowed, for example because it does not start with / or contains .. or a backslash.</source>
+                <target>Der Pfad auf dem Server ist nicht erlaubt, zum Beispiel weil er nicht mit / beginnt oder .. oder einen Backslash enthält.</target>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.connection.next" resname="reason.invalid_target.connection.next">
+                <source>Check the path in the settings of the extension, or report it to its author.</source>
+                <target>Den Pfad in den Einstellungen der Extension prüfen oder dem Hersteller melden.</target>
+            </trans-unit>
+            <trans-unit id="reason.scheme_forbidden.name" resname="reason.scheme_forbidden.name">
+                <source>Neither http:// nor https://</source>
+                <target>Weder http:// noch https://</target>
+            </trans-unit>
+            <trans-unit id="reason.scheme_forbidden.what" resname="reason.scheme_forbidden.what">
+                <source>The address starts with another protocol, for example ftp://.</source>
+                <target>Die Adresse beginnt mit einem anderen Protokoll, zum Beispiel ftp://.</target>
+            </trans-unit>
+            <trans-unit id="reason.scheme_forbidden.next" resname="reason.scheme_forbidden.next">
+                <source>Change the address in the settings of the extension: an HTTP request needs http:// or https://. FTP, SSH and other connections need a connection profile, and an extension that uses it.</source>
+                <target>Die Adresse in den Einstellungen der Extension ändern: Eine HTTP-Anfrage braucht http:// oder https://. FTP, SSH und andere Verbindungen brauchen ein Verbindungsprofil und eine Extension, die es verwendet.</target>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.name" resname="reason.option_forbidden.name">
+                <source>Unsupported option</source>
+                <target>Nicht unterstützte Option</target>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.what" resname="reason.option_forbidden.what">
+                <source>The extension sets an option that the guard cannot control, for example stream or debug.</source>
+                <target>Die Extension setzt eine Option, die der Guard nicht kontrollieren kann, zum Beispiel stream oder debug.</target>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.next" resname="reason.option_forbidden.next">
+                <source>Remove the option in the extension, or report it to its author. If the option comes from $GLOBALS['TYPO3_CONF_VARS']['HTTP'], the command http-guard:doctor names it.</source>
+                <target>Die Option in der Extension entfernen oder dem Hersteller melden. Kommt die Option aus $GLOBALS['TYPO3_CONF_VARS']['HTTP'], nennt der Befehl http-guard:doctor sie.</target>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.connection.what" resname="reason.option_forbidden.connection.what">
+                <source>The extension passes a value that the guard does not accept: a time or size limit outside the permitted range, credentials with control characters, or a file that is not open as a stream.</source>
+                <target>Die Extension übergibt einen Wert, den der Guard nicht annimmt: eine Zeit- oder Größengrenze außerhalb des erlaubten Bereichs, Zugangsdaten mit Steuerzeichen oder eine Datei, die nicht als Stream geöffnet ist.</target>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.connection.next" resname="reason.option_forbidden.connection.next">
+                <source>Check limits and credentials in the settings of the extension, or report it to its author.</source>
+                <target>Grenzen und Zugangsdaten in den Einstellungen der Extension prüfen oder dem Hersteller melden.</target>
+            </trans-unit>
+            <trans-unit id="reason.proxy_unsupported.name" resname="reason.proxy_unsupported.name">
+                <source>Proxy not supported</source>
+                <target>Proxy nicht unterstützt</target>
+            </trans-unit>
+            <trans-unit id="reason.proxy_unsupported.what" resname="reason.proxy_unsupported.what">
+                <source>A proxy is set in the request, in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] or through an environment variable such as HTTPS_PROXY. The guard cannot check a connection through a proxy.</source>
+                <target>Ein Proxy ist gesetzt: in der Anfrage, in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] oder über eine Umgebungsvariable wie HTTPS_PROXY. Eine Verbindung über einen Proxy kann der Guard nicht prüfen.</target>
+            </trans-unit>
+            <trans-unit id="reason.proxy_unsupported.next" resname="reason.proxy_unsupported.next">
+                <source>Remove the proxy for the PHP process, or clarify with the operator of the server whether direct connections are possible.</source>
+                <target>Den Proxy für den PHP-Prozess entfernen oder mit dem Betreiber des Servers klären, ob direkte Verbindungen möglich sind.</target>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.name" resname="reason.transport_unsupported.name">
+                <source>Server environment not supported</source>
+                <target>Serverumgebung nicht unterstützt</target>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.what" resname="reason.transport_unsupported.what">
+                <source>PHP or a library on this server lacks something that the guard needs, for example the cURL extension or a supported version of Guzzle. Or the connection reached an address that the guard had not checked.</source>
+                <target>PHP oder einer Bibliothek auf diesem Server fehlt etwas, das der Guard braucht, zum Beispiel die Extension cURL oder eine unterstützte Version von Guzzle. Oder die Verbindung erreichte eine Adresse, die der Guard nicht geprüft hatte.</target>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.next" resname="reason.transport_unsupported.next">
+                <source>Run {typo3} http-guard:doctor on the server: it checks the environment. If it finds nothing, update libcurl, and have the network checked if the message returns.</source>
+                <target>Auf dem Server {typo3} http-guard:doctor ausführen: Der Befehl prüft die Umgebung. Findet er nichts, libcurl aktualisieren und das Netzwerk prüfen lassen, falls die Meldung wiederkommt.</target>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.connection.what" resname="reason.transport_unsupported.connection.what">
+                <source>PHP or libcurl on this server lacks something that this connection needs, for example support for the protocol. Or the connection reached an address that the guard had not checked.</source>
+                <target>PHP oder libcurl auf diesem Server fehlt etwas, das diese Verbindung braucht, zum Beispiel die Unterstützung des Protokolls. Oder die Verbindung erreichte eine Adresse, die der Guard nicht geprüft hatte.</target>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.connection.next" resname="reason.transport_unsupported.connection.next">
+                <source>The manual lists what each protocol needs from PHP and libcurl. The test below shows whether this server has it.</source>
+                <target>Das Handbuch nennt, was jedes Protokoll von PHP und libcurl braucht. Der Test unten zeigt, ob dieser Server es hat.</target>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.name" resname="reason.resolution_unverified.name">
+                <source>No usable address for the host name (DNS)</source>
+                <target>Keine verwertbare Adresse zum Hostnamen (DNS)</target>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.what" resname="reason.resolution_unverified.what">
+                <source>The name server gave no usable answer, or force_ip_resolve demands IPv4 or IPv6 and the host has no address of that kind. The guard therefore had no address to check.</source>
+                <target>Der Nameserver hat keine verwertbare Antwort geliefert, oder force_ip_resolve verlangt IPv4 oder IPv6 und der Host hat keine solche Adresse. Der Guard hatte deshalb keine Adresse, die er prüfen konnte.</target>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.next" resname="reason.resolution_unverified.next">
+                <source>The guard asks only the name servers in /etc/resolv.conf: check on the server whether they know the host name. A name from /etc/hosts or a short name with a search domain belongs in resolver.staticHosts; an internal address also needs an endpoint profile. Compare force_ip_resolve in the call and in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] with the addresses of the host. Enforce mode blocks these requests.</source>
+                <target>Der Guard fragt nur die Nameserver aus /etc/resolv.conf: Auf dem Server prüfen, ob sie den Hostnamen kennen. Ein Name aus /etc/hosts oder ein Kurzname mit Suchdomain gehört in resolver.staticHosts; eine interne Adresse braucht zusätzlich ein Endpunktprofil. force_ip_resolve im Aufruf und in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] mit den Adressen des Hosts vergleichen. Der Modus enforce blockiert diese Anfragen.</target>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.connection.what" resname="reason.resolution_unverified.connection.what">
+                <source>The name server gave no usable answer, so the guard could not check the address.</source>
+                <target>Der Nameserver hat keine verwertbare Antwort geliefert, der Guard konnte die Adresse deshalb nicht prüfen.</target>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.connection.next" resname="reason.resolution_unverified.connection.next">
+                <source>The guard asks only the name servers in /etc/resolv.conf: check on the server whether they know the host name. A name from /etc/hosts or a short name with a search domain belongs in resolver.staticHosts; the profile has to list an internal address under allowedCidrs. Enforce mode blocks these connections.</source>
+                <target>Der Guard fragt nur die Nameserver aus /etc/resolv.conf: Auf dem Server prüfen, ob sie den Hostnamen kennen. Ein Name aus /etc/hosts oder ein Kurzname mit Suchdomain gehört in resolver.staticHosts; eine interne Adresse muss im Profil unter allowedCidrs stehen. Der Modus enforce blockiert diese Verbindungen.</target>
+            </trans-unit>
+            <trans-unit id="reason.resolution_limit.name" resname="reason.resolution_limit.name">
+                <source>DNS answer too large or circular</source>
+                <target>DNS-Antwort zu umfangreich oder im Kreis</target>
+            </trans-unit>
+            <trans-unit id="reason.resolution_limit.what" resname="reason.resolution_limit.what">
+                <source>The name server returned too many addresses, or aliases (CNAME) that lead in a circle or form a chain that is too long.</source>
+                <target>Der Nameserver hat zu viele Adressen geliefert, oder Aliasse (CNAME), die im Kreis führen oder eine zu lange Kette bilden.</target>
+            </trans-unit>
+            <trans-unit id="reason.resolution_limit.next" resname="reason.resolution_limit.next">
+                <source>Correct the DNS entries of the host name. The limits are resolver.maxAddresses and resolver.maxCnameHops in the policy.</source>
+                <target>Die DNS-Einträge des Hostnamens korrigieren. Die Grenzen sind resolver.maxAddresses und resolver.maxCnameHops in der Policy.</target>
+            </trans-unit>
+            <trans-unit id="reason.configuration_invalid.name" resname="reason.configuration_invalid.name">
+                <source>Guard not set up correctly</source>
+                <target>Guard nicht korrekt eingerichtet</target>
+            </trans-unit>
+            <trans-unit id="reason.configuration_invalid.what" resname="reason.configuration_invalid.what">
+                <source>The guard was not completely in place for this request: another extension has changed its request handlers or replaced its RequestFactory, or code uses a RequestFactory that it created with a client factory of its own.</source>
+                <target>Der Guard war für diese Anfrage nicht vollständig eingerichtet: Eine andere Extension hat seine HTTP-Handler verändert oder seine RequestFactory ersetzt, oder Code verwendet eine RequestFactory, die er mit einer eigenen Client-Factory erzeugt hat.</target>
+            </trans-unit>
+            <trans-unit id="reason.configuration_invalid.next" resname="reason.configuration_invalid.next">
+                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, look at the overview: it also reports a handler that an extension adds in requests of the backend. Neither of them sees what happens only in the frontend: search the extensions for $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] and for a RequestFactory that one of them creates itself. Its client factory has to be the one of TYPO3, GuzzleClientFactory.</source>
+                <target>Auf dem Server {typo3} http-guard:doctor ausführen. Findet der Befehl nichts, die Übersicht ansehen: Sie meldet auch einen Handler, den eine Extension in Aufrufen des Backends ergänzt. Was nur im Frontend geschieht, sehen beide nicht: Dafür die Extensions nach $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] und nach einer selbst erzeugten RequestFactory durchsuchen. Deren Client-Factory muss die von TYPO3 sein, die GuzzleClientFactory.</target>
+            </trans-unit>
+            <trans-unit id="reason.where" resname="reason.where">
+                <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']. Flush all caches after a change and restart all workers: a running worker keeps the policy that it loaded. Single requests are in the log channel Netresearch.HttpGuard.</source>
+                <target>Die Policy steht in {policyFile} unter $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']. Nach einer Änderung alle Caches leeren und alle Worker neu starten: Ein laufender Worker behält die Policy, die er geladen hat. Einzelne Anfragen stehen im Log-Kanal Netresearch.HttpGuard.</target>
+            </trans-unit>
+            <trans-unit id="reason.test" resname="reason.test">
+                <source>Test an address: {typo3} http-guard:policy-check &lt;URL&gt;, for a profile with --endpoint &lt;profile&gt;.</source>
+                <target>Eine Adresse testen: {typo3} http-guard:policy-check &lt;URL&gt;, für ein Profil mit --endpoint &lt;Profil&gt;.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

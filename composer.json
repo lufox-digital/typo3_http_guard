@@ -1,6 +1,6 @@
 {
   "name": "netresearch/nr-http-guard",
-  "description": "HTTP Guard - Controlled outbound HTTP protection for qualified TYPO3 client combinations - by Lufox",
+  "description": "HTTP Guard - SSRF protection for outbound HTTP requests of TYPO3 - by Lufox",
   "type": "typo3-cms-extension",
   "license": "GPL-2.0-or-later",
   "require": {
@@ -16,10 +16,16 @@
     "symfony/console": "^7.4 || ^8.0"
   },
   "require-dev": {
+    "ext-pdo_sqlite": "*",
     "netresearch/typo3-ci-workflows": "^1.12 || ^2.0",
     "nyholm/psr7": "^1.8",
     "phpstan/phpstan": "^2.3",
-    "phpunit/phpunit": "^11.5"
+    "phpunit/phpunit": "^11.5",
+    "typo3/cms-backend": "^13.4.12 || ^14.3",
+    "typo3/cms-fluid": "^13.4.12 || ^14.3"
+  },
+  "suggest": {
+    "typo3/cms-backend": "Adds the backend module \"HTTP Guard\", the control center for outbound connections"
   },
   "autoload": {
     "psr-4": {
@@ -42,14 +48,15 @@
       }
     },
     "captainhook": {
-      "config": "Build/captainhook.json"
+      "config": "Build/captainhook.json",
+      "only-enabled": true
     }
   },
   "homepage": "https://github.com/lufox-digital/typo3_http_guard",
   "support": {
     "issues": "https://github.com/lufox-digital/typo3_http_guard/issues",
     "source": "https://github.com/lufox-digital/typo3_http_guard",
-    "docs": "https://github.com/lufox-digital/typo3_http_guard/tree/main/Documentation"
+    "docs": "https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/"
   },
   "authors": [
     {
@@ -77,6 +84,7 @@
       "typo3/class-alias-loader": true,
       "typo3/cms-composer-installers": true
     },
+    "process-timeout": 0,
     "sort-packages": true,
     "vendor-dir": ".Build/vendor"
   },
@@ -87,6 +95,7 @@
     "ci:test:php:phpstan": "bash Build/Scripts/check-static-analysis.sh",
     "ci:test:php:unit": "bash Build/Scripts/runTests.sh -s unit",
     "ci:test:php:functional": "bash Build/Scripts/runTests.sh -s native",
+    "ci:test:php:backend": "@php .Build/vendor/bin/phpunit -c Build/phpunit-backend.xml",
     "ci:test:php:mutation": "bash Build/Scripts/runTests.sh -s mutation",
     "ci:test:php:architecture": "bash Build/Scripts/runTests.sh -s architecture",
     "ci:test:php:fuzz": "bash Build/Scripts/runTests.sh -s fuzz",
@@ -96,6 +105,8 @@
     "check:local": "bash Build/Scripts/check-local-quality.sh",
     "test": "@ci:test:php:unit",
     "ci:cgl": "@ci:fix:php:cgl",
+    "ci:rector": "echo 'Review the Rector dry-run and apply PHP edits with php-ast-edit.' >&2; exit 2",
+    "ci:test:php:phpstan:baseline": "echo 'Fix static-analysis diagnostics; this project does not generate suppressing baselines.' >&2; exit 2",
     "ci:test:php:lint": "bash Build/Scripts/lint-php.sh"
   }
 }

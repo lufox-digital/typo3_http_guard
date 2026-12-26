@@ -25,7 +25,7 @@ final class PolicyResolverBoundariesTest extends TestCase
                     $number = (int) substr($name, 1, strpos($name, '.') - 1);
                     $owner  = rtrim($name, '.');
                     $rows   = [];
-                    if ($number < $this->hops && $type === 5) {
+                    if ($number < $this->hops) {
                         $rows = [
                             [
                                 'host'   => $owner,
@@ -100,7 +100,7 @@ final class PolicyResolverBoundariesTest extends TestCase
         );
         $resolver->resolve('zero.example');
         $resolver->resolve('zero.example');
-        self::assertSame(6, $query->calls);
+        self::assertSame(4, $query->calls);
         $query->empty = true;
         for ($i = 0; $i < 2; ++$i) {
             try {
@@ -110,16 +110,16 @@ final class PolicyResolverBoundariesTest extends TestCase
                 self::assertSame('resolution_unverified', $e->reasonCode());
             }
         }
-        self::assertSame(12, $query->calls);
+        self::assertSame(8, $query->calls);
         $query->empty = false;
         $query->ttl   = 120;
         $resolver->resolve('first.example');
         $resolver->resolve('second.example');
-        self::assertSame(18, $query->calls);
+        self::assertSame(12, $query->calls);
         $resolver->resolve('second.example');
-        self::assertSame(18, $query->calls);
+        self::assertSame(12, $query->calls);
         $resolver->resolve('first.example');
-        self::assertSame(21, $query->calls);
+        self::assertSame(14, $query->calls);
     }
 
     public function testIncompleteAndMalformedRecordsFailBeforeReturningResolution(): void

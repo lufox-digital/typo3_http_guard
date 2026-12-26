@@ -73,9 +73,9 @@ they shared its list of waiting transfers as well.
   Before, a slow name server for the second host let the first request fail
   with a timeout, although its server had answered.
 * **The option** :literal:`delay` **is accepted.** Guzzle's retry middleware
-  sets it for every further attempt, so that no retry worked. The transfer is
-  resolved, judged and prepared after the delay. That is the rule above:
-  deferred work is authorized on the actual new attempt.
+  sets it for every further attempt. The guard refused it before, so that no
+  retry worked. The transfer is resolved, judged and prepared after the delay.
+  That is the rule above: deferred work is authorized on the actual new attempt.
 
 .. _adr-0010-rejected-alternatives:
 
@@ -127,9 +127,9 @@ Related documents
 plus the :ref:`ADR index <adr-index>`. :ref:`adr-original-sources` explains
 the immutable source index.
 
-.. _Original ADR: https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/ADR-0010-cache-isolation-und-parallelitaet.md
-.. _Original product requirements: https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/01-product-requirements.md
-.. _Original security model: https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/02-security-model.md
-.. _Original architecture: https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/03-architecture.md
-.. _Original verification specification: https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md
-.. _Original source catalogue: https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md
+.. _Original ADR: https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/ADR-0010-cache-isolation-und-parallelitaet.md
+.. _Original product requirements: https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/01-product-requirements.md
+.. _Original security model: https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/02-security-model.md
+.. _Original architecture: https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/03-architecture.md
+.. _Original verification specification: https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md
+.. _Original source catalogue: https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md

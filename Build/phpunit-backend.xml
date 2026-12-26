@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Tests in a booted TYPO3 test instance on SQLite, of the backend module and of the requests of the Core:
+    php .Build/vendor/bin/phpunit -c Build/phpunit-backend.xml
+    The variables typo3DatabaseDriver, typo3DatabaseHost, typo3DatabasePort, typo3DatabaseName,
+    typo3DatabaseUsername and typo3DatabasePassword select another database server. CI does so
+    for MySQL and PostgreSQL. The tests drop and create databases whose name begins with the given one.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+         bootstrap="../Tests/Functional/Backend/bootstrap.php" colors="true"
+         cacheResult="false" failOnWarning="true" failOnRisky="true">
+    <testsuites>
+        <testsuite name="Backend">
+            <directory>../Tests/Functional/Backend</directory>
+            <directory>../Tests/Functional/Core</directory>
+        </testsuite>
+    </testsuites>
+    <php>
+        <!-- The default of PHP is 128 MB, and the suite boots TYPO3 several times in one process. -->
+        <ini name="memory_limit" value="1G"/>
+        <env name="TYPO3_CONTEXT" value="Testing"/>
+    </php>
+</phpunit>

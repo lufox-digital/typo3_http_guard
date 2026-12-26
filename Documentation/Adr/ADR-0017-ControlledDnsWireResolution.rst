@@ -4,9 +4,36 @@
 ADR-0017: Controlled DNS queries for the default resolver
 =========================================================
 
-:Status: Accepted
+:Status: Accepted, amended on 2026-12-24
 :Date: 2026-10-10
 :Supersedes: ADR-0005 only for its default resolver choice.
+
+.. note::
+
+    Amendment of 2026-12-24: the resolver no longer sends CNAME questions and
+    no longer compares the answers to different questions. Traffic managers
+    and content networks can name another server in every answer, so their
+    names were often rejected although each answer was correct.
+
+    A and AAAA are asked once each for the requested name. Every answer is
+    judged on its own: its chain is followed from the requested name to the
+    addresses, and only an alias that the answer leaves without an address is
+    asked next, for the same type. All addresses of both types are checked and
+    pinned together, as :ref:`adr-0005` requires. One forbidden address or one
+    question without a valid answer rejects the request. The comparison had
+    added no protection: whoever can forge one answer could already forge the
+    addresses of the last name, and no address is used unchecked.
+
+    A question whose answer does not arrive is sent again after a quarter and
+    after three quarters of its second, on the same socket and with the same
+    transaction ID. A signal that the process handles does not end the wait.
+    Names in records may contain an underscore, and a DNAME record is accepted
+    beside the alias that follows from it. With two types instead of three,
+    the maximum named below falls from 81 to 54 seconds.
+
+    :file:`ResolverAnswerChainContractTest.php` and
+    :file:`WireDnsRepetitionContractTest.php` below
+    :file:`Tests/HttpGuard/Unit/Policy/` cover these rules.
 
 .. _adr-0017-context:
 
@@ -98,8 +125,9 @@ are documented under :ref:`security-dns`.
 
 :file:`Tests/HttpGuard/Unit/Policy/WireDnsQueryTest.php` maintains real local
 UDP-to-TCP truncation and blackhole deadline probes, numeric-server controls
-and lazy configuration reading. :file:`Tests/HttpGuard/Unit/Policy/WireIoBoundaryContractTest.php`
-and :file:`Tests/HttpGuard/Unit/Policy/DnsWireBoundaryContractTest.php`
+and lazy configuration reading.
+:file:`Tests/HttpGuard/Unit/Policy/WireIoBoundaryContractTest.php` and
+:file:`Tests/HttpGuard/Unit/Policy/DnsWireBoundaryContractTest.php`
 exercise I/O and packet boundaries. Separate target-contact controls are in
 :file:`Tests/HttpGuard/Integration/DnsPolicyTransportTest.php`.
 Previously executed source-bound results are under :ref:`verification-report`.
@@ -108,7 +136,7 @@ This ADR records inspected sources and does not establish a new test run.
 .. _adr-0017-reassessment-trigger:
 
 Reconsideration trigger
-======================
+=======================
 
 New resolver protocols, NSS integration, search semantics or changes to
 deadlines and caching require renewed trust and evidence qualification.

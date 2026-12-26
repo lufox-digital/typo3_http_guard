@@ -9,13 +9,14 @@ ADR-0010: Adressmemoisierung erlauben, Berechtigungs- und Verbindungspooling iso
 :Entscheidungsträger im Original: Projektverantwortliche Architektur/Security; Freigabe noch ausstehend
 :Anforderungen: HG-015, HG-025, HG-026, HG-027, HG-040, HG-044
 :Ablösung im Original: keine; neue Entscheidung für das vorgeschlagene Produkt
-:Originalquelle: `Unveränderter ADR-0010 <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/ADR-0010-cache-isolation-und-parallelitaet.md>`_
+:Originalquelle: `Unveränderter ADR-0010 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/ADR-0010-cache-isolation-und-parallelitaet.md>`_
 
 .. note::
 
-    Dieser ADR gibt den vollständigen Vorschlag vom 2026-10-08 wieder. Status,
-    ausstehende Freigaben und geplante Tests beschreiben diesen Originalstand.
-    Die aktuelle Alpha-Arbeit ist vom Nutzer freigegeben. Den heutigen
+    Dieser ADR gibt den vollständigen Vorschlag vom 8. Oktober 2026 im
+    Wortlaut wieder. Status, ausstehende Freigaben und geplante Tests
+    beschreiben diesen Originalstand; für die aktuelle Alpha-Version folgt
+    daraus keine zusätzliche Freigabebedingung. Den heutigen
     Paketaufbau beschreibt :ref:`adr-0015`; für das aktuelle
     Sicherheitsverhalten und die ausgeführten Nachweise gelten :ref:`security`
     und :ref:`verification-report`.
@@ -73,10 +74,10 @@ Fassung teilten sie sich auch dessen Liste der wartenden Transfers.
   den zweiten Host die erste Anfrage an ihrem Timeout scheitern, obwohl deren
   Server geantwortet hatte.
 * **Die Option** :literal:`delay` **ist erlaubt.** Die Retry-Middleware von
-  Guzzle setzt sie für jeden weiteren Versuch, daher gelang keine Wiederholung.
-  Der Transfer wird erst nach dieser Zeit aufgelöst, beurteilt und vorbereitet.
-  Das entspricht der Regel oben: Verzögerte Arbeit autorisiert beim
-  tatsächlichen neuen Versuch.
+  Guzzle setzt sie für jeden weiteren Versuch. Vorher lehnte der Guard sie ab,
+  sodass keine Wiederholung gelang. Der Transfer wird erst nach dieser Zeit
+  aufgelöst, beurteilt und vorbereitet. Das entspricht der Regel oben:
+  Verzögerte Arbeit autorisiert beim tatsächlichen neuen Versuch.
 
 .. _adr-0010-rejected-alternatives:
 
@@ -101,11 +102,11 @@ Bibliothek puffert Bodies nicht zusätzlich.
 
 .. _adr-0010-verification-and-acceptance:
 
-Nachweis und Abnahme
-====================
+Nachweis und Abnahme im ursprünglichen Vorschlag
+================================================
 
 T038, T052, T053, T054, T055, T056, T057, T075, T079, T084. Details und
-erwartete Ergebnisse stehen in `06 Tests und Abnahme <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind spezifiziert,
+erwartete Ergebnisse stehen in `06 Tests und Abnahme <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind spezifiziert,
 nicht im Rahmen dieser Dokumentlieferung ausgeführt.
 
 .. _adr-0010-reassessment-trigger:
@@ -122,5 +123,5 @@ ist kein Nachweis.
 Zugehörige Dokumente
 ====================
 
-`Produktanforderungen <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/01-product-requirements.md>`_, `Sicherheitsmodell <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/02-security-model.md>`_, `Architektur <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/03-architecture.md>`_, `Quellen S01-S23 <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_,
+`Produktanforderungen <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/01-product-requirements.md>`_, `Sicherheitsmodell <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/02-security-model.md>`_, `Architektur <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/03-architecture.md>`_, `Quellen S01-S23 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_,
 :ref:`ADR-Index <adr-index>`.

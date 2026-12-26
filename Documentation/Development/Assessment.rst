@@ -69,10 +69,10 @@ on a targeted rerun. The merged recorded result is 110 passes, 24 failures
 and one skip; the unchanged raw runs and snapshot boundaries are preserved
 under ``Build/Reports/Assessment/post/``.
 
-The extension remains a published alpha. The user-authorized alpha scope has
-no additional human approval or operator-pilot prerequisite. Neither activity
-has been recorded as completed; the assessment records agent reviews and
-technical measurements with their actual limits.
+The extension remains a published alpha. The alpha phase requires no
+additional human approval or operator pilot. Neither activity has been
+completed; the assessment records agent reviews and technical measurements
+with their actual limits.
 
 .. _assessment-runtime-evidence:
 
@@ -116,8 +116,9 @@ The English manual is the primary documentation. Its German translation
 lives in ``Documentation/Localization.de_DE/``. The previous ``docs/``
 directory is consolidated into the manual.
 
-README, contributor instructions, security policy and other active project
-prose use English. Repository labels and topics follow the corresponding
+README, contributor instructions and security policy are written in English
+and have German versions (:file:`*.de.md`); other active project prose uses
+English. Repository labels and topics follow the corresponding
 Lufox TYPO3 extension conventions. Source headers retain the existing
 GPL-2.0-or-later extension and MIT embedded-kernel licensing.
 
@@ -177,29 +178,30 @@ remains visible under the explicit reporting policy described in
 :ref:`dependency-report-current`.
 
 The prior review snapshot at commit :literal:`e69ddad` passed all four
-Composer fixtures through actual bootstrap, mode, CLI
-and wire matrix: 168 processes, 140 bootstrap checks, including expected guard denials and 156 offline
-TCP/HTTP no-contact witnesses. Both current classic archives separately
-pass 84 processes, 70 bootstrap checks and 78 offline witnesses. Real Core
-activation persists the extension's PackageStates and generates its
+Composer fixtures through actual bootstrap, mode, CLI and wire matrix: 168
+processes, 140 bootstrap checks, including expected guard denials and 156
+offline TCP/HTTP no-contact witnesses. Both current classic archives
+separately pass 84 processes, 70 bootstrap checks and 78 offline witnesses.
+Real Core activation persists the extension's PackageStates and generates its
 class-loading cache. All three exact SDK tuples pass the refreshed combined
 Unit/native suite with 145 tests and 2,253 assertions each. These counts
 belong to that snapshot before the semantic-contract change. See
 :ref:`verification-current-core` for that proof and
 :ref:`verification-semantic-support` for current source-bound results.
-Historical coverage figures and checkpoint totals are not assigned to
-these new runs.
+Historical coverage figures and checkpoint totals are not assigned to these
+new runs.
 
-The semantic-contract snapshot passes five complete Unit/native runs over
-four distinct SDK tuples, including both minima: **201 tests/2,405 assertions**
+The semantic-contract snapshot passes five complete Unit/native runs over four
+distinct SDK tuples, including both minima: **201 tests/2,405 assertions**
 each on pinned PHP 8.5.10/PHPUnit 11.5.57. Each includes 152 Unit tests/1,329
 assertions and 49 integration tests/1,076 assertions; all 108 bound inputs
-remain unchanged. The separate Composer Core matrix passes 168 processes,
-140 bootstrap checks, including expected guard denials and 156 offline witnesses. Curated Core 13/14 static
-profiles have zero errors; the parent ABI regression passes 19 tests/31
-assertions and the named security-floor, future-minor and warning-restoration
-mutants fail their controls. See :ref:`verification-semantic-support` for
-exact versions and source binding; classic evidence retains its own snapshot.
+remain unchanged. The separate Composer Core matrix passes 168 processes, 140
+bootstrap checks, including expected guard denials and 156 offline witnesses.
+Curated Core 13/14 static profiles have zero errors; the parent ABI regression
+passes 19 tests/31 assertions and the named security-floor, future-minor and
+warning-restoration mutants fail their controls. See
+:ref:`verification-semantic-support` for exact versions and source binding;
+classic evidence retains its own snapshot.
 
 A subsequent test-only correction compares cumulative TCP and HTTP contacts
 without treating asynchronous connection cleanup as a new request. Its
@@ -213,8 +215,8 @@ its original test hashes and counts. See
 Remaining qualification work
 ============================
 
-The user has deferred independent human security review and a representative
-operator pilot from alpha acceptance. They remain uncompleted and recommended
+An independent human security review and a representative operator pilot are
+deferred from alpha acceptance. Both are still outstanding and recommended
 when assessing production use. The original Core resolutions selected
 ``enshrined/svg-sanitize`` 0.22.0 and failed on three advisory IDs. The
 initial GitHub inventory counted 36 medium alerts for those same IDs
@@ -223,28 +225,26 @@ inside explicit archives with byte-preserving mappings. Current patched
 Core resolution is reported separately above; an archived alert count is
 not the current production dependency audit.
 
-The 18 killed targeted security mutants are historical qualification
-evidence. They do not establish a project-wide Infection mutation score.
-The frozen inventory identified missing style, max-level analysis,
-architecture, fuzz and general Infection gates. Current implementation and
-its newly measured results are reconciled separately; syntax linting alone
-is not a style check, and targeted mutants are not a general MSI.
-The release workflow verifies artifact signatures, provenance and registry
-publication separately. Consult the
+The 18 killed targeted security mutants are historical qualification evidence.
+They do not establish a project-wide Infection mutation score. The frozen
+inventory identified missing style, max-level analysis, architecture, fuzz and
+general Infection gates. Current implementation and its newly measured results
+are reconciled separately; syntax linting alone is not a style check, and
+targeted mutants are not a general MSI. The release workflow verifies artifact
+signatures, provenance and registry publication separately. Consult the
 `release status <https://github.com/lufox-digital/typo3_http_guard/releases>`_
-for the actual publication outcomes; registering a documentation webhook
-does not by itself prove that TYPO3 has approved and rendered the manual.
-The named GitHub policy reference measures 0.604912 ms p95 against 2 ms.
-The first completed isolated native all-source measurement is 66.07% MSI
-and 73.47% Covered MSI across 3,790 mutants. A later 556-input snapshot
-measures 86.29%/88.65% across 3,794 mutants; it predates the latest reporter,
-DNS, lease and runner-cleanup corrections. Both remain historical failures. The final 263-input run passes at
-**90.43% MSI/91.54% Covered MSI**, exit 0 with no skipped/ignored mutants
-and 21,601 unchanged vendor files. Incomplete prior 261 history is qualified
-under :ref:`verification-integrated-local`. The
-published 940-ID reconciliation preserves
-literal outcomes and separately qualified judgments. OpenSSF registration
-is prepared but authenticated browser access
-is unavailable. Current dispositions are recorded in
+for the actual publication outcomes; registering a documentation webhook does
+not by itself prove that TYPO3 has approved and rendered the manual. The named
+GitHub policy reference measures 0.604912 ms p95 against 2 ms. The first
+completed isolated native all-source measurement is 66.07% MSI and 73.47%
+Covered MSI across 3,790 mutants. A later 556-input snapshot measures
+86.29%/88.65% across 3,794 mutants; it predates the latest reporter, DNS,
+lease and runner-cleanup corrections. Both remain historical failures. The
+final 263-input run passes at **90.43% MSI/91.54% Covered MSI**, exit 0 with
+no skipped/ignored mutants and 21,601 unchanged vendor files. Incomplete prior
+261 history is qualified under :ref:`verification-integrated-local`. The
+published 940-ID reconciliation preserves literal outcomes and separately
+qualified judgments. OpenSSF registration is prepared but authenticated
+browser access is unavailable. Current dispositions are recorded in
 :ref:`assessment-reconciliation`. Passing repository checks alone does not
 establish SLSA level 3 or enterprise certification.

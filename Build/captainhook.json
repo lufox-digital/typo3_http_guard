@@ -3,7 +3,10 @@
     "verbosity": "normal",
     "fail-on-first-error": true,
     "ansi-colors": false,
-    "bootstrap": "../.Build/vendor/autoload.php"
+    "bootstrap": "../.Build/vendor/autoload.php",
+    "run": {
+      "path": "Build/Scripts/captainhook.sh"
+    }
   },
   "pre-commit": {
     "enabled": true,

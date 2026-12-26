@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
 use ArrayObject;
+use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -21,12 +22,15 @@ use GuzzleHttp\Psr7\Uri;
 use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, TargetNormalizer, TransferCredentials};
 use Netresearch\HttpGuard\Client\{GuardedClientFactory, GuardedConnectionFactory};
+use Netresearch\NrHttpGuard\Backend\Controller\ControlCenterController;
 use Netresearch\NrHttpGuard\Client\{ConnectionClientFactory, EndpointClientFactory, PublicFetchClient};
+use Netresearch\NrHttpGuard\Command\StatisticsPruneCommand;
 use Netresearch\NrHttpGuard\Configuration\{ConfigurationLoader, GlobalHttpDefaults};
 use Netresearch\NrHttpGuard\Diagnostics\{DiagnosticsService, LegacyConfigurationInventory};
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\{ActivePolicy, ContainerClientFactory, CoreStackProvider, MiddlewareRegistry, RawRequestFactoryRegistration, RegistrationMessage, RequestFactoryCompatibility};
 use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
+use Netresearch\NrHttpGuard\Statistics\{DecisionRecorder, FlushStatisticsListener, RecordingDecisionReporter, StatisticsRepository};
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -35,7 +39,10 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\UriInterface;
+use ReflectionClass;
+use ReflectionNamedType;
 use ReflectionProperty;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -251,6 +258,7 @@ final class CoreCallsTest extends TestCase
         $doctor                                                 = (new DiagnosticsService(...$diagnostics, ...($release === '0.1.5' ? [] : [$clients])))->doctor();
         self::assertSame([3, false, 'configuration_invalid'], [$doctor->exitCode, $doctor->payload['protected'], $doctor->payload['reasonCode']]);
         self::assertSame(RegistrationMessage::OUTDATED_CONTAINER, $doctor->payload['message']);
+        self::assertSame(['enabled' => false, 'tableAvailable' => false], $doctor->payload['statistics']);
     }
 
     /** @return iterable<string,array{string}> */
@@ -276,10 +284,8 @@ final class CoreCallsTest extends TestCase
             LibraryServiceFactory::class . '::engine'              => ['$resolver', '$registry', '$clock', '$reporter'],
             LibraryServiceFactory::class . '::globalFactory'       => ['$engine', '$config', '$registry'],
             LibraryServiceFactory::class . '::contextFactory'      => ['$engine', '$config', '$registry', '$provider'],
-            GuardedConnectionFactory::class . '::__construct'      => ['$engine', '$config', '$registry'],
             MiddlewareRegistry::class . '::__construct'            => ['$globalFactory', '$config', '$defaults', '$rawFactory'],
             ContainerClientFactory::class . '::__construct'        => ['$boot', '$services', '$clock', '$policyEngine', '$policyRegistry'],
-            CoreStackProvider::class . '::__construct'             => ['$coreFactory', '$registry', '$context'],
             RawRequestFactoryRegistration::class . '::__construct' => ['$factory', '$psrFactory'],
             RegisterGuardListener::class . '::__construct'         => ['$registry', '$boot'],
             DiagnosticsService::class . '::__construct'            => ['$loader', '$boot', '$legacy', '$registry', '$engine', '$policyRegistry', '$clock', '$clientFactory'],
@@ -288,7 +294,10 @@ final class CoreCallsTest extends TestCase
             ConnectionClientFactory::class . '::__construct'       => ['$factory'],
         ];
         // The process loads these classes from the new files: release 0.2.0 does not have them.
-        $added = [ActivePolicy::class . '::__construct'];
+        $added = array_map(
+            static fn (string $class): string => $class . '::__construct',
+            [ActivePolicy::class, RecordingDecisionReporter::class, DecisionRecorder::class],
+        );
         $found = [];
         foreach (Yaml::parseFile(dirname(__DIR__, 2) . '/Configuration/Services.yaml', Yaml::PARSE_CUSTOM_TAGS)['services'] as $id => $definition) {
             if (!isset($definition['factory']) && !isset($definition['arguments'])) {
@@ -303,6 +312,32 @@ final class CoreCallsTest extends TestCase
             }
         }
         self::assertEqualsCanonicalizing([...array_keys($former), ...$added], $found);
+    }
+
+    /**
+     * Somebody copies an earlier version over this one, and the files that only this one has stay. TYPO3 then still registers
+     * the command, the listener and the module among them, without the arguments in Services.yaml. If it cannot create one of
+     * them, it builds no service container, and every page answers with status 500.
+     */
+    public function testAnEarlierVersionCanLiveWithTheFilesOfTheControlCenter(): void
+    {
+        $classes = [StatisticsPruneCommand::class, FlushStatisticsListener::class, ControlCenterController::class];
+        for ($i = 0; isset($classes[$i]); ++$i) {
+            foreach ((new ReflectionClass($classes[$i]))->getConstructor()?->getParameters() ?? [] as $parameter) {
+                if ($parameter->isOptional() || $parameter->getAttributes(AutowireServiceClosure::class) !== []) {
+                    continue;
+                }
+                $type = $parameter->getType();
+                self::assertInstanceOf(ReflectionNamedType::class, $type);
+                self::assertTrue(!$type->isBuiltin() && $type->getName() !== Closure::class, $classes[$i] . ' $' . $parameter->getName());
+                // The Services.yaml of the earlier version has the arguments of the diagnosis.
+                if (str_starts_with($type->getName(), 'Netresearch\NrHttpGuard\\') && $type->getName() !== DiagnosticsService::class && !in_array($type->getName(), $classes, true)) {
+                    $classes[] = $type->getName();
+                }
+            }
+        }
+        self::assertContains(StatisticsRepository::class, $classes);
+        self::assertContains(DecisionRecorder::class, $classes);
     }
 
     public function testTheClientFactoryClassOfTheContainerIsNoForeignOne(): void

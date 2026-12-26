@@ -26,7 +26,9 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RegistrationMessage;
+use Netresearch\NrHttpGuard\Statistics\StatisticsStatus;
 use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
@@ -34,9 +36,15 @@ use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 final readonly class DiagnosticsService
 {
     /**
+     * The container of a former release, which TYPO3 can still use after an update, does not pass the last arguments.
+     *
+     * The attribute stands for an argument in Services.yaml. While OPcache holds the class of a former release, TYPO3 could
+     * not build its new container with an argument that this class does not have.
+     *
      * @param Closure(): MiddlewareRegistry                    $registry
      * @param Closure(): \Netresearch\HttpGuard\PolicyEngine   $engine
      * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry $policyRegistry
+     * @param (Closure(): StatisticsStatus)|null               $statistics
      */
     public function __construct(
         private ConfigurationLoader $loader,
@@ -48,6 +56,8 @@ final readonly class DiagnosticsService
         private \Netresearch\HttpGuard\ClockInterface $clock,
         private ?GuzzleClientFactory $clientFactory = null,
         private ?ContainerInterface $container = null,
+        #[AutowireServiceClosure(StatisticsStatus::class)]
+        private ?Closure $statistics = null,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -78,6 +88,8 @@ final readonly class DiagnosticsService
                 'streamHandlerSupported'              => false,
                 'earlyBootstrapCallsCovered'          => false,
             ],
+            // The container of a former release counts no decisions.
+            'statistics' => $this->statistics instanceof Closure ? ($this->statistics)()->report() : ['enabled' => false, 'tableAvailable' => false],
         ];
         try {
             $config = $this->configuration();

@@ -1,0 +1,4 @@
+<f:if condition="{link.external}">
+    <f:then><a class="btn btn-default btn-sm" href="{link.url}" target="_blank" rel="noopener noreferrer">{link.label} <core:icon identifier="actions-window-open" size="small" /><span class="visually-hidden"> {ui.manual_opens}</span></a></f:then>
+    <f:else><a class="btn btn-default btn-sm" href="{link.url}">{link.label}</a></f:else>
+</f:if>

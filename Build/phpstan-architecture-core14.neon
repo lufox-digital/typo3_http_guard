@@ -1,0 +1,9 @@
+includes:
+  - phpstan-architecture.neon
+parameters:
+  bootstrapFiles:
+    - phpstan-bootstrap14.php
+  excludePaths:
+    analyseAndScan:
+      - ../Classes/Http/GuardedRequestFactory13.php
+  tmpDir: ../.Build/cache/phpstan-architecture-core14

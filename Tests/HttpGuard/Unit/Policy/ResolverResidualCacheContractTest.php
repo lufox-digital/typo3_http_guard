@@ -66,11 +66,11 @@ final class ResolverResidualCacheContractTest extends TestCase
         $live = $resolver->resolve('live.example');
         self::assertSame(0, $resolver->resolve('zero.example')->ttlSeconds);
         self::assertSame($live, $resolver->resolve('live.example'));
-        self::assertCount(6, $query->calls);
+        self::assertCount(4, $query->calls);
         $resolver->resolve('zero.example');
-        self::assertCount(9, $query->calls);
+        self::assertCount(6, $query->calls);
         self::assertSame($live, $resolver->resolve('live.example'));
-        self::assertCount(9, $query->calls);
+        self::assertCount(6, $query->calls);
     }
 
     public function testDuplicateAliasTargetsCannotExtendTheFirstAnswerLifetime(): void
@@ -89,11 +89,6 @@ final class ResolverResidualCacheContractTest extends TestCase
                     'second',
                     true,
                 ),
-                5 => new DnsAnswer(
-                    [['host' => 'root.example', 'type' => 'CNAME', 'ttl' => 7, 'target' => '127.0.0.1.example']],
-                    'third',
-                    true,
-                ),
             ],
             '127.0.0.1.example.' => [
                 1 => new DnsAnswer(
@@ -108,13 +103,13 @@ final class ResolverResidualCacheContractTest extends TestCase
         self::assertSame(['127.0.0.1.example'], $first->cnameChain);
         self::assertSame(['8.8.8.8'], $first->addresses);
         self::assertSame(2, $first->ttlSeconds);
-        self::assertSame('first+second+third+address+empty', $first->source);
-        self::assertCount(6, $query->calls);
+        self::assertSame('first+address+second+empty', $first->source);
+        self::assertCount(4, $query->calls);
         $clock->seconds = 1.999;
         self::assertSame($first, $resolver->resolve('root.example'));
         $clock->seconds = 2;
         self::assertNotSame($first, $resolver->resolve('root.example'));
-        self::assertCount(12, $query->calls);
+        self::assertCount(8, $query->calls);
     }
 
     public function testAliasCycleStopsBeforeQueryingASeenNameAgain(): void
@@ -130,17 +125,7 @@ final class ResolverResidualCacheContractTest extends TestCase
         } catch (PolicyException $error) {
             self::assertSame('resolution_limit', $error->reasonCode());
         }
-        self::assertSame(
-            [
-                ['first.example.', 1],
-                ['first.example.', 28],
-                ['first.example.', 5],
-                ['second.example.', 1],
-                ['second.example.', 28],
-                ['second.example.', 5],
-            ],
-            $query->calls,
-        );
+        self::assertSame([['first.example.', 1], ['second.example.', 1]], $query->calls);
     }
 
     #[DataProvider('invalidFamilyLiterals')]
@@ -189,7 +174,7 @@ final class ResolverResidualCacheContractTest extends TestCase
         self::assertSame([$canonical], $resolution->addresses);
         self::assertSame(5, $resolution->ttlSeconds);
         self::assertSame([], $resolution->cnameChain);
-        self::assertSame([['api.example.', 1], ['api.example.', 28], ['api.example.', 5]], $query->calls);
+        self::assertSame([['api.example.', 1], ['api.example.', 28]], $query->calls);
     }
 
     public static function acceptedFamilyLiterals(): iterable

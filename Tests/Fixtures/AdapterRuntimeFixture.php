@@ -142,6 +142,7 @@ final class AdapterRuntimeFixture
             $this->clock,
             $core,
             self::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

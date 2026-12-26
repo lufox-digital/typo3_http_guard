@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
 """Offline Git/argv controls; the recording tool does not measure an MSI."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -10,8 +11,15 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / '.github/workflows/verification.yml'
+CONFIGURATION = 'infection.native.json5'
 PHP_SNAPSHOT = ROOT / 'Classes/HttpGuard/PolicyException.php'
 STEP_NAME = 'Enforce native mutation thresholds for the changed source or full qualification'
+
+
+def left_out(configuration):
+    """Return the classes that a configuration of Infection does not measure."""
+    source = json.loads((ROOT / configuration).read_text(encoding='utf-8'))['source']
+    return [f'Classes/{name}' for name in source.get('excludes', [])]
 
 
 def mutation_step():
@@ -67,9 +75,11 @@ class MutationRoutingTest(unittest.TestCase):
                 path.chmod(0o644)
             else:
                 path.write_text('fixture baseline\n')
+        shutil.copyfile(ROOT / CONFIGURATION, self.root / CONFIGURATION)
         scripts = self.root / 'Build/Scripts'
         scripts.mkdir(parents=True)
-        shutil.copyfile(ROOT / 'Build/Scripts/changed-code.php', scripts / 'changed-code.php')
+        for name in ('changed-code.php', 'require-mutation-report.py'):
+            shutil.copyfile(ROOT / 'Build/Scripts' / name, scripts / name)
         self.git('add', '.')
         self.git('commit', '--quiet', '-m', 'fixture baseline')
         self.base = self.git('rev-parse', 'HEAD').stdout.strip()
@@ -78,14 +88,30 @@ class MutationRoutingTest(unittest.TestCase):
         self.env['RECORDING_TRACE'] = str(self.trace)
         self.env['TMPDIR'] = str(self.root / 'owned-temporary')
         Path(self.env['TMPDIR']).mkdir()
+        self.env['RUNNER_TEMP'] = str(self.root / 'runner-temporary')
+        self.coverage({'Classes/Direct.php': 3, 'Classes/Nested/Contract.php': 0})
+        self.report = self.root / '.Build/reports/infection-native-summary.json'
+        self.env['RECORDING_REPORT'] = str(self.report)
         runner = self.root / '.Build/vendor/bin/infection'
         runner.parent.mkdir(parents=True)
         runner.write_text("""#!/usr/bin/env bash
 set -euo pipefail
 printf '%s\\0' "$@" > "$RECORDING_TRACE"
+if [[ -n "$RECORDING_REPORT" ]]; then
+  mkdir -p "${RECORDING_REPORT%/*}"
+  printf '{}' > "$RECORDING_REPORT"
+fi
 exit "$RECORDING_EXIT"
 """)
         runner.chmod(0o755)
+
+    def coverage(self, statements):
+        """Write the report of the step before, which names every class with the number of its statements."""
+        report = Path(self.env['RUNNER_TEMP']) / 'coverage/full-clover.xml'
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text('<coverage><project>' + ''.join(
+            f'<file name="{name}"><metrics statements="{count}" coveredstatements="0"/></file>'
+            for name, count in statements.items()) + '</project></coverage>')
 
     def git(self, *args):
         return subprocess.run(['git', *args], cwd=self.root, env=self.env,
@@ -115,11 +141,12 @@ exit "$RECORDING_EXIT"
     def assert_common_scope(self):
         args = self.arguments()
         for flag in ('--with-uncovered', '--with-timeouts', '--only-covering-test-cases',
-                     '--threads=1'):
+                     '--threads=1', '--ignore-msi-with-no-mutations'):
             self.assertIn(flag, args)
-        self.assertEqual(['--configuration', 'infection.native.json5'], args[:2])
+        self.assertEqual(['--configuration', CONFIGURATION], args[:2])
         self.assertFalse(any(value.startswith(('--min-msi', '--min-covered-msi', '--ignore',
-                                               '--exclude', '--filter=', '--git-diff')) for value in args))
+                                               '--exclude', '--filter=', '--git-diff'))
+                             for value in args if value != '--ignore-msi-with-no-mutations'))
         self.assertEqual(1, args.count('--'))
 
     def selected_paths(self):
@@ -271,6 +298,62 @@ exit "$RECORDING_EXIT"
         result = self.run_step()
         self.assertEqual(76, result.returncode, result.stderr)
         self.assertFalse(self.trace.exists())
+
+    def test_a_measurement_without_a_report_fails_when_a_changed_class_has_code(self):
+        """Infection ends successfully and writes nothing when no test runs any of the named classes."""
+        self.report.parent.mkdir(parents=True)
+        self.report.write_text('{"of": "an earlier run"}')
+        self.env['RECORDING_REPORT'] = ''
+        self.change('Classes/Direct.php')
+        self.change('Classes/Nested/Contract.php')
+        result = self.run_step()
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn('Classes/Direct.php', result.stderr)
+        self.assertNotIn('Classes/Nested/Contract.php', result.stderr)
+
+    def test_a_measurement_without_a_report_fails_when_the_coverage_does_not_know_the_class(self):
+        self.env['RECORDING_REPORT'] = ''
+        self.coverage({'Classes/Nested/Contract.php': 0})
+        self.change('Classes/Direct.php')
+        result = self.run_step()
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn('Classes/Direct.php', result.stderr)
+
+    def test_a_changed_interface_alone_needs_no_report(self):
+        self.env['RECORDING_REPORT'] = ''
+        self.change('Classes/Nested/Contract.php')
+        result = self.run_step()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('nothing to measure', result.stdout)
+        self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
+
+    def test_the_complete_measurement_always_needs_a_report(self):
+        self.env.update(MUTATION_EVENT='push', RECORDING_REPORT='')
+        result = self.run_step()
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn('no report', result.stderr)
+
+    def test_a_class_that_the_configuration_leaves_out_is_not_selected(self):
+        name = left_out(CONFIGURATION)[0]
+        path = self.root / name
+        path.parent.mkdir(parents=True)
+        shutil.copyfile(PHP_SNAPSHOT, path)
+        self.git('add', 'Classes')
+        self.git('commit', '--quiet', '-m', 'class outside the measurement')
+        result = self.run_step()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('skipped', result.stdout)
+        self.assertFalse(self.trace.exists())
+        self.change('Classes/Direct.php')
+        self.assertEqual(0, self.run_step().returncode)
+        self.assertEqual(['Classes/Direct.php'], self.selected_paths())
+
+    def test_both_configurations_leave_out_the_same_existing_classes(self):
+        self.assertEqual(left_out(CONFIGURATION), left_out('infection.json5'))
+        for name in left_out(CONFIGURATION):
+            with self.subTest(name=name):
+                self.assertRegex(name, r'^Classes/[\w/]+\.php$')
+                self.assertTrue((ROOT / name).is_file())
 
     def test_recorded_measurement_failure_cannot_turn_green(self):
         self.change('Classes/Nested/Contract.php')

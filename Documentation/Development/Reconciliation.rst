@@ -1,8 +1,8 @@
 .. _assessment-reconciliation:
 
-==========================
+=========================
 Assessment reconciliation
-==========================
+=========================
 
 .. _reconciliation-inventory:
 
@@ -100,13 +100,16 @@ Calibration preserves an actual requirement while checking the real surface:
   report are three different observations. A broad presence regex does not
   prove that Codecov processed measured lines.
 
-TD-49 was judged incorrectly: :file:`Documentation/Decisions/` is not an accepted checker path.
-That earlier rationale in the frozen inventory and reconciliation is withdrawn. The canonical
-:ref:`ADR index <adr-index>` now retains fourteen historical proposals and four accepted current
-records. A separately bound actual TD-49 check passes; fresh AH-40/ER-45 reviews cover the current
-factory, DNS and native-attempt decisions. :file:`reconciliation.json` records this correction under
-:literal:`post_snapshot_adr_correction`; the raw 755 results and earlier 850/916 quality and 263-input
-Native captures remain unchanged. Final rendering and package qualification have separate receipts.
+TD-49 was judged incorrectly: :file:`Documentation/Decisions/` is not an
+accepted checker path. That earlier rationale in the frozen inventory and
+reconciliation is withdrawn. The canonical :ref:`ADR index <adr-index>` now
+retains fourteen historical proposals and four accepted current records. A
+separately bound actual TD-49 check passes; fresh AH-40/ER-45 reviews cover
+the current factory, DNS and native-attempt decisions.
+:file:`reconciliation.json` records this correction under
+:literal:`post_snapshot_adr_correction`; the raw 755 results and earlier
+850/916 quality and 263-input Native captures remain unchanged. Final
+rendering and package qualification have separate receipts.
 
 .. _reconciliation-documentation:
 
@@ -137,7 +140,7 @@ Documentation and external evidence
         No project ID or attained badge level claimed.
     * - TD-21
       - README, security policy and EN/DE manuals agree on publication
-        and user-authorized alpha acceptance.
+        and alpha acceptance.
       - Implemented; no human review or pilot completion invented.
     * - TD-26
       - Verification split into navigable snapshots/history and DE pages.
@@ -155,25 +158,26 @@ keep the earlier wording.
 
 The corrected public Codecov report on 9 October 2026 is bound to main
 :literal:`27a958a8e7549a9154deb11a1c85bef29c568fa2` and state
-:literal:`complete`: **63 files, 2,609 measured lines, 2,141 hits and
-468 misses, giving 82.06% line coverage**. It replaces the earlier
+:literal:`complete`: **63 files, 2,609 measured lines, 2,141 hits and 468
+misses, giving 82.06% line coverage**. It replaces the earlier
 service-processing error. The API's :literal:`branches=0` does not establish
 branch coverage or an absence of branches in the software. This report is
-separate from the frozen local 80.80% baseline. Consult the
-`actual public project <https://app.codecov.io/gh/lufox-digital/typo3_http_guard>`_.
+separate from the frozen local 80.80% baseline. Consult the `actual public
+project <https://app.codecov.io/gh/lufox-digital/typo3_http_guard>`_.
 
 The `Scorecard API
-<https://api.securityscorecards.dev/projects/github.com/lufox-digital/typo3_http_guard>`_ is bound to its
-stated source and date. Workflow success does not establish a particular score or a Best
-Practices/Baseline level. The supported exact repository-URL and project-name searches return an empty
-list. Registration metadata and evidence-backed answers are prepared, but authenticated registration
-access is unavailable. No project ID or saved live state has been verified. This external access gap is
-independent of the user's available alpha authorization.
+<https://api.securityscorecards.dev/projects/github.com/lufox-digital/typo3_http_guard>`_
+is bound to its stated source and date. Workflow success does not establish a
+particular score or a Best Practices/Baseline level. The supported exact
+repository-URL and project-name searches return an empty list. Registration
+metadata and evidence-backed answers are prepared, but authenticated
+registration access is unavailable. No project ID or saved live state has been
+verified. This external access gap is independent of the alpha acceptance.
 
 .. _reconciliation-current-validation:
 
 Remediation and fresh execution
-==============================
+===============================
 
 The remediation installs the real staged-secret/commit hooks under
 :file:`Build/`, imports the shared Makefile targets and routes genuine Core
@@ -190,14 +194,17 @@ and lifecycle positives remain. The earlier CIDR NUL-lexeme correction is
 a separate historical fix. Offline malformed-record tests do not establish
 a native DNS exploit, and ABI doubles do not prove native wire behavior.
 
-The integrated offline suite passes **1,535 Unit tests and 7,199 assertions** on each genuine Core
-13.4.36/Guzzle 7.15.5 and Core 14.3.8/Guzzle 8.2.0 graph on PHP 8.5.11. These are local Unit executions,
-separate from native wire and full-source mutation qualification. Completed kernel/Core 13/14 level 10,
-architecture and Rector checks are clean. Recorded style has zero changes across 143 extension/test/tool
-and 53 MIT-kernel files. All 173 current Unit inputs remain byte-identical; earlier scanner-comment
-deltas retain their historical AST/byte bindings. Full quality/118-control execution binds 850 working
-and 21,601 vendor files; the earlier 280 scope omitted bootstrap, harness and research inputs. Public
-derivatives retain raw hashes and complete JSON values, not raw bytes.
+The integrated offline suite passes **1,535 Unit tests and 7,199 assertions**
+on each genuine Core 13.4.36/Guzzle 7.15.5 and Core 14.3.8/Guzzle 8.2.0 graph
+on PHP 8.5.11. These are local Unit executions, separate from native wire and
+full-source mutation qualification. Completed kernel/Core 13/14 level 10,
+architecture and Rector checks are clean. Recorded style has zero changes
+across 143 extension/test/tool and 53 MIT-kernel files. All 173 current Unit
+inputs remain byte-identical; earlier scanner-comment deltas retain their
+historical AST/byte bindings. Full quality/118-control execution binds 850
+working and 21,601 vendor files; the earlier 280 scope omitted bootstrap,
+harness and research inputs. Public derivatives retain raw hashes and complete
+JSON values, not raw bytes.
 
 Earlier all-source scores retain their scopes: 66.07%/73.47% on 420 inputs,
 86.29%/88.65% on 556 and 89.38%/91.48% on 295. The 261-input 90.46%/91.57%
@@ -236,12 +243,11 @@ head before merging. Local success does not prove a later remote run.
 Alpha scope and external publication
 ====================================
 
-The user explicitly authorizes alpha development and merging after
-independent agent review, resolved findings and green applicable checks.
-There is **no additional human approval or operator-pilot gate** for this
-stage. Neither a human security review nor an actual representative pilot
-is recorded as completed. Both remain recommendations for production use;
-they are deferred scope, not passing assessment items.
+During the alpha phase, development and merging require independent agent
+review, resolved findings and green applicable checks. No additional human
+approval or operator pilot is required. An independent human security review
+and an actual representative pilot are still outstanding. Both are recommended
+when assessing production use and do not count as passed.
 
 Version **0.1.1 is published on TER and Packagist**. After the original
 post-publication attestation failure, the corrected verification-only run
@@ -251,11 +257,11 @@ On 9 October 2026, TYPO3 Intercept's recorded :literal:`main` and
 :literal:`0.1` deployments were **Awaiting Approval**, and the public main
 manual URL returned 404. Local rendering alone did not establish publication.
 
-On 18 October 2026, the
-`English main manual <https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/>`_
-and the
-`German main manual <https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/>`_
-are publicly available. Both report version 0.1.3 and a rendering date of
-16 October 2026. This verifies publication of the main manuals; it does not
-establish the status of the separate :literal:`0.1` deployment.
-These documentation changes do not create a new extension release.
+On 18 October 2026, the `English main manual
+<https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/>`_ and the
+`German main manual
+<https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/>`_ are
+publicly available. Both report version 0.1.3 and a rendering date of 16
+October 2026. This verifies publication of the main manuals; it does not
+establish the status of the separate :literal:`0.1` deployment. These
+documentation changes do not create a new extension release.

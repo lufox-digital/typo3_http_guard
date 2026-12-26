@@ -4,6 +4,14 @@
 Gebundene Verbindungen betreiben
 ================================
 
+Diese Seite richtet sich an Administratoren, die Integrationen mit
+Verbindungsprofilen betreiben. Sie beschreibt, was PHP und libcurl
+bereitstellen müssen, wie sich ein Profil vor dem ersten Einsatz prüfen lässt,
+was das Log zeigt und welche Grenzen einzuplanen sind.
+
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _connections-operations-requirements:
 
 Laufzeitvoraussetzungen
@@ -16,16 +24,16 @@ Laufzeitvoraussetzungen
     brauchen zusätzlich FTPS-Unterstützung und ein TLS-Backend in libcurl.
     :literal:`ftpes` braucht libcurl 7.79.0 oder neuer: In älteren
     Versionen konnte eine Serverantwort das verlangte TLS-Upgrade
-    aufheben (CVE-2021-22946, CVE-2021-22947). Eine Distribution, die eine
-    Korrektur in einer älteren Version trägt, ist nicht erkennbar und wird
-    ebenfalls abgelehnt.
+    aufheben (CVE-2021-22946, CVE-2021-22947). Hat eine
+    Distribution die Korrektur in eine ältere Version übernommen, ist das
+    nicht erkennbar; auch diese Version wird abgelehnt.
 *   :literal:`ftps` und :literal:`ftpes` zu einem Profil, dessen Host eine
     IP-Adresse ist, werden mit libcurl 8.5.0 bis 8.6.x und mbedTLS
     abgelehnt: Diese Versionen prüfen das Zertifikat eines solchen Hosts
     nicht (CVE-2024-2466).
 *   Ein Upload über :literal:`ftps` oder :literal:`ftpes` nutzt TLS 1.2,
     wenn libcurl älter als 8.9.0 ist, zum Beispiel unter Ubuntu 22.04 und
-    24.04, Debian 11 und 12 und RHEL 8 und 9. In TLS 1.3 schließt eine
+    24.04, Debian 11 und 12 und RHEL 8 und 9. Mit TLS 1.3 schließt eine
     solche Version die Datenverbindung zu früh, und ein Server wie vsftpd
     behält dann nur einen Teil der Datei. Ein Download oder eine
     Verzeichnisliste über :literal:`ftps` nutzt TLS 1.2, wenn libcurl älter
@@ -47,9 +55,9 @@ Laufzeitvoraussetzungen
 *   Ein Profil, zu dessen freigegebenen Adressen eine IPv6-Adresse gehört,
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden
-    können, und lösen den Namen selbst auf; der Client lehnt stattdessen
-    ab. :literal:`http-guard:connection-check` wendet dieselbe Prüfung auf
-    die Adressen an, die er freigibt.
+    können, und lösen den Namen selbst auf; deshalb lehnt der Client die
+    Verbindung ab. :literal:`http-guard:connection-check` wendet dieselbe
+    Prüfung auf die Adressen an, die der Befehl freigibt.
 *   **Sockets** brauchen PHPs Stream-Socket-Funktionen. Ein
     :literal:`tls`-Profil braucht die OpenSSL-Extension.
 
@@ -83,7 +91,7 @@ Ohne ID listet der Befehl alle Profile und endet mit 0:
     * - Feld
       - Bedeutung
     * - :literal:`id`, :literal:`target`
-      - Profil-ID sowie Scheme, Host und wirksamer Port.
+      - Profil-ID sowie Schema, Host und wirksamer Port.
     * - :literal:`client`
       - :literal:`fileTransfer`, :literal:`socket` oder
         :literal:`sshSocket`: die Factory-Methode, die dieses Profil
@@ -97,7 +105,7 @@ Ohne ID listet der Befehl alle Profile und endet mit 0:
         und :literal:`tcp`.
     * - :literal:`dataPorts`
       - Erster und letzter Port, den der FTP-Server für die Datenverbindung
-        nennen darf; :literal:`null` bei jedem anderen Scheme.
+        nennen darf; :literal:`null` bei jedem anderen Schema.
     * - :literal:`hostKeyFingerprints`
       - SHA-256-Fingerabdrücke der gepinnten SSH-Host-Schlüssel.
     * - :literal:`reviewOverdue`, :literal:`expired`
@@ -121,7 +129,7 @@ nicht, ob libcurl eine freigegebene IPv6-Adresse verwenden kann.
         "decision": "allow",
         "reasonCode": null,
         "profileId": "erp-files",
-        "policyRevision": "b1a7332b5133…",
+        "policyRevision": "e52689d5f84f…",
         "target": "ftpes://files.erp.internal.example:21",
         "client": "fileTransfer",
         "transportSecurity": "tls",
@@ -140,21 +148,22 @@ nicht, ob libcurl eine freigegebene IPv6-Adresse verwenden kann.
     * - Code
       - Bedeutung
     * - 0
-      - Inventar, oder die Policy erlaubt das Profil und die Laufzeit kann
-        es durchsetzen.
+      - Inventar, oder die Policy erlaubt das Profil und die
+        Laufzeitumgebung kann es durchsetzen.
     * - 2
       - Ablehnung: :literal:`deny`, oder :literal:`would_deny` im Modus
         :literal:`observe`. Dazu gehört ein abgelaufenes Profil. Eine
         unbekannte ID ist in jedem Modus :literal:`deny`, und
         :literal:`message` nennt sie.
     * - 3
-      - Ungültige Konfiguration, eine fehlende Laufzeitvoraussetzung
-        (:literal:`transport_unsupported`) oder eine Proxyvariable im
-        Prozess (:literal:`proxy_unsupported`).
+      - Ungültige Konfiguration (:literal:`deny`) oder
+        :literal:`unverifiable`: Es fehlt eine Laufzeitvoraussetzung
+        (:literal:`transport_unsupported`), oder im Prozess ist eine
+        Proxyvariable gesetzt (:literal:`proxy_unsupported`).
     * - 4
-      - Der Host war nicht überprüfbar: DNS ist gescheitert, oder
-        :literal:`--no-dns` wurde für einen DNS-Namen ohne statischen
-        Eintrag verwendet.
+      - :literal:`unverifiable`: Der Host war nicht überprüfbar. DNS ist
+        gescheitert, oder :literal:`--no-dns` wurde für einen DNS-Namen ohne
+        statischen Eintrag verwendet.
 
 :literal:`connectionOpened=false` bedeutet genau das: Der Befehl hat den
 Server nicht kontaktiert. Er prüft weder Erreichbarkeit noch Zugangsdaten,
@@ -167,37 +176,41 @@ Resolverergebnisse einer anderen Shell sagen nichts über diesen Prozess.
 Entscheidungsereignisse
 =======================
 
-In den Modi :literal:`enforce` und :literal:`observe` erzeugt jede
-Operation eines Clients für Dateiübertragungen und jeder Aufruf von
-:php:`openSocket()` oder :php:`openSshSocket()` eine Policyentscheidung.
-Der Diagnosebefehl meldet seine Bewertung ebenfalls, in jedem Modus, außer
-wenn :literal:`--no-dns` sie beendet, weil der Host ein DNS-Name ohne
-statischen Eintrag ist.
-Ein Serverschlüssel, der in einem SSH-Profil nicht gepinnt ist, erzeugt ein
-zweites Ereignis mit der Entscheidung :literal:`deny` und dem Grund
+In den Modi :literal:`enforce` und :literal:`observe` erzeugt jede Operation
+eines Clients für Dateiübertragungen und jeder Aufruf von :php:`openSocket()`
+oder :php:`openSshSocket()` eine Policyentscheidung. Der Diagnosebefehl meldet
+seine Bewertung ebenfalls, in jedem Modus, außer wenn :literal:`--no-dns` sie
+beendet, weil der Host ein DNS-Name ohne statischen Eintrag ist. Ein
+Host-Schlüssel, der in einem SSH-Profil nicht gepinnt ist, erzeugt ein zweites
+Ereignis mit der Entscheidung :literal:`deny` und dem Ursachencode
 :literal:`endpoint_mismatch`. Eine abgelehnte passive Antwort eines
 FTP-Servers tut dasselbe; im Modus :literal:`observe` lautet die Entscheidung
-:literal:`would_deny`, und die Übertragung läuft weiter. Der Modus
-:literal:`disabled` meldet kein Ereignis. Eine unbekannte oder entfernte Profil-ID erzeugt in keinem Modus
-ein Ereignis: Die Factory lehnt sie mit :literal:`grant_invalid` ab, bevor
-ein Client existiert, daher zeigt sie nur die Exception im aufrufenden
-Code.
+:literal:`would_deny`, und die Übertragung läuft weiter. Die Clients melden im
+Modus :literal:`disabled` kein Ereignis. Eine unbekannte oder entfernte
+Profil-ID erzeugt in keinem Modus ein Ereignis: Die Factory lehnt sie mit
+:literal:`grant_invalid` ab, bevor ein Client existiert, daher ist sie nur an
+der Exception im aufrufenden Code zu erkennen.
 
 Ereignisse werden über denselben Reporter gemeldet, mit demselben
 Logkanal, derselben Meldung und denselben Feldern wie HTTP-Entscheidungen;
 siehe :ref:`operations-logging`. Bei einer Verbindung ist
 :literal:`profileId` die ID des Verbindungsprofils, :literal:`scheme` das
-Scheme des Profils und :literal:`port` sein Port. Alle Ereignisse einer
+Schema des Profils und :literal:`port` sein Port. Alle Ereignisse einer
 Operation oder eines Socket-Aufrufs tragen dieselbe Korrelations-ID. Die
 Protokollierung des Hosts folgt :literal:`logging.hostMode`. Pfade,
-Dateinamen, Benutzernamen, Passwörter und Serverantworten sind nie Teil
-eines Ereignisses.
+Dateinamen, Benutzernamen, Passwörter und Serverantworten sind nie Teil eines
+Ereignisses.
 
-Wie bei HTTP werden erlaubte Entscheidungen nicht protokolliert, solange
-:literal:`logging.allowedSampleRate` nicht erhöht ist. Ablehnungen durch den
-Client selbst, etwa wegen eines ungültigen Pfads, werden als
-:literal:`deny`-Ereignisse mit ihrem Reason-Code gemeldet und unterliegen
+Wie bei HTTP werden Entscheidungen mit :literal:`allow` nicht protokolliert,
+solange :literal:`logging.allowedSampleRate` nicht erhöht ist. Ablehnungen
+durch den Client selbst, etwa wegen eines ungültigen Pfads, werden als
+:literal:`deny`-Ereignisse mit ihrem Ursachencode gemeldet und unterliegen
 wie alle Ablehnungen :literal:`logging.denyRateLimitPerMinute`.
+
+Das Backend-Modul zählt diese Ereignisse zusammen mit denen von
+HTTP-Anfragen, sobald die Aufzeichnung eingeschaltet ist, nicht aber die
+Bewertungen von :literal:`http-guard:connection-check`; siehe
+:ref:`control-center`.
 
 Eine Verbindung, die erlaubt war, aber gescheitert ist, ist **kein**
 Entscheidungsereignis. Der Client wirft
@@ -207,13 +220,13 @@ tun.
 
 .. _connections-operations-reasons:
 
-Reason-Codes für Verbindungen
-=============================
+Ursachencodes für Verbindungen
+==============================
 
 Die Codes sind die festen Werte aus :ref:`operations-reasons`. Die folgende
 Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
 
-.. list-table:: Reason-Codes einer abgelehnten Verbindung
+.. list-table:: Ursachencodes einer abgelehnten Verbindung
     :header-rows: 1
     :widths: 26 40 34
 
@@ -222,56 +235,64 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
       - Nächster Schritt
     * - :literal:`grant_invalid`
       - Unbekannte oder entfernte Profil-ID, die ID eines
-        HTTP-Endpunktprofils oder ein abgelaufenes Profil. Eine unbekannte
+        Endpunktprofils oder ein abgelaufenes Profil. Eine unbekannte
         oder entfernte ID wird ohne Ereignis abgelehnt.
       - ID und :literal:`expiresAt` prüfen. Die Meldung der Exception nennt das
         Profil.
     * - :literal:`endpoint_mismatch`
-      - Eine aufgelöste Adresse liegt außerhalb von
-        :literal:`allowedCidrs`, das Profil gehört zur anderen Clientart,
+      - Eine aufgelöste Adresse liegt außerhalb von :literal:`allowedCidrs`,
+        das Profil gehört zur anderen Clientart, ein SSH-Server hat einen
+        Host-Schlüssel gezeigt, der nicht in :literal:`hostPublicKeys` gepinnt
+        ist (nur im Ereignis; der Code erhält :literal:`host_key_rejected`),
         oder die passive Antwort eines FTP-Servers nennt eine andere Adresse
         oder einen Port außerhalb von :literal:`dataPorts`.
-      - Vollständige Adressliste des Hosts mit dem Profil abgleichen; die
-        in :literal:`client` genannte Factory-Methode verwenden. Bei einem
-        FTP-Server hinter einer Adressübersetzung dessen passive Adresse und
-        Portbereich so einstellen, dass seine Antworten die Adresse nennen,
-        mit der sich der Client verbindet.
+      - Vollständige Adressliste des Hosts mit dem Profil abgleichen; die in
+        :literal:`client` genannte Factory-Methode verwenden. Bei einem nicht
+        gepinnten Host-Schlüssel den neuen Schlüssel vom Betreiber des Servers
+        bestätigen lassen, bevor das Profil geändert wird; siehe
+        :ref:`connections-ssh-host-keys`. Bei einem FTP-Server hinter einer
+        Adressübersetzung dessen passive Adresse und Portbereich so
+        einstellen, dass seine Antworten die Adresse nennen, mit der sich der
+        Client verbindet.
     * - :literal:`address_forbidden`
-      - Eine Adresse trifft :literal:`deniedCidrs` oder eine feste Sperre
-        oder ist eine Loopback-Adresse ohne :literal:`allowLoopback`.
+      - Eine Adresse liegt in einem Netz aus :literal:`deniedCidrs`, fällt
+        unter eine feste Sperre oder ist eine Loopback-Adresse ohne
+        :literal:`allowLoopback`.
       - Adresse mit dem Betreiber klären. Eine feste Sperre lässt sich
         durch kein Profil aufheben.
     * - :literal:`resolution_unverified`
       - DNS hat nichts Verwertbares geliefert oder war nicht erreichbar.
       - DNS und :literal:`resolver.staticHosts` prüfen.
     * - :literal:`resolution_limit`
-      - Der Host löst zu mehr Adressen auf, als der Resolver annimmt.
-      - DNS-Daten beheben; Kandidaten werden nie abgeschnitten.
+      - Der Host löst zu mehr Adressen auf, als der Resolver annimmt, seine
+        CNAME-Kette ist zu lang, oder sie enthält einen Zyklus.
+      - DNS-Daten korrigieren; der Resolver kürzt die Adressliste nie selbst.
     * - :literal:`invalid_target`
-      - Ein entfernter Pfad verletzt die Regeln aus
+      - Ein Pfad auf dem Server verletzt die Regeln aus
         :ref:`connections-usage-paths`.
-      - Aufrufenden Code korrigieren; den Pfad nicht aufweichen.
+      - Aufrufenden Code korrigieren; die Pfadregeln nicht umgehen.
     * - :literal:`option_forbidden`
-      - Ein Timeout oder eine Größengrenze außerhalb des Bereichs, ein
-        leerer Benutzername, Zugangsdaten mit Steuerzeichen oder Überlänge
-        oder eine Senke beziehungsweise Quelle, die kein Stream ist.
-      - Aufrufenden Code korrigieren. Kommt das Konto aus der Umgebung,
-        prüfen, ob dessen Variablen für den Web- oder Workerprozess gesetzt
-        sind: Fehlt eine Variable, bleibt der Benutzername leer.
+      - Ein Timeout oder eine Größengrenze außerhalb des Bereichs, ein leerer
+        Benutzername, etwa weil dem Prozess die Umgebungsvariable fehlt,
+        Zugangsdaten mit Steuerzeichen oder Überlänge oder ein Argument
+        :php:`$sink` oder :php:`$source`, das kein Stream ist. Abgelehnte
+        Zugangsdaten hinterlassen kein Ereignis.
+      - Die Umgebung des Web- oder Workerprozesses prüfen, dann den aufrufenden
+        Code korrigieren.
     * - :literal:`transport_unsupported`
       - Eine Laufzeitvoraussetzung fehlt, die Übertragung ließ sich nicht
         konfigurieren, oder die verbundene Gegenstelle war keine
         freigegebene Adresse.
       - :ref:`connections-operations-requirements` prüfen. Eine
-        abweichende Gegenstelle auf einer unterstützten Laufzeit ist ein
-        Fehler der Extension und zu melden.
+        abweichende Gegenstelle in einer unterstützten Laufzeitumgebung ist
+        ein Fehler der Extension und zu melden.
     * - :literal:`proxy_unsupported`
       - Eine der Variablen :literal:`http_proxy`, :literal:`https_proxy`,
         :literal:`all_proxy`, :literal:`no_proxy`, :literal:`ftp_proxy`
         und :literal:`ftps_proxy`, in beliebiger Groß- und
         Kleinschreibung, hat in der Umgebung des Prozesses einen Wert
-        (Modus :literal:`enforce`). Das lehnt jede Verbindungsart ab,
-        Sockets eingeschlossen.
+        (Modus :literal:`enforce`). Dann wird jede Verbindungsart abgelehnt,
+        auch Sockets.
       - Diese Variablen in der Umgebung des Web- oder Workerprozesses
         suchen; weder die Ablehnung noch
         :literal:`http-guard:connection-check` nennt sie, und
@@ -309,35 +330,35 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
       - Der TLS-Handshake ist gescheitert, das Zertifikat wurde für Host
         oder Adresse des Profils nicht akzeptiert, die CA-Datei war nicht
         verwendbar, oder der Server hat das verlangte TLS-Upgrade
-        verweigert. Vor der Anmeldung kann es auch bedeuten, dass der Server
+        abgelehnt. Vor der Anmeldung kann es auch bedeuten, dass der Server
         nur TLS 1.3 annimmt und libcurl dafür zu alt ist; siehe
         :ref:`connections-operations-requirements`. Nach einer
-        erfolgreichen Anmeldung kann der Server auch die Datei verweigert
+        erfolgreichen Anmeldung kann der Server auch die Datei abgelehnt
         haben; siehe unter der Tabelle.
     * - :literal:`authentication_failed`
       - Der Server hat die Anmeldung abgelehnt.
     * - :literal:`host_key_rejected`
       - Der Schlüsselaustausch in :php:`openSshSocket()` meldete einen
-        Serverschlüssel, der im Profil nicht gepinnt ist, oder keinen
+        Host-Schlüssel, der im Profil nicht gepinnt ist, oder keinen
         Schlüssel. Der Stream ist geschlossen.
     * - :literal:`remote_not_found`
       - Der Server hat die Datei oder die Namensliste nicht ausgeliefert:
-        Sie existiert nicht, oder der Server hat die Auslieferung verweigert.
+        Sie existiert nicht, oder der Server hat die Auslieferung abgelehnt.
     * - :literal:`remote_denied`
-      - Der Server hat einen Upload, ein Löschen oder einen
-        Verzeichniswechsel verweigert, etwa wegen fehlender Rechte, oder er
-        hat während eines Uploads mit dem Code 552 einen vollen Datenträger
-        gemeldet. Ein Verzeichnis, das nicht
-        existiert, wird bei jeder Operation hier gemeldet, ebenso jedes
-        gescheiterte Löschen, auch das einer Datei, die nicht existiert.
+      - Der Server hat einen Upload, ein Löschen oder einen Verzeichniswechsel
+        abgelehnt, etwa wegen fehlender Rechte, oder er hat während eines
+        Uploads mit dem Code 552 einen vollen Datenträger gemeldet. Ein
+        Verzeichnis, das nicht existiert, wird bei jeder Operation hier
+        gemeldet, ebenso jedes gescheiterte Löschen, auch das einer Datei, die
+        nicht existiert.
     * - :literal:`size_limit_exceeded`
       - Es sind mehr Bytes eingetroffen, als :php:`$maxBytes` erlaubt, oder
-        der Server nennt eine größere Datei.
+        der Server nennt eine höhere Dateigröße.
     * - :literal:`transfer_failed`
       - Alles andere: eine unterbrochene Übertragung, eine unerwartete
         Serverantwort, ein Datenträger des Servers, der während eines
-        Uploads voll wurde und mit einem anderen Code gemeldet wird, oder eine lokale Senke oder Quelle, die versagt
-        hat.
+        Uploads voll wurde und mit einem anderen Code gemeldet wird, oder ein
+        eigener Stream, der sich nicht lesen oder beschreiben ließ.
 
 Bei Dateiübertragungen wird die Kategorie aus der libcurl-Fehlernummer
 abgeleitet, die :php:`nativeCode()` liefert. Ein Server entscheidet frei,
@@ -352,25 +373,25 @@ auf diese Anforderung. Die abgelehnte Verbindung trägt in beiden Fällen
 keine Dateidaten.
 
 Manche Server, zum Beispiel ProFTPD, schließen die Datenverbindung von
-:literal:`ftps` und :literal:`ftpes` auch, wenn sie eine Datei verweigern.
+:literal:`ftps` und :literal:`ftpes` auch, wenn sie eine Datei ablehnen.
 libcurl endet dann unter Umständen mit dem abgebrochenen Handshake, bevor es die
 Antwort des Servers liest. Der Download einer Datei, die existiert, die das
 Konto aber nicht lesen darf, wird in diesem Fall als :literal:`tls_failed`
 gemeldet. Überträgt dasselbe Profil andere Dateien, sind zuerst die Rechte des
 Kontos und erst danach das Zertifikat zu prüfen. Ein Upload, den ein solcher
-Server verweigert, kann mit der Policy-Ablehnung :literal:`endpoint_mismatch`
-enden, wenn der Server außerdem in seiner Antwort auf :literal:`PASV` eine
-andere Adresse nennt. Über IPv6 wird ein Upload oder eine Verzeichnisliste, die
-ein solcher Server verweigert, unter Umständen als :literal:`transfer_failed`
-gemeldet. Über IPv4 gilt das auch für eine Verzeichnisliste, die ProFTPD mit
-dem Code 450 verweigert, denn dieser kann auch ein Verzeichnis ohne Dateien
-bedeuten.
+Server ablehnt, kann mit der Ablehnung :literal:`endpoint_mismatch` durch die
+Policy enden, wenn der Server außerdem in seiner Antwort auf :literal:`PASV`
+eine andere Adresse nennt. Über IPv6 wird ein Upload oder eine
+Verzeichnisliste, die ein solcher Server ablehnt, unter Umständen als
+:literal:`transfer_failed` gemeldet. Über IPv4 gilt das auch für eine
+Verzeichnisliste, die ProFTPD mit dem Code 450 ablehnt, denn dieser kann auch
+ein Verzeichnis ohne Dateien bedeuten.
 
 Scheitert der TLS-Handshake der Datenverbindung aus einem anderen Grund, kann
-das bei zwei Einstellungen eines Servers trotzdem wie eine verweigerte Datei
-aussehen. Verweigert der Server :literal:`SIZE` für jede Datei, wird ein
-Download unter Umständen als :literal:`remote_not_found` gemeldet. Nimmt er
-:literal:`EPSV` an und verweigert :literal:`PASV`, wird ein Upload unter
+das bei zwei Einstellungen eines Servers trotzdem wie eine abgelehnte Datei
+aussehen. Lehnt der Server :literal:`SIZE` für jede Datei ab, wird ein Download
+unter Umständen als :literal:`remote_not_found` gemeldet. Nimmt er
+:literal:`EPSV` an und lehnt :literal:`PASV` ab, wird ein Upload unter
 Umständen als :literal:`remote_denied` gemeldet und eine Verzeichnisliste als
 :literal:`remote_not_found`. Scheitert ein Profil so bei jeder Datei, sind
 zuerst das Zertifikat und die TLS-Einstellungen des Servers zu prüfen.
@@ -406,9 +427,9 @@ Die Clients folgen dem globalen :literal:`mode` aus
 
 In jedem Modus gilt: Nur konfigurierte Profile sind nutzbar, die Clientart
 muss passen, Pfade und Zugangsdaten werden geprüft, FTP läuft im passiven
-Modus und verbindet sich nie mit einer Adresse aus der Serverantwort, TLS wird geprüft und
-ist Pflicht, wo das Scheme es sagt, der Serverschlüssel muss in einem
-SSH-Profil gepinnt sein, und kein Proxy wird verwendet. Diese Clients
+Modus und verbindet sich nie mit einer Adresse aus der Serverantwort, TLS wird
+geprüft und ist Pflicht, wo das Schema es sagt, ein SSH-Profil muss den
+Host-Schlüssel pinnen, und kein Proxy wird verwendet. Diese Clients
 verhalten sich daher nie wie ein ungeschützter Client, aber nur
 :literal:`enforce` bindet die Verbindung an die geprüften Adressen.
 
@@ -439,20 +460,21 @@ Eine Verbindung einführen
 Änderungen und Widerruf
 =======================
 
-Ein geändertes oder entferntes Profil wirkt wie jede
-Konfigurationsänderung: nachdem Caches neu aufgebaut und langlebige Worker
-neu gestartet wurden; siehe :ref:`operations-changes`. Die Factory und die
-Clients, die sie erzeugt hat, behalten die Konfiguration, unter der sie
-erzeugt wurden. In einem Worker, der weiterläuft, verwenden sie ein Profil,
-das ein Deployment geändert oder entfernt hat, weiter, bis der Worker neu
-gestartet wird. Eine bereits laufende Operation wird nicht unterbrochen.
+Ein geändertes oder entferntes Profil wirkt wie jede Konfigurationsänderung:
+für Webaufrufe nach wenigen Sekunden oder, wenn OPcache keine Zeitstempel der
+Dateien prüft, erst nach einem Reload von PHP-FPM; in langlebigen Workern nach
+ihrem Neustart. Siehe :ref:`operations-changes`. Die Factory und die Clients,
+die sie erzeugt hat, behalten die Konfiguration, unter der sie erzeugt wurden.
+In einem Worker, der weiterläuft, verwenden sie ein Profil, das ein Deployment
+geändert oder entfernt hat, weiter, bis der Worker neu gestartet wird. Eine
+bereits laufende Operation wird nicht unterbrochen.
 
-Um eine Verbindung zu widerrufen, wird ihr Profil entfernt, ausgerollt, die
-Caches werden neu aufgebaut und die Worker neu gestartet. Ein entferntes
-Profil wird in jedem Modus mit :literal:`grant_invalid` abgelehnt. Ein
-:literal:`expiresAt` in der Vergangenheit lehnt neue Operationen nur im
-Modus :literal:`enforce` ab: Im Modus :literal:`observe` wird das
-abgelaufene Profil als :literal:`would_deny` gemeldet und verbindet
+Um eine Verbindung zu widerrufen, ihr Profil entfernen, die Änderung
+ausrollen, die Caches neu aufbauen und PHP-FPM sowie alle Worker neu starten.
+Ein entferntes Profil wird in jedem Modus mit :literal:`grant_invalid`
+abgelehnt. Ein :literal:`expiresAt` in der Vergangenheit lehnt neue
+Operationen nur im Modus :literal:`enforce` ab: Im Modus :literal:`observe`
+wird das abgelaufene Profil als :literal:`would_deny` gemeldet und verbindet
 trotzdem, im Modus :literal:`disabled` verbindet es ohne Ereignis. Das
 Ändern eines Passworts oder Schlüssels auf dem Server ist ein eigener
 Schritt: Das Profil enthält keine Zugangsdaten.
@@ -469,16 +491,17 @@ Einzuplanende Grenzen
     einem :literal:`tls`-Socket vertraut PHP nur den Zertifizierungsstellen
     dieser Datei, sofern :literal:`openssl.capath` in der :file:`php.ini`
     nicht gesetzt ist. Bei :literal:`ftps` und :literal:`ftpes` ersetzt die
-    Datei die CA-Bündeldatei von libcurl, und das CA-Verzeichnis, mit dem
-    libcurl gebaut wurde, bleibt daneben vertraut; PHP bietet keinen Weg,
-    dieses Verzeichnis abzuschalten. Auf einem solchen Build wird auch ein
-    Zertifikat einer Stelle des Systemspeichers für den Hostnamen des
-    Profils angenommen.
+    Datei die CA-Bündeldatei von libcurl; die Zertifizierungsstellen aus dem
+    CA-Verzeichnis, mit dem libcurl gebaut wurde, gelten weiterhin als
+    vertrauenswürdig. PHP bietet keinen Weg, dieses Verzeichnis abzuschalten.
+    Hat libcurl ein solches Verzeichnis, nimmt der Client für den Hostnamen
+    des Profils auch ein Zertifikat an, das eine Zertifizierungsstelle des
+    Betriebssystems ausgestellt hat.
 *   Im passiven Modus nennt der FTP-Server den Port der Datenverbindung.
-    Der Client verbindet sich nur mit der Adresse der Kontrollverbindung und
+    Der Client verbindet sich nur mit der Adresse der Steuerverbindung und
     im Modus :literal:`enforce` nur mit einem Port innerhalb von
-    :literal:`dataPorts`. In diesem Bereich entscheidet der
-    Server, bei :literal:`ftp`, :literal:`ftpes` und :literal:`ftps`. Bei
+    :literal:`dataPorts`. In diesem Bereich entscheidet der Server, bei
+    :literal:`ftp`, :literal:`ftpes` und :literal:`ftps`. Bei
     :literal:`ftp` erreichen die Bytes eines Uploads den Dienst, der auf dem
     Port lauscht. Bei :literal:`ftps` und :literal:`ftpes` erhält dieser
     Dienst einen TLS-Handshake und keine Dateidaten, sofern er kein
@@ -497,18 +520,18 @@ Einzuplanende Grenzen
     angenommen: Die Übertragung scheitert mit der Exception des Handlers,
     vorher kann aber eine Verbindung zu einem Port außerhalb von
     :literal:`dataPorts` entstehen, weiterhin auf der Adresse der
-    Kontrollverbindung. Sie trägt keine Inhalte eines Uploads, und kein
+    Steuerverbindung. Sie trägt keine Inhalte eines Uploads, und kein
     Ereignis meldet sie. Ein solcher Handler sollte ein Kennzeichen setzen,
     statt eine Exception zu werfen.
 *   Die Proxy-Prüfung liest die Umgebung des PHP-Prozesses. Unter reinem
-    CGI legt der Webserver Request-Header in diese Umgebung, sodass ein
-    Request-Header :literal:`Proxy` zu :literal:`HTTP_PROXY` wird; die
+    CGI legt der Webserver Anfrage-Header in diese Umgebung, sodass ein
+    Anfrage-Header :literal:`Proxy` zu :literal:`HTTP_PROXY` wird; die
     Prüfung lehnt dann im Modus :literal:`enforce` ab. Der Webserver muss
     diesen Header entfernen.
-*   libcurl 8.10.0 bis 8.22.0 kann endlos schleifen, wenn ein FTP-Server
-    eine Antwort nie abschließt; der Timeout der Operation beendet diese
-    Schleife nicht (CVE-2026-92387, korrigiert in 8.14.3, 8.16.2, 8.20.2
-    und 8.23.0). Der Client lehnt diese Versionen nicht ab, weil sich ein
+*   libcurl 8.10.0 bis 8.22.0 kann in eine Endlosschleife geraten, wenn ein
+    FTP-Server eine Antwort nie abschließt; der Timeout der Operation beendet
+    sie nicht (CVE-2026-92387, korrigiert in 8.14.3, 8.16.2, 8.20.2 und
+    8.23.0). Der Client lehnt diese Versionen nicht ab, weil sich ein
     korrigiertes Distributionspaket nicht von einem betroffenen
     unterscheiden lässt. Mit libcurl vor 8.6.0 kann auch ein Server den Timeout
     überdauern, der eine einzige Zeile ohne Ende mit mehreren Gigabit pro
@@ -516,7 +539,7 @@ Einzuplanende Grenzen
     Dateien übertragen, brauchen eine äußere Laufzeitgrenze.
 *   Nachdem :php:`openSocket()` oder :php:`openSshSocket()` zurückgekehrt
     ist, liegt das Protokoll auf dem Stream außerhalb des Guards. Bei SSH
-    vergleicht der Guard den Serverschlüssel, den der Callback
+    vergleicht der Guard den Host-Schlüssel, den der Callback
     zurückgegeben hat; die Prüfung der Signatur des Servers leistet die
     Bibliothek.
 *   :literal:`ftp` und :literal:`tcp` sind nicht verschlüsselt.
