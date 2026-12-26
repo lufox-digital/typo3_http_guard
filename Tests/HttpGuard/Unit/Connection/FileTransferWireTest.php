@@ -108,6 +108,9 @@ final class FileTransferWireTest extends TestCase
         ?array $hosts = null,
         string $username = 'transfer',
     ): FileTransferClientInterface {
+        if ($scheme === 'ftpes' && !self::libcurlHasExplicitTls()) {
+            self::markTestSkipped('The guard refuses ftpes with libcurl before 7.79.0');
+        }
         $this->harness?->restore();
         $this->harness = new ConnectionHarness(array_replace_recursive(
             [
@@ -308,6 +311,9 @@ final class FileTransferWireTest extends TestCase
         // Without a pin the client resolves the target itself, so the target is an address there. The
         // certificate names the host, so TLS is covered in enforce mode.
         foreach ([['ftp', 'none', 'enforce'], ['ftpes', 'explicit', 'enforce'], ['ftps', 'implicit', 'enforce'], ['ftp', 'none', 'observe'], ['ftp', 'none', 'disabled']] as [$scheme, $tls, $mode]) {
+            if ($scheme === 'ftpes' && !self::libcurlHasExplicitTls()) {
+                continue;
+            }
             $server  = $this->server($options + ['tls' => $tls, 'certificate' => $certificate['server'], 'files' => ['/export/ten.bin' => '0123456789']]);
             $target  = $scheme . '://' . ($mode === 'enforce' ? 'files.fixture.test' : '127.0.0.1') . ':' . $server->port;
             $client  = $this->client($server, $scheme, ['target' => $target] + ($scheme === 'ftp' ? [] : ['caFile' => $certificate['authority']]), ['mode' => $mode]);
@@ -402,6 +408,12 @@ final class FileTransferWireTest extends TestCase
         self::assertIsArray($version);
 
         return (string) $version['version'];
+    }
+
+    /** Before 7.79.0 a reply of the server can cancel the upgrade to TLS, so the guard refuses ftpes there. */
+    private static function libcurlHasExplicitTls(): bool
+    {
+        return version_compare(self::libcurlVersion(), '7.79.0', '>=');
     }
 
     public function testASizeInTheOpeningReplyOfAListingIsNotCompared(): void
@@ -699,8 +711,14 @@ final class FileTransferWireTest extends TestCase
     {
         [$server, $profile] = $this->tlsServer('implicit', 'files.fixture.test', $options);
         $client             = $this->client($server, 'ftps', $profile);
-        // libcurl before 7.87.0 starts the handshake after the reply to RETR, so it reads the refusal.
-        $expected = $refused && version_compare(self::libcurlVersion(), '7.87.0', '<') ? ['remote_not_found', 78] : ['tls_failed', 35];
+        $libcurl            = self::libcurlVersion();
+        $expected           = match (true) {
+            // libcurl before 7.87.0 starts the handshake after the reply to RETR, so it reads the refusal.
+            $refused && version_compare($libcurl, '7.87.0', '<') => ['remote_not_found', 78],
+            // This release waits until its time limit when the server has opened a transfer.
+            !$refused && $libcurl === '8.6.0' => ['timeout', 28],
+            default                           => ['tls_failed', 35],
+        };
         self::assertSame($expected, self::outcome(static fn () => $client->download('/export/report.csv', 100)), self::transcript($server->events()));
     }
 
