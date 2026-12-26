@@ -17,6 +17,7 @@
   },
   "require-dev": {
     "netresearch/typo3-ci-workflows": "^1.12 || ^2.0",
+    "nyholm/psr7": "^1.8",
     "phpstan/phpstan": "^2.3",
     "phpunit/phpunit": "^11.5"
   },
