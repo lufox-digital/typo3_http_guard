@@ -169,7 +169,9 @@ directly instead, for example from the cron table of the system:
 
     vendor/bin/typo3 language:update
 
-From TYPO3 14.3.8 on, the task works.
+From TYPO3 14.3.8 on, the guard accepts the task. Whether the command runs
+directly or in the task, the policy judges its requests and can refuse the
+server of the language packs.
 
 .. _operations-rollback:
 
