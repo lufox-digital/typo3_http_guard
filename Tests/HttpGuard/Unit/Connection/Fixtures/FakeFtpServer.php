@@ -34,6 +34,9 @@ declare(strict_types=1);
  *   decoyAddress second address that listens on the port of the data listener and records every
  *                connection it receives
  *   dataCertificate PEM file for the data connections, when it differs from "certificate"
+ *   lateHandshake   answer the ClientHello of a data connection and finish the handshake only after
+ *                300 milliseconds. A client that sends its file and closes the connection meanwhile
+ *                receives the session tickets of TLS 1.3 when it is gone.
  *   acceptTimeout   seconds the server waits for a data connection; 5 unless given
  *   foreignService  the passive reply names the port of a second listener on 127.0.0.1 that is no
  *                   part of the FTP server. It records the first bytes a client sends to it.
@@ -106,10 +109,21 @@ $resolve = static function (string $cwd, string $argument): string {
 
     return '/' . implode('/', $parts);
 };
-$secure = static function ($socket): bool {
+$secure = static function ($socket, bool $late = false): bool {
+    $method = STREAM_CRYPTO_METHOD_TLSv1_2_SERVER | STREAM_CRYPTO_METHOD_TLSv1_3_SERVER;
+    stream_set_blocking($socket, !$late);
+    do {
+        // On a stream that does not block, 0 means that the client has to answer first.
+        $done = @stream_socket_enable_crypto($socket, true, $method);
+        if ($done === 0) {
+            usleep(300000);
+        }
+        $read  = [$socket];
+        $write = $except = null;
+    } while ($done === 0 && stream_select($read, $write, $except, 5) > 0);
     stream_set_blocking($socket, true);
 
-    return @stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLSv1_2_SERVER | STREAM_CRYPTO_METHOD_TLSv1_3_SERVER) === true;
+    return $done === true;
 };
 
 while (true) {
@@ -144,7 +158,8 @@ while (true) {
     $listener   = null;
     $decoy      = null;
     $foreign    = null;
-    $accept     = static function () use (&$listener, &$decoy, &$foreign, &$protected, $record, $secure, $acceptTimeout) {
+    $late       = ($config['lateHandshake'] ?? false) === true;
+    $accept     = static function () use (&$listener, &$decoy, &$foreign, &$protected, $record, $secure, $acceptTimeout, $late) {
         $data = false;
         if (is_resource($listener)) {
             // Wait for the client on the real listener and on the other listeners at the same time.
@@ -191,7 +206,7 @@ while (true) {
             return null;
         }
         stream_set_timeout($data, 10);
-        if ($protected && !$secure($data)) {
+        if ($protected && !$secure($data, $late)) {
             $record(['event' => 'data-tls-handshake-failed']);
             fclose($data);
 
@@ -384,9 +399,10 @@ while (true) {
                     break;
                 }
                 $contents = (string) stream_get_contents($data);
+                $protocol = stream_get_meta_data($data)['crypto']['protocol'] ?? null;
                 fclose($data);
                 $files[$target] = $contents;
-                $record(['event' => 'stored', 'path' => $target, 'bytes' => strlen($contents), 'sha256' => hash('sha256', $contents)] + (strlen($contents) > 100000 ? [] : ['contents' => base64_encode($contents)]));
+                $record(['event' => 'stored', 'path' => $target, 'bytes' => strlen($contents), 'sha256' => hash('sha256', $contents), 'protocol' => $protocol] + (strlen($contents) > 100000 ? [] : ['contents' => base64_encode($contents)]));
                 $reply('226 transfer complete');
                 break;
             case 'NLST':

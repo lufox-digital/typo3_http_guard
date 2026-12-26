@@ -482,6 +482,24 @@ final class FileTransferWireTest extends TestCase
         self::assertSame(['policy', 'option_forbidden'], self::outcome(static fn () => $client->uploadFrom('/export/short.bin', $short, -1)));
     }
 
+    /**
+     * A TLS 1.3 server sends session tickets after the handshake. libcurl before 8.9.0 has closed the
+     * data connection by then, and what it had not sent yet is lost. It therefore uploads over TLS 1.2.
+     */
+    #[DataProvider('tlsVariants')]
+    public function testAnUploadArrivesCompletelyWhenTheSessionTicketsOfTheServerAreLate(string $scheme, string $serverMode): void
+    {
+        [$server, $profile] = $this->tlsServer($serverMode, 'files.fixture.test', ['lateHandshake' => true]);
+        $client             = $this->client($server, $scheme, $profile);
+        $contents           = FakeFtpProcess::generated('late session tickets', 300000);
+        self::assertSame(['none', null], self::outcome(static fn () => $client->upload('/export/large.bin', $contents)), self::transcript($server->events()));
+        $stored = array_values(array_filter($server->events(), static fn (array $event): bool => $event['event'] === 'stored'));
+        self::assertSame(
+            [300000, hash('sha256', $contents), version_compare(self::libcurlVersion(), '8.9.0', '<') ? 'TLSv1.2' : 'TLSv1.3'],
+            [$stored[0]['bytes'], $stored[0]['sha256'], $stored[0]['protocol']],
+        );
+    }
+
     public function testAnEmptyUploadAndAnEmptyDownloadAreOrdinaryTransfers(): void
     {
         $server = $this->server(['files' => self::FILES + ['/export/empty.csv' => '']]);

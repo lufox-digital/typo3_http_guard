@@ -36,6 +36,14 @@ final class ConnectionRuntime
      */
     private const MBEDTLS_UNCHECKED_LITERAL = [0x080500, 0x080700];
 
+    /**
+     * First libcurl release that ends an upload over TLS 1.3 in order. An older one closes the data
+     * connection right after the last byte. The session tickets, which a TLS 1.3 server sends after
+     * the handshake, then meet a closed connection, and the reset that answers them discards what
+     * is still on its way. TLS 1.2 delivers its ticket within the handshake.
+     */
+    private const COMPLETES_TLS_1_3_UPLOADS = 0x080900;
+
     /** Two milliseconds: PHP truncates a connect timeout to whole milliseconds, see spent(). */
     private const TIMER_SLACK_NS = 2000000;
 
@@ -75,6 +83,7 @@ final class ConnectionRuntime
         'CURLFTPMETHOD_MULTICWD',
         'CURL_NETRC_IGNORED',
         'CURL_SSLVERSION_TLSv1_2',
+        'CURL_SSLVERSION_MAX_TLSv1_2',
         'CURL_VERSION_SSL',
     ];
 
@@ -155,6 +164,21 @@ final class ConnectionRuntime
         ) {
             throw new PolicyException('transport_unsupported');
         }
+    }
+
+    /**
+     * Whether an upload over TLS must not negotiate TLS 1.3 with this libcurl. wolfSSL is left out:
+     * libcurl offers no highest version for it and would end every upload before the login.
+     */
+    public static function losesUploadsOverTls13(): bool
+    {
+        $curl = curl_version();
+        if (!is_array($curl) || $curl['version_number'] >= self::COMPLETES_TLS_1_3_UPLOADS) {
+            return false;
+        }
+        $backend = $curl['ssl_version'] ?? null;
+
+        return !is_string($backend) || stripos($backend, 'wolfssl') === false;
     }
 
     /**
