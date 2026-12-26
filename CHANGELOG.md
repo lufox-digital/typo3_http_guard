@@ -9,6 +9,7 @@ After an update without Composer, reload PHP-FPM, flush all caches and then run 
 ### Security
 
 - Require Guzzle `^8.5.5` on the 8.x line in Composer projects. Guzzle 8.0.0 to 8.5.4 can send a request to another host or port than an application has read from the URI of another PSR-7 library ([GHSA-2g6w-c7gx-fxj8](https://github.com/advisories/GHSA-2g6w-c7gx-fxj8)). The guard is not bypassed, because it judges the host and port of the finished request. A check that an application makes itself is exposed. Without Composer, TYPO3 supplies Guzzle, and the runtime still accepts it from 8.2.0 on, because the archives of TYPO3 13.4.36 and 14.3.8 contain that version. An update of TYPO3 to 13.4.42 or 14.3.14 brings Guzzle 8.6.0.
+- Refuse a URL in the request options `verify`, `cert` and `ssl_key` and an FTP URL in `sink` in enforce mode with `option_forbidden`. To look at such a file, PHP logs in to the server of an `ftp://` URL, and nothing had judged that server. An extension that takes one of these options from foreign input could reach an internal server that way. No such URL ever worked there: libcurl reads certificates from local files only, and Guzzle cannot write to an FTP server.
 
 ### Added
 

@@ -17,6 +17,18 @@ The guard is not bypassed, because it judges the finished request, but a check
 of the application itself is. Without Composer, an update of TYPO3 to 13.4.42 or
 14.3.14 brings a corrected Guzzle. See :ref:`installation-requirements`.
 
+Enforce mode refuses a URL in the request options :literal:`verify`,
+:literal:`cert` and :literal:`ssl_key` and an FTP URL in :literal:`sink` with
+:literal:`option_forbidden`. To look at such a file, PHP logs in to the server
+of an :literal:`ftp://` URL, and nothing had judged that server. An extension
+that takes one of these options from foreign input could reach an internal
+server that way. No such URL ever worked there: libcurl reads certificates from
+local files only, and Guzzle cannot write to an FTP server.
+
+Guarded sockets open on 32-bit PHP. :php:`openSocket()` and
+:php:`openSshSocket()` failed there with a :php:`TypeError` before the first
+connection attempt.
+
 Downloads and directory lists over :literal:`ftps` work with libcurl before
 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with
 :literal:`transfer_failed` when the server was vsftpd or ProFTPD in its default
