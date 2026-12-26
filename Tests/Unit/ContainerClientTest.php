@@ -530,6 +530,15 @@ final class ContainerClientTest extends TestCase
         self::assertSame([false, 'configuration_invalid', 3], [$result->payload['protected'], $result->payload['reasonCode'], $result->exitCode]);
     }
 
+    /** The argument is optional. Without its wiring, the command would report on every site that nothing is recorded. */
+    public function testTheDoctorReportsTheRecordingOfTheContainer(): void
+    {
+        $container = $this->container('enforce');
+        $container->set(ConnectionPool::class, $this->createStub(ConnectionPool::class));
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['nr_http_guard']['statisticsEnabled'] = '1';
+        self::assertTrue($container->get(DiagnosticsService::class)->doctor()->payload['statistics']['enabled']);
+    }
+
     public static function usualClientFactory(): GuzzleClientFactory
     {
         return self::clientFactory((new GuzzleClientFactory())->getClient(...));
