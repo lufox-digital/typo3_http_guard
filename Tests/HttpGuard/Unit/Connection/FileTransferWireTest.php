@@ -612,15 +612,19 @@ final class FileTransferWireTest extends TestCase
      * ProFTPD closes the data connection together with the refusal. With TLS, libcurl meets the broken
      * handshake first: a download ends there, and an upload or a listing asks for another passive
      * reply and reads the refusal instead. The category is the same as without TLS.
+     *
+     * @param array<string,string> $refuse
      */
     #[DataProvider('refusals')]
-    public function testARefusedFileHasItsCategoryAlsoWhenTheDataConnectionBreaks(string $scheme, string $tls, string $mode): void
+    public function testARefusedFileHasItsCategoryAlsoWhenTheDataConnectionBreaks(string $scheme, string $tls, string $mode, array $refuse = []): void
     {
         // Outside enforcing mode the operating system resolves the name.
-        [$server, $profile] = $this->tlsServer($tls, 'localhost', ['refuse' => [
-            'SIZE' => '550 no such file',
+        [$server, $profile] = $this->tlsServer($tls, 'localhost', ['refuse' => $refuse + [
+            // A reply has one code, also with several lines or with a number in its text.
+            'TYPE' => "200-the type\r\n200 ok",
+            'SIZE' => "550-not one of the 150 files\r\n550 no such file",
             'RETR' => '550 no such file',
-            'STOR' => '553 could not create file',
+            'STOR' => "553-not one of the 150 names\r\n553 could not create file",
             'NLST' => '550 permission denied',
         ]]);
         $profile['target'] = $scheme . '://localhost:' . $server->port;
@@ -641,6 +645,19 @@ final class FileTransferWireTest extends TestCase
         foreach (['enforce', 'observe', 'disabled'] as $mode) {
             yield 'implicit TLS, ' . $mode => ['ftps', 'implicit', $mode];
         }
+        yield 'implicit TLS, PASV refused as well' => ['ftps', 'implicit', 'enforce', ['PASV' => '550 permission denied']];
+    }
+
+    /** After a refused EPSV libcurl has asked for a passive reply twice and does not do it again. */
+    public function testAMissingFileHasItsCategoryAlsoWhenTheServerRefusesEpsv(): void
+    {
+        [$server, $profile] = $this->tlsServer('implicit', 'files.fixture.test', ['refuse' => [
+            'EPSV' => '550 permission denied',
+            'SIZE' => '550 no such file',
+            'RETR' => '550 no such file',
+        ]]);
+        $client = $this->client($server, 'ftps', $profile);
+        self::assertSame(['remote_not_found', 78], self::outcome(static fn () => $client->download('/export/missing.csv', 10)), self::transcript($server->events()));
     }
 
     /**
@@ -665,6 +682,53 @@ final class FileTransferWireTest extends TestCase
         yield 'an opened transfer after a refused SIZE' => [['refuse' => ['SIZE' => '550 not allowed', 'RETR' => '150 opening data connection']]];
         yield 'a late refusal after a stated size' => [['refuse' => ['RETR' => '550 permission denied']], true];
         yield 'a late refusal by a server without SIZE' => [['size' => false, 'refuse' => ['RETR' => '550 permission denied']], true];
+    }
+
+    /**
+     * The code 55x also answers a passive command that the server does not permit. It says nothing about
+     * the file then, which exists here.
+     *
+     * @param array<string,mixed>          $options
+     * @param array{0:string,1:string|int} $expected
+     */
+    #[DataProvider('refusedPassiveCommands')]
+    public function testARefusedPassiveCommandIsNoRefusalOfTheFile(string $scheme, string $tls, array $options, array $expected): void
+    {
+        [$server, $profile] = $this->tlsServer($tls, 'files.fixture.test', $options);
+        $client             = $this->client($server, $scheme, $profile);
+        foreach ([
+            'download' => static fn () => $client->download('/export/report.csv', 100),
+            'upload'   => static fn () => $client->upload('/export/new.csv', 'x'),
+            'list'     => static fn () => $client->listDirectory('/export'),
+        ] as $operation => $run) {
+            self::assertSame($expected, self::outcome($run), $operation . ' ' . self::transcript($server->events()));
+        }
+        self::assertSame(array_fill(0, 3, ['allow', null]), $this->harness()->outcomes());
+    }
+
+    public static function refusedPassiveCommands(): iterable
+    {
+        yield 'EPSV, and the data port breaks the handshake' => ['ftps', 'implicit', ['refuse' => ['EPSV' => '550 permission denied'], 'brokenData' => true], ['tls_failed', 35]];
+        yield 'EPSV and PASV' => ['ftp', 'none', ['refuse' => ['EPSV' => '550 permission denied', 'PASV' => '550 permission denied']], ['transfer_failed', 13]];
+        yield 'PASV, after EPSV named a closed port' => ['ftp', 'none', ['refuse' => ['PASV' => '550 permission denied'], 'epsvReply' => '229 Entering Extended Passive Mode (|||65535|)'], ['transfer_failed', 13]];
+    }
+
+    /** The data port breaks the handshake before a download gets as far as its file, and PASV is refused. */
+    public function testADownloadThatNeverAskedForItsFileIsNotRefused(): void
+    {
+        [$server, $profile] = $this->tlsServer('implicit', 'files.fixture.test', ['refuse' => ['PASV' => '550 permission denied'], 'brokenData' => true]);
+        $client             = $this->client($server, 'ftps', $profile);
+        // libcurl before 7.87.0 starts the handshake after the reply to RETR and does not ask for PASV.
+        $expected = version_compare(self::libcurlVersion(), '7.87.0', '<') ? ['tls_failed', 35] : ['transfer_failed', 13];
+        self::assertSame($expected, self::outcome(static fn () => $client->download('/export/report.csv', 100)), self::transcript($server->events()));
+    }
+
+    /** Without TLS libcurl reads the reply to RETR. Its own number stays, whatever SIZE was answered with. */
+    public function testTheNumberOfLibcurlStaysWhenItReadsTheRefusal(): void
+    {
+        $server = $this->server(['refuse' => ['SIZE' => '550 not allowed', 'RETR' => '450 file busy']]);
+        $client = $this->client($server);
+        self::assertSame(['remote_not_found', 19], self::outcome(static fn () => $client->download('/export/report.csv', 100)), self::transcript($server->events()));
     }
 
     public function testAnUnreachableServerIsAConnectFailure(): void

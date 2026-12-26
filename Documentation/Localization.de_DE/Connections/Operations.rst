@@ -33,10 +33,17 @@ Laufzeitvoraussetzungen
     eine Session in TLS 1.3 nicht wieder auf, und vsftpd und ProFTPD lehnen
     eine Datenverbindung ohne Wiederaufnahme in der Voreinstellung ab.
     Nimmt der Server nur TLS 1.3 an, enden diese Operationen vor der
-    Anmeldung mit :literal:`tls_failed`. Mit libcurl 8.6.0 kann ein Download
-    oder eine Verzeichnisliste über :literal:`ftps` oder :literal:`ftpes`
-    stehen bleiben und mit :literal:`timeout` enden, zum Beispiel mit
-    vsftpd. Das ist ein Fehler allein dieser Version von libcurl.
+    Anmeldung mit :literal:`tls_failed`. Das geschieht auch bei einem
+    Server, der für sein Zertifikat kein TLS 1.2 anbietet. Ein Beispiel ist
+    vsftpd 3.0.5 unter Alpine Linux 3.22 mit einem ECDSA-Zertifikat und ohne
+    die Einstellung :literal:`ssl_ciphers`. In einem Test mit diesem Server
+    half jede dieser Änderungen: :literal:`ssl_ciphers=HIGH` setzen, ein
+    RSA-Zertifikat verwenden oder PHP mit einem neueren libcurl betreiben
+    (getestet mit 8.14.1).
+*   Mit libcurl 8.6.0 kann ein Download oder eine Verzeichnisliste über
+    :literal:`ftps` oder :literal:`ftpes` stehen bleiben und mit
+    :literal:`timeout` enden, zum Beispiel mit vsftpd. Das ist ein Fehler
+    allein dieser Version von libcurl.
 *   Ein Profil, zu dessen freigegebenen Adressen eine IPv6-Adresse gehört,
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden
@@ -352,9 +359,13 @@ andere Adresse nennt. Über IPv6 wird ein Upload oder eine Verzeichnisliste, die
 ein solcher Server verweigert, unter Umständen als :literal:`transfer_failed`
 gemeldet.
 
-Manche Server verweigern den Befehl :literal:`SIZE` für jede Datei. Scheitert
-dort der TLS-Handshake der Datenverbindung, wird ein Download unter Umständen
-als :literal:`remote_not_found` gemeldet, obwohl die Datei existiert.
+Scheitert der TLS-Handshake der Datenverbindung aus einem anderen Grund, kann
+das bei zwei Einstellungen eines Servers trotzdem wie eine verweigerte Datei
+aussehen. Verweigert der Server :literal:`SIZE` für jede Datei, wird ein
+Download unter Umständen als :literal:`remote_not_found` gemeldet. Nimmt er
+:literal:`EPSV` an und verweigert :literal:`PASV`, wird ein Upload unter
+Umständen als :literal:`remote_denied` gemeldet und eine Verzeichnisliste als
+:literal:`remote_not_found`.
 
 .. _connections-operations-modes:
 

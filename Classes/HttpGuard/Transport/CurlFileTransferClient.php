@@ -252,8 +252,8 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         // The engine reports its own decision; everything around it is reported by local().
         $plan    = $this->plan();
         $replies = $this->context->mode === 'disabled' ? null : new FtpReplyCheck($plan?->addresses, $profile->dataPorts ?? FtpReplyCheck::DEFAULT_DATA_PORTS);
-        $denied  = false;
-        $handle  = $this->local(function () use ($operation, $path, $size, $write, $read, $inspect, $profile, $plan, $replies, &$denied) {
+        $codes   = '';
+        $handle  = $this->local(function () use ($operation, $path, $size, $write, $read, $inspect, $profile, $plan, $replies, &$codes) {
             $options = FileTransferOptions::build(
                 $operation,
                 $profile,
@@ -269,10 +269,10 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                 $options[CURLOPT_READFUNCTION] = static fn (mixed $handle, mixed $stream, int $length): string => $read($length);
             }
             $enforced                        = $plan instanceof PinnedConnectionPlan;
-            $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced, $inspect, &$denied): int {
-                // 55x refuses a file. The replies with 22x concern a connection and say nothing about it.
-                if (preg_match('/^(?!22)\d{3} /', $chunk) === 1) {
-                    $denied = str_starts_with($chunk, '55');
+            $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced, $inspect, &$codes): int {
+                // The last line of a reply has a space behind its code.
+                if (preg_match('/^\d{3} /', $chunk, $code) === 1) {
+                    $codes .= $code[0];
                 }
                 $peer = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
                 if ($replies instanceof FtpReplyCheck && !$replies->accepts($chunk, is_string($peer) ? $peer : '') && $enforced) {
@@ -319,9 +319,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
         }
         if (!$succeeded || $errno !== 0) {
-            // With the file, some servers refuse the TLS handshake of the data connection. libcurl then ends
-            // with that handshake, or takes the refusal for the answer to the passive command it repeats.
-            if ($denied && in_array($errno, [CURLE_SSL_CONNECT_ERROR, CURLE_FTP_WEIRD_PASV_REPLY], true)) {
+            if ($this->refusesFile($operation, $errno, $codes)) {
                 // The numbers that libcurl has for a refused transfer.
                 $errno = match ($operation) {
                     'upload' => 25,
@@ -331,6 +329,23 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
             throw OutboundConnectionException::forTransferError($errno);
         }
+    }
+
+    /**
+     * Whether the server refused the file although libcurl names another cause. Some servers close the data
+     * connection together with the refusal, which breaks its TLS handshake. A download ends there, and what
+     * libcurl has read last is the reply to SIZE. For an upload or a listing libcurl asks for another
+     * passive reply and takes the refusal for it.
+     *
+     * The first reply that concerns the file comes behind the passive reply and the one to TYPE. A 55x
+     * before them answers another command, such as EPSV. A 1xx behind it opens the transfer.
+     *
+     * @param string $codes The codes of all replies in their order, each with a space behind it
+     */
+    private function refusesFile(string $operation, int $errno, string $codes): bool
+    {
+        return $errno === ($operation === 'download' ? CURLE_SSL_CONNECT_ERROR : CURLE_FTP_WEIRD_PASV_REPLY)
+            && preg_match('/22[79] 2\d\d 55\d (?!1)/', $codes) === 1;
     }
 
     /** Enforcing mode plans and pins. Observing mode evaluates and reports. Disabled mode does neither. */

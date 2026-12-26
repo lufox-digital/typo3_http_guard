@@ -17,6 +17,11 @@ After an update without Composer, flush all caches at once and then run `extensi
 
 The control center changes no policy decision and no entry of the decision log. The module only sees requests that pass through the guard; it cannot detect connections that bypass it.
 
+### Fixed
+
+- Complete downloads and directory lists over `ftps` with libcurl before 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with `transfer_failed` when the server was vsftpd or ProFTPD in its default setting: this libcurl does not resume a session in TLS 1.3, and such a server then refuses the data connection. These operations use TLS 1.2 there now. With a server that accepts only TLS 1.3 they end with `tls_failed` before the login.
+- Report a file that the server refuses over `ftps` or `ftpes` as `remote_not_found` or `remote_denied` also when the server closes the data connection together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing file as `tls_failed` and a refused upload or directory list as `transfer_failed`.
+
 ## [0.2.0] - 2026-12-26
 
 Security and feature release: it closes ways around the policy and binds FTP, FTPS and socket connections through connection profiles. Unless an entry names a narrower range, the weaknesses under *Security* affect every release from 0.1.0 to 0.1.5. The extension remains an alpha for evaluation.
