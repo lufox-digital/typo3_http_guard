@@ -213,9 +213,10 @@ the container during its own setup, an update from 0.1.5 ends with the error
 :literal:`Call to undefined method` for :php:`guardLayers()`. The request is not
 sent and the site keeps running, but the setup of the other extension is
 incomplete. Flush all caches, then deactivate the other extension in the
-Extension Manager and activate it again. The command :literal:`extension:setup`
-does not repeat all steps of an activation. To avoid the error, update HTTP
-Guard on its own first, flush the caches and then install the other extension.
+Extension Manager and activate it again, together with the extensions that
+depend on it. The command :literal:`extension:setup` does not repeat all steps
+of an activation. To avoid the error, update HTTP Guard on its own first, flush
+the caches and then install the other extension.
 
 The way back to an earlier version needs steps 1 to 3. Until then every page
 and every command that needs the HTTP client in the container, a bound client or

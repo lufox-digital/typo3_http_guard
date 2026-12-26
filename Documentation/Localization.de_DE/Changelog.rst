@@ -41,7 +41,8 @@ Ein anderes Paket darf den Service
 :php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
 übernehmen. Bisher startete TYPO3 dann nicht: Jede Seite und fast jeder Befehl
 endete mit :literal:`configuration_invalid`, in allen drei Modi, obwohl eine
-solche Factory nur Request-Objekte erzeugt. Siehe :ref:`adr-0016-callers`.
+solche Factory nur Request-Objekte erzeugt. Siehe
+:ref:`adr-0016-decision`.
 
 Ist die TYPO3-Einstellung :literal:`HTTP.allow_redirects` :php:`null`, wird wie
 ohne den Guard keinem Redirect gefolgt. Der Modus :literal:`enforce` ersetzte
