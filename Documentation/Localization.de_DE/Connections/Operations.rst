@@ -351,7 +351,9 @@ Server verweigert, kann mit der Policy-Ablehnung :literal:`endpoint_mismatch`
 enden, wenn der Server außerdem in seiner Antwort auf :literal:`PASV` eine
 andere Adresse nennt. Über IPv6 wird ein Upload oder eine Verzeichnisliste, die
 ein solcher Server verweigert, unter Umständen als :literal:`transfer_failed`
-gemeldet.
+gemeldet. Über IPv4 gilt das auch für eine Verzeichnisliste, die ProFTPD mit
+dem Code 450 verweigert, denn dieser kann auch ein Verzeichnis ohne Dateien
+bedeuten.
 
 Scheitert der TLS-Handshake der Datenverbindung aus einem anderen Grund, kann
 das bei zwei Einstellungen eines Servers trotzdem wie eine verweigerte Datei
@@ -359,7 +361,8 @@ aussehen. Verweigert der Server :literal:`SIZE` für jede Datei, wird ein
 Download unter Umständen als :literal:`remote_not_found` gemeldet. Nimmt er
 :literal:`EPSV` an und verweigert :literal:`PASV`, wird ein Upload unter
 Umständen als :literal:`remote_denied` gemeldet und eine Verzeichnisliste als
-:literal:`remote_not_found`.
+:literal:`remote_not_found`. Scheitert ein Profil so bei jeder Datei, sind
+zuerst das Zertifikat und die TLS-Einstellungen des Servers zu prüfen.
 
 .. _connections-operations-modes:
 
@@ -496,9 +499,10 @@ Einzuplanende Grenzen
     Schleife nicht (CVE-2026-92387, korrigiert in 8.14.3, 8.16.2, 8.20.2
     und 8.23.0). Der Client lehnt diese Versionen nicht ab, weil sich ein
     korrigiertes Distributionspaket nicht von einem betroffenen
-    unterscheiden lässt. libcurl ist aktuell zu halten, und
-    Kommandozeilenjobs, die Dateien übertragen, brauchen eine äußere
-    Laufzeitgrenze.
+    unterscheiden lässt. Mit libcurl vor 8.6.0 kann auch ein Server den Timeout
+    überdauern, der eine einzige Zeile ohne Ende mit mehreren Gigabit pro
+    Sekunde sendet. libcurl ist aktuell zu halten, und Kommandozeilenjobs, die
+    Dateien übertragen, brauchen eine äußere Laufzeitgrenze.
 *   Nachdem :php:`openSocket()` oder :php:`openSshSocket()` zurückgekehrt
     ist, liegt das Protokoll auf dem Stream außerhalb des Guards. Bei SSH
     vergleicht der Guard den Serverschlüssel, den der Callback

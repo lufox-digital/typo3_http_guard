@@ -19,12 +19,13 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, TargetNormalizer};
+use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, TargetNormalizer};
 use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
 use Netresearch\NrHttpGuard\Client\EndpointClientFactory;
 use Netresearch\NrHttpGuard\Client\PublicFetchClient;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
+use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
@@ -213,6 +214,17 @@ final class CoreCallsTest extends TestCase
                 self::assertSame($reason, $refused->reasonCode());
             }
         }
+        // The HTTP client of this container has no guard while TYPO3 boots.
+        $doctor = (new DiagnosticsService(
+            $fixture->loader,
+            $fixture->boot,
+            new LegacyConfigurationInventory(),
+            static fn (): MiddlewareRegistry => $fixture->middleware,
+            static fn (): PolicyEngine => $fixture->engine,
+            static fn (): PolicyRegistry => $fixture->policy,
+            $fixture->clock,
+        ))->doctor();
+        self::assertSame([3, false, 'configuration_invalid'], [$doctor->exitCode, $doctor->payload['protected'], $doctor->payload['reasonCode']]);
     }
 
     /**

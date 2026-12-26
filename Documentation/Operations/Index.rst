@@ -35,7 +35,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
       - Actual versions, registry, cURL, proxy variable names and declared
         coverage. :literal:`protected` applies only in supported enforce
         mode without a proxy conflict, and only when TYPO3's client factory
-        creates clients that contain the handlers of the guard.
+        creates clients that contain the handlers of the guard. After an update
+        from 0.2.0 or earlier, it applies only once the caches have been
+        flushed; see :ref:`installation-update`.
     * - :literal:`legacy-report`
       - Inventory of existing HTTP contexts, host lists and options.
         Does not create profiles or automatic permissions.

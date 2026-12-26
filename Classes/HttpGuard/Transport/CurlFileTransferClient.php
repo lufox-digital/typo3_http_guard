@@ -252,10 +252,12 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             return $profile;
         }, $correlationId);
         // The engine reports its own decision; everything around it is reported by local().
-        $plan    = $this->plan($correlationId);
-        $replies = $this->context->mode === 'disabled' ? null : new FtpReplyCheck($plan?->addresses, $profile->dataPorts ?? FtpReplyCheck::DEFAULT_DATA_PORTS);
-        $codes   = '';
-        $handle  = $this->local(function () use ($operation, $path, $size, $write, $read, $inspect, $profile, $plan, $replies, &$codes) {
+        $plan     = $this->plan($correlationId);
+        $replies  = $this->context->mode === 'disabled' ? null : new FtpReplyCheck($plan?->addresses, $profile->dataPorts ?? FtpReplyCheck::DEFAULT_DATA_PORTS);
+        $codes    = '';
+        $expired  = false;
+        $deadline = ConnectionRuntime::deadline(hrtime(true), $this->timeoutMs);
+        $handle   = $this->local(function () use ($operation, $path, $size, $write, $read, $inspect, $profile, $plan, $replies, $deadline, &$codes, &$expired) {
             $options = FileTransferOptions::build(
                 $operation,
                 $profile,
@@ -271,7 +273,13 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                 $options[CURLOPT_READFUNCTION] = static fn (mixed $handle, mixed $stream, int $length): string => $read($length);
             }
             $enforced                        = $plan instanceof PinnedConnectionPlan;
-            $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced, $inspect, &$codes): int {
+            $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced, $inspect, $deadline, &$codes, &$expired): int {
+                // libcurl before 8.6.0 does not look at its own time limit while more lines of a reply arrive.
+                if (hrtime(true) >= $deadline) {
+                    $expired = true;
+
+                    return -1;
+                }
                 // The last line of a reply has a space behind its code.
                 if (preg_match('/^\d{3} /', $chunk, $code) === 1) {
                     $codes .= $code[0];
@@ -321,7 +329,9 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
         }
         if (!$succeeded || $errno !== 0) {
-            if ($this->refusesFile($operation, $errno, $codes)) {
+            if ($expired && $errno === CURLE_WRITE_ERROR) {
+                $errno = CURLE_OPERATION_TIMEDOUT;
+            } elseif ($this->refusesFile($operation, $errno, $codes)) {
                 // The numbers that libcurl has for a refused transfer.
                 $errno = match ($operation) {
                     'upload' => 25,

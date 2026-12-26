@@ -22,6 +22,7 @@ use Netresearch\HttpGuard\Transport\ConnectionRuntime;
 use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Psr\Container\ContainerInterface;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
@@ -41,6 +42,7 @@ final readonly class DiagnosticsService
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
         private ?GuzzleClientFactory $clientFactory = null,
+        private ?ContainerInterface $container = null,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -85,8 +87,10 @@ final readonly class DiagnosticsService
             } catch (PolicyException) {
                 $supported = false;
             }
+            // TYPO3 built this container from the files of an earlier version, so its HTTP client may send without the guard.
+            $outdated = $this->container?->has('nr_http_guard.guarded_clients') !== true;
             // The request factory and the container take their clients from this service, so nothing judges those requests.
-            $bypassed = $this->clientFactory instanceof GuzzleClientFactory && !MiddlewareRegistry::guardsClientsOf($this->clientFactory);
+            $bypassed = $outdated || $this->clientFactory instanceof GuzzleClientFactory && !MiddlewareRegistry::guardsClientsOf($this->clientFactory);
             $code     = !$supported || $hasProxy || $bypassed ? 3 : ($protected ? 0 : 2);
 
             return new DiagnosticResult(
