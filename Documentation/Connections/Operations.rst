@@ -30,10 +30,15 @@ Runtime requirements
     example on RHEL 8. Such a libcurl does not resume a session in TLS 1.3,
     and by default vsftpd and ProFTPD refuse a data connection that does
     not. If the server accepts only TLS 1.3, these operations end with
-    :literal:`tls_failed` before the login. With libcurl 8.6.0, a download
-    or a directory list over :literal:`ftps` or :literal:`ftpes` can stall
-    and end with :literal:`timeout`, for example with vsftpd. That is a
-    fault of this libcurl release alone.
+    :literal:`tls_failed` before the login. The same happens with a server
+    that offers no TLS 1.2 for its certificate. An example is vsftpd 3.0.5
+    on Alpine Linux 3.22 with an ECDSA certificate and without the setting
+    :literal:`ssl_ciphers`. Each of these changes solved it in a test with
+    this server: set :literal:`ssl_ciphers=HIGH`, use an RSA certificate, or
+    run PHP with a newer libcurl (tested with 8.14.1).
+*   With libcurl 8.6.0, a download or a directory list over :literal:`ftps`
+    or :literal:`ftpes` can stall and end with :literal:`timeout`, for
+    example with vsftpd. That is a fault of this libcurl release alone.
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the
