@@ -1,4 +1,4 @@
-<!-- Last Updated: 2026-12-25 | Last verified: 2026-12-25 -->
+<!-- Last Updated: 2026-12-26 | Last verified: 2026-12-26 -->
 # HTTP Guard agent guide
 
 ## Overview

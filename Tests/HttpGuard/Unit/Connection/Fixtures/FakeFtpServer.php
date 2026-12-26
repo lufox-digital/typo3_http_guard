@@ -44,6 +44,7 @@ declare(strict_types=1);
  *                it out. With RETR, STOR and NLST it also closes the data connection, without a TLS
  *                handshake and a moment before the reply, or a moment after it when the reply opens
  *                the transfer (1xx).
+ *   brokenData   end each data connection after its first bytes, before a command for a transfer comes
  *   user, password, files (path => contents), directories (list of paths)
  *
  * Every accepted connection on a passive listener is recorded as "data-contact" before anything
@@ -159,7 +160,23 @@ while (true) {
     $decoy      = null;
     $foreign    = null;
     $late       = ($config['lateHandshake'] ?? false) === true;
-    $accept     = static function () use (&$listener, &$decoy, &$foreign, &$protected, $record, $secure, $acceptTimeout, $late) {
+    // Ends the data connection without a TLS handshake.
+    $break = static function () use (&$listener, &$protected, $record, $acceptTimeout): void {
+        $data = @stream_socket_accept($listener, $acceptTimeout);
+        if (is_resource($data)) {
+            $record(['event' => 'data-contact']);
+            if ($protected) {
+                // Closed with an unread ClientHello, the connection ends with a reset, as with ProFTPD.
+                $read  = [$data];
+                $write = $except = null;
+                stream_select($read, $write, $except, 2);
+            }
+            fclose($data);
+        }
+        fclose($listener);
+        $listener = null;
+    };
+    $accept = static function () use (&$listener, &$decoy, &$foreign, &$protected, $record, $secure, $acceptTimeout, $late) {
         $data = false;
         if (is_resource($listener)) {
             // Wait for the client on the real listener and on the other listeners at the same time.
@@ -279,19 +296,7 @@ while (true) {
                 usleep(200000);
             }
             if (in_array($verb, ['RETR', 'STOR', 'NLST'], true) && is_resource($listener)) {
-                $data = @stream_socket_accept($listener, $acceptTimeout);
-                if (is_resource($data)) {
-                    $record(['event' => 'data-contact']);
-                    if ($protected) {
-                        // Closed with an unread ClientHello, the connection ends with a reset, as with ProFTPD.
-                        $read  = [$data];
-                        $write = $except = null;
-                        stream_select($read, $write, $except, 2);
-                    }
-                    fclose($data);
-                }
-                fclose($listener);
-                $listener = null;
+                $break();
                 usleep(200000);
             }
             $reply($opens ? '425 no data connection' : $refusal);
@@ -348,11 +353,12 @@ while (true) {
                     $bound   = (string) stream_socket_get_name($foreign, false);
                     $port    = (int) substr($bound, strrpos($bound, ':') + 1);
                 }
-                if ($verb === 'EPSV') {
-                    $reply(str_replace('PORT', (string) $port, (string) ($config['epsvReply'] ?? '229 Entering Extended Passive Mode (|||PORT|)')));
-                    break;
+                $reply($verb === 'EPSV'
+                    ? str_replace('PORT', (string) $port, (string) ($config['epsvReply'] ?? '229 Entering Extended Passive Mode (|||PORT|)'))
+                    : '227 Entering Passive Mode (' . str_replace('.', ',', $announce) . ',' . intdiv($port, 256) . ',' . $port % 256 . ')');
+                if (($config['brokenData'] ?? false) === true) {
+                    $break();
                 }
-                $reply('227 Entering Passive Mode (' . str_replace('.', ',', $announce) . ',' . intdiv($port, 256) . ',' . $port % 256 . ')');
                 break;
             case 'SIZE':
                 $target = $resolve($cwd, $argument);
