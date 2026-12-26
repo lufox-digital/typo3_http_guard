@@ -21,8 +21,12 @@ verweigert, wird auch dann als :literal:`remote_not_found` oder
 :literal:`remote_denied` gemeldet, wenn der Server die Datenverbindung zusammen
 mit seiner Ablehnung schließt, wie es ProFTPD tut. Mit libcurl ab 7.87.0 meldete
 0.2.0 den Download einer fehlenden Datei als :literal:`tls_failed` und einen
-verweigerten Upload oder eine verweigerte Verzeichnisliste als
+verweigerten Upload oder eine mit dem Code 550 verweigerte Verzeichnisliste als
 :literal:`transfer_failed`. Siehe :ref:`connections-operations-failures`.
+
+Der Timeout einer Dateiübertragung gilt auch dann, wenn der Server die Zeilen
+einer Antwort ohne Ende sendet. Mit libcurl vor 8.6.0 konnte ein solcher Server
+den Client in 0.2.0 festhalten, solange er sendete, bei voller Prozessorlast.
 
 .. _changelog-020:
 

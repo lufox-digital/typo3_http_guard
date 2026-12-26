@@ -7,7 +7,8 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 ### Fixed
 
 - Complete downloads and directory lists over `ftps` with libcurl before 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with `transfer_failed` when the server was vsftpd or ProFTPD in its default setting: this libcurl does not resume a session in TLS 1.3, and such a server then refuses the data connection. These operations use TLS 1.2 there now. With a server that accepts only TLS 1.3 they end with `tls_failed` before the login.
-- Report a file that the server refuses over `ftps` or `ftpes` as `remote_not_found` or `remote_denied` also when the server closes the data connection together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing file as `tls_failed` and a refused upload or directory list as `transfer_failed`.
+- Report a file that the server refuses over `ftps` or `ftpes` as `remote_not_found` or `remote_denied` also when the server closes the data connection together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing file as `tls_failed`, and a refused upload or a directory list refused with the code 550 as `transfer_failed`.
+- Keep the timeout of a file transfer when the server sends the lines of a reply without end. With libcurl before 8.6.0, such a server could hold the client in 0.2.0 for as long as it sent, at full processor load.
 
 ## [0.2.0] - 2026-12-26
 

@@ -20,8 +20,13 @@ A file that the server refuses over :literal:`ftps` or :literal:`ftpes` is
 reported as :literal:`remote_not_found` or :literal:`remote_denied` also when
 the server closes the data connection together with its refusal, as ProFTPD
 does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing
-file as :literal:`tls_failed` and a refused upload or directory list as
-:literal:`transfer_failed`. See :ref:`connections-operations-failures`.
+file as :literal:`tls_failed`, and a refused upload or a directory list refused
+with the code 550 as :literal:`transfer_failed`. See
+:ref:`connections-operations-failures`.
+
+The timeout of a file transfer holds when the server sends the lines of a reply
+without end. With libcurl before 8.6.0, such a server could hold the client in
+0.2.0 for as long as it sent, at full processor load.
 
 .. _changelog-020:
 
