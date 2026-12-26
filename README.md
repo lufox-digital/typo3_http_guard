@@ -389,7 +389,7 @@ The [security chapter](Documentation/Security/Index.rst) has the complete list.
 | --- | --- |
 | TYPO3 | 13.4 from 13.4.12 or 14 from 14.3.0; without Composer from 13.4.34 or 14.3.6 |
 | PHP | 8.2 or newer; the TYPO3 version in use may require more |
-| Guzzle | 7 from 7.15.2 or 8 from 8.2 |
+| Guzzle | 7 from 7.15.2 or 8 from 8.5.5; without Composer, TYPO3 supplies it, 8 from 8.2.0 |
 | PHP extension `curl` | with `curl_multi_exec` and libcurl 7.59.0 or newer; for file transfers 7.60.0 with FTP support, for `ftpes` 7.79.0 |
 | PHP extension `openssl` | only for `tls` sockets |
 | DNS | servers that the PHP processes can reach, or static host entries in the policy |

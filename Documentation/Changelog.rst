@@ -16,6 +16,13 @@ all steps. TYPO3 keeps its former service container, which does not fit the new
 files, so the website and the backend answer with HTTP 500 until the flush. The
 command :literal:`cache:flush` and the Install Tool still work.
 
+On the 8.x line of Guzzle, Composer installs 8.5.5 or later. Guzzle 8.0.0 to
+8.5.4 can send a request to another host or port than an application has read
+from the URI of another PSR-7 library
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_).
+The guard is not bypassed, because it judges the finished request, but a check
+of the application itself is. Without Composer, an update of TYPO3 to 13.4.42 or
+14.3.14 brings a corrected Guzzle. See :ref:`installation-requirements`.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,

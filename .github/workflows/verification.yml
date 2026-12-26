@@ -115,7 +115,7 @@ jobs:
             coverage-id: latest-core13-g7
           - php: '8.3'
             core: '^13.4.12'
-            guzzle: '^8.2'
+            guzzle: '^8.5.5'
             promises: '^3.0.2'
             psr7: '^3.1'
             coverage-id: latest-core13-g8
@@ -129,7 +129,7 @@ jobs:
             coverage-id: latest-core14-g7
           - php: '8.6'
             core: '^14.3'
-            guzzle: '^8.2'
+            guzzle: '^8.5.5'
             promises: '^3.0.2'
             psr7: '^3.1'
             coverage-id: latest-core14-g8

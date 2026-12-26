@@ -472,8 +472,10 @@ Modus nie von selbst.
 
 Um zum letzten funktionierenden Stand zurückzukehren, die vorherige Policy, die
 Extension und den Dependency-Lock gemeinsam wiederherstellen. Eine Version vor
-0.2.0 weist eine Policy mit :literal:`connections` zurück. Danach die Caches neu
-aufbauen, PHP-FPM und alle langlebigen Worker neu starten und die drei
+0.2.0 weist eine Policy mit :literal:`connections` zurück und kennt
+:php:`ConnectionClientFactoryInterface` nicht; :ref:`installation-update` nennt,
+was vorher zu ändern ist. Danach die Caches neu aufbauen, PHP-FPM und alle
+langlebigen Worker neu starten und die drei
 Testanfragen aus Schritt 5 wiederholen. In einer Installation ohne Composer
 antwortet die Website mit HTTP 500, bis die Caches geleert sind; siehe
 :ref:`installation-update`. Auch der Wechsel des Modus auf :literal:`observe`

@@ -120,7 +120,7 @@ Auf einen Blick
         Verbindungsprofile. Siehe auch :ref:`security-coverage`.
     * - Unterstützte Versionen
       - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
-        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`; ohne Composer TYPO3
+        :literal:`^7.15.2 || ^8.5.5`, :literal:`ext-curl`; ohne Composer TYPO3
         ab 13.4.34 oder 14.3.6. Einzelheiten: :ref:`compatibility`.
     * - Modi
       - :literal:`enforce` (Standard), :literal:`observe` und

@@ -66,10 +66,11 @@ Deklarierte Versionsbedingungen
         :php:`RequestFactory::request()` das Argument
         :literal:`$context` annimmt.
     * - :literal:`guzzlehttp/guzzle`
-      - :literal:`^7.15.2 || ^8.2`
+      - :literal:`^7.15.2 || ^8.5.5`
       - Die passenden Hauptversionen von Promises und PSR-7 sind
         erforderlich. TYPO3 selbst erlaubt Guzzle 8 erst ab 13.4.35 und
-        14.3.7; mit älteren Releases installiert Composer Guzzle 7.
+        14.3.7; mit älteren Releases installiert Composer Guzzle 7. Guzzle
+        8.0.0 bis 8.5.4 ist ausgeschlossen; siehe :ref:`compatibility-guzzle`.
     * - :literal:`guzzlehttp/promises`
       - :literal:`^2.5.1 || ^3.0.2`
       - Hauptversion 2 gehört zu Guzzle 7, Hauptversion 3 zu Guzzle 8.
@@ -112,6 +113,25 @@ Kompatible Patch- und Minor-Updates innerhalb dieser Bereiche erfordern
 kein neues HTTP-Guard-Release. Eine Bedingung besagt, was Composer
 installieren darf. Sie besagt nicht, dass jede Kombination innerhalb des
 Bereichs getestet wurde; siehe :ref:`compatibility-ci`.
+
+.. _compatibility-guzzle:
+
+Guzzle 8.0.0 bis 8.5.4
+----------------------
+
+Diese Versionen können eine Anfrage an einen anderen Host oder Port senden, als
+eine Anwendung aus der URI einer anderen PSR-7-Bibliothek gelesen hat
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_).
+HTTP Guard beurteilt den Server, den Guzzle kontaktiert; seine Policy wird also
+nicht umgangen. Umgehen lässt sich eine Prüfung, die eine Anwendung vor dem
+Senden selbst vornimmt. Composer installiert Guzzle 8 deshalb erst ab 8.5.5.
+
+Ohne Composer liefert TYPO3 Guzzle mit, und HTTP Guard nimmt es ab 8.2.0 an. Die
+offiziellen Pakete von TYPO3 13.4.36 bis 13.4.40 und 14.3.8 bis 14.3.12
+enthalten eine betroffene Version: auf 13.4.41 oder 14.3.13 oder neuer
+aktualisieren. Guzzle 7 betrifft diese Schwachstelle nicht. Andere
+Sicherheitsmeldungen betreffen es aber, deshalb TYPO3 in jedem Fall aktuell
+halten.
 
 .. _compatibility-runtime:
 
@@ -220,9 +240,9 @@ Der Workflow :file:`.github/workflows/verification.yml` konfiguriert die
 nativen Transporttests. Zwei Matrixeinträge legen TYPO3 14.3.14 mit Guzzle
 7.19.1 und 8.8.1 auf PHP 8.5 fest. Vier weitere installieren die jeweils
 neuesten kompatiblen Versionen: TYPO3 :literal:`^13.4.12` mit Guzzle
-:literal:`^7.15.2` auf PHP 8.2 und mit :literal:`^8.2` auf PHP 8.3 sowie TYPO3
+:literal:`^7.15.2` auf PHP 8.2 und mit :literal:`^8.5.5` auf PHP 8.3 sowie TYPO3
 :literal:`^14.3` mit Guzzle :literal:`^7.15.2` auf PHP 8.4 und mit
-:literal:`^8.2` auf PHP 8.6.
+:literal:`^8.5.5` auf PHP 8.6.
 
 Eine Workflow-Konfiguration beschreibt, was getestet wird, belegt aber
 nicht, dass ein bestimmter Lauf erfolgreich war. Die Ergebnisse der Pipeline

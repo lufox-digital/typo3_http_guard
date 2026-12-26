@@ -7,7 +7,7 @@
     "typo3/cms-fluid": "13.4.42",
     "guzzlehttp/guzzle": "8.8.1",
     "guzzlehttp/promises": "3.2.0",
-    "guzzlehttp/psr7": "3.7.0",
+    "guzzlehttp/psr7": "3.6.2",
     "netresearch/nr-http-guard": "dev-main"
   },
   "config": {
