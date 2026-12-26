@@ -8,8 +8,8 @@ Die öffentlichen Schnittstellen liegen im Namespace
 :php:`Lufox\HttpGuard` und werden als TYPO3-Services bereitgestellt,
 wie die HTTP-Clients in :ref:`api`. In eigenen Services
 :php:`ConnectionClientFactoryInterface` injizieren; die Clients nicht selbst
-erzeugen. Die Beispiele dieses Kapitels wurden zuletzt am 25. Dezember 2026
-mit dem Code des Commits :literal:`d2636eb` ausgeführt, unter TYPO3 13.4.42
+erzeugen. Die Beispiele dieses Kapitels wurden zuletzt am 26. Dezember 2026
+mit dem Code des Commits :literal:`032554d` ausgeführt, unter TYPO3 13.4.42
 und 14.3.14 und gegen lokale Testserver für FTPS, SFTP und TLS.
 
 .. php:class:: Lufox\HttpGuard\ConnectionClientFactoryInterface
