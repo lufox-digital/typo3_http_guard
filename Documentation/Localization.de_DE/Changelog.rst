@@ -9,6 +9,15 @@ Changelog
 Unveröffentlicht
 ================
 
+Nach einem Update ohne Composer PHP-FPM neu laden, alle Caches leeren und danach
+:literal:`extension:setup` ausführen, was die Tabelle der :ref:`control-center`
+anlegt; :ref:`installation-update` nennt alle Schritte. Bis die Caches geleert
+sind, läuft die Website mit dem Service-Container der bisherigen Version weiter,
+und der Guard prüft wie diese Version. Auf dem Weg zurück zu einer Version ohne
+die Schaltzentrale antworten Website und Backend mit HTTP 500, bis die Caches
+geleert sind. Der Befehl :literal:`cache:flush` und das Install Tool
+funktionieren dann weiterhin.
+
 In der Reihe 8.x von Guzzle installiert Composer 8.5.5 oder später. Guzzle 8.0.0
 bis 8.5.4 kann einen Request an einen anderen Host oder Port senden, als eine
 Anwendung aus der URI einer anderen PSR-7-Bibliothek gelesen hat

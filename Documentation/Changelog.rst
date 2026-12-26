@@ -9,6 +9,14 @@ Changelog
 Unreleased
 ==========
 
+After an update without Composer, reload PHP-FPM, flush all caches and then run
+:literal:`extension:setup`, which creates the table of the
+:ref:`control-center`; :ref:`installation-update` names all steps. Until the
+flush the site keeps running with the service container of the former release,
+and the guard judges as that release did. On the way back to a version without
+the control center, the website and the backend answer with HTTP 500 until the
+flush. The command :literal:`cache:flush` and the Install Tool still work then.
+
 On the 8.x line of Guzzle, Composer installs 8.5.5 or later. Guzzle 8.0.0 to
 8.5.4 can send a request to another host or port than an application has read
 from the URI of another PSR-7 library
