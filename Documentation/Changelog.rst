@@ -9,6 +9,14 @@ Changelog
 Unreleased
 ==========
 
+On the 8.x line of Guzzle, Composer installs 8.5.5 or later. Guzzle 8.0.0 to
+8.5.4 can send a request to another host or port than an application has read
+from the URI of another PSR-7 library
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_).
+The guard is not bypassed, because it judges the finished request, but a check
+of the application itself is. Without Composer, an update of TYPO3 to 13.4.42 or
+14.3.14 brings a corrected Guzzle. See :ref:`installation-requirements`.
+
 Downloads and directory lists over :literal:`ftps` work with libcurl before
 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with
 :literal:`transfer_failed` when the server was vsftpd or ProFTPD in its default
