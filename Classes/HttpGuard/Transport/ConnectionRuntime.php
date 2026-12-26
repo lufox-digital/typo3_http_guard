@@ -44,6 +44,13 @@ final class ConnectionRuntime
      */
     private const COMPLETES_TLS_1_3_UPLOADS = 0x080900;
 
+    /**
+     * First libcurl release that resumes a session over TLS 1.3. By default, servers such as vsftpd
+     * and ProFTPD accept a data connection only when it resumes the session of the control
+     * connection. They refuse every download and listing of an older release over TLS 1.3.
+     */
+    private const RESUMES_TLS_1_3_SESSIONS = 0x073F00;
+
     /** Two milliseconds: PHP truncates a connect timeout to whole milliseconds, see spent(). */
     private const TIMER_SLACK_NS = 2000000;
 
@@ -167,18 +174,24 @@ final class ConnectionRuntime
     }
 
     /**
-     * Whether an upload over TLS must not negotiate TLS 1.3 with this libcurl. wolfSSL is left out:
-     * libcurl offers no highest version for it and would end every upload before the login.
+     * Whether an operation over TLS must not negotiate TLS 1.3 with this libcurl. A deletion has no
+     * data connection and may. wolfSSL is left out: libcurl offers no highest version for it and
+     * would end every operation before the login.
      */
-    public static function losesUploadsOverTls13(): bool
+    public static function failsOverTls13(string $operation): bool
     {
         $curl = curl_version();
-        if (!is_array($curl) || $curl['version_number'] >= self::COMPLETES_TLS_1_3_UPLOADS) {
+        if (!is_array($curl)) {
             return false;
         }
+        $fails = match ($operation) {
+            'upload'           => $curl['version_number'] < self::COMPLETES_TLS_1_3_UPLOADS,
+            'download', 'list' => $curl['version_number'] < self::RESUMES_TLS_1_3_SESSIONS,
+            default            => false,
+        };
         $backend = $curl['ssl_version'] ?? null;
 
-        return !is_string($backend) || stripos($backend, 'wolfssl') === false;
+        return $fails && (!is_string($backend) || stripos($backend, 'wolfssl') === false);
     }
 
     /**

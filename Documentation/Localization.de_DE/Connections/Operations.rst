@@ -27,8 +27,16 @@ Laufzeitvoraussetzungen
     wenn libcurl älter als 8.9.0 ist, zum Beispiel unter Ubuntu 22.04 und
     24.04, Debian 11 und 12 und RHEL 8 und 9. In TLS 1.3 schließt eine
     solche Version die Datenverbindung zu früh, und ein Server wie vsftpd
-    behält dann nur einen Teil der Datei. Nimmt der Server nur TLS 1.3 an,
-    endet der Upload vor der Anmeldung mit :literal:`tls_failed`.
+    behält dann nur einen Teil der Datei. Ein Download oder eine
+    Verzeichnisliste über :literal:`ftps` nutzt TLS 1.2, wenn libcurl älter
+    als 7.63.0 ist, zum Beispiel unter RHEL 8. Eine solche Version nimmt
+    eine Session in TLS 1.3 nicht wieder auf, und vsftpd und ProFTPD lehnen
+    eine Datenverbindung ohne Wiederaufnahme in der Voreinstellung ab.
+    Nimmt der Server nur TLS 1.3 an, enden diese Operationen vor der
+    Anmeldung mit :literal:`tls_failed`. Mit libcurl 8.6.0 kann ein Download
+    oder eine Verzeichnisliste über :literal:`ftps` oder :literal:`ftpes`
+    stehen bleiben und mit :literal:`timeout` enden, zum Beispiel mit
+    vsftpd. Das ist ein Fehler allein dieser Version von libcurl.
 *   Ein Profil, zu dessen freigegebenen Adressen eine IPv6-Adresse gehört,
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden
@@ -289,8 +297,11 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
       - Der TLS-Handshake ist gescheitert, das Zertifikat wurde für Host
         oder Adresse des Profils nicht akzeptiert, die CA-Datei war nicht
         verwendbar, oder der Server hat das verlangte TLS-Upgrade
-        verweigert. Nach einer erfolgreichen Anmeldung kann der Server auch
-        die Datei verweigert haben; siehe unter der Tabelle.
+        verweigert. Vor der Anmeldung kann es auch bedeuten, dass der Server
+        nur TLS 1.3 annimmt und libcurl dafür zu alt ist; siehe
+        :ref:`connections-operations-requirements`. Nach einer
+        erfolgreichen Anmeldung kann der Server auch die Datei verweigert
+        haben; siehe unter der Tabelle.
     * - :literal:`authentication_failed`
       - Der Server hat die Anmeldung abgelehnt.
     * - :literal:`host_key_rejected`
@@ -337,7 +348,13 @@ gemeldet. Überträgt dasselbe Profil andere Dateien, sind zuerst die Rechte des
 Kontos und erst danach das Zertifikat zu prüfen. Ein Upload, den ein solcher
 Server verweigert, kann mit der Policy-Ablehnung :literal:`endpoint_mismatch`
 enden, wenn der Server außerdem in seiner Antwort auf :literal:`PASV` eine
-andere Adresse nennt.
+andere Adresse nennt. Über IPv6 wird ein Upload oder eine Verzeichnisliste, die
+ein solcher Server verweigert, unter Umständen als :literal:`transfer_failed`
+gemeldet.
+
+Manche Server verweigern den Befehl :literal:`SIZE` für jede Datei. Scheitert
+dort der TLS-Handshake der Datenverbindung, wird ein Download unter Umständen
+als :literal:`remote_not_found` gemeldet, obwohl die Datei existiert.
 
 .. _connections-operations-modes:
 
