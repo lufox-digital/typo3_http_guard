@@ -293,10 +293,14 @@ final readonly class OptionSanitizer
         }
     }
 
-    /** Whether libcurl can read this file. It takes no URL, but is_readable() would log in to the server of an ftp:// URL. */
+    /**
+     * Whether libcurl can read this file. It takes no URL, but is_readable() would log in to the server of an ftp:// URL.
+     * PHP reads a name of two or more characters before :// as the scheme of a URL, so C://ca.pem stays a path.
+     * With a null byte in the name, is_readable() answers false up to PHP 8.5 and throws a ValueError from 8.6 on.
+     */
     private function readableFile(mixed $path): bool
     {
-        return is_string($path) && !str_contains($path, '://') && is_readable($path);
+        return is_string($path) && preg_match('~^[a-z0-9+.-]{2,}://|\x00~i', $path) === 0 && is_readable($path);
     }
 
     private function nonnegativeNumber(mixed $value): bool
