@@ -89,13 +89,16 @@ Public Fetch
         Accepts only GET or HEAD and creates its own public request
         without inherited credentials or a body.
 
-Public Fetch does not inherit authentication, cookies, client certificates,
-SSL keys, custom headers, bodies or query defaults from another client.
-Its fixed header list consists of :literal:`Accept`,
-:literal:`Accept-Encoding` and :literal:`User-Agent`. The query of an
-accepted target URI remains part of that URI and is not logged.
-Permitted public redirects can reach another origin without forwarding
-the secrets of an original integration request.
+Public Fetch does not inherit authentication, cookies, client certificates, SSL
+keys, custom headers, bodies or query defaults from another client. In observe
+and disabled mode, the native options in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['curl']` apply to it all the same, as
+to every request of TYPO3, including a login that is set there. Enforce mode
+refuses a request with such options. Its fixed header list consists of
+:literal:`Accept`, :literal:`Accept-Encoding` and :literal:`User-Agent`. The
+query of an accepted target URI remains part of that URI and is not logged.
+Permitted public redirects can reach another origin without forwarding the
+secrets of an original integration request.
 
 .. literalinclude:: _PublicDocument.php
     :language: php
@@ -166,7 +169,10 @@ non-negative numbers, including zero. :literal:`verify` accepts a
 boolean or a readable CA bundle, subject to the TLS policy. Readable
 client certificates and SSL keys enable mTLS. :literal:`sink` can
 write to a file path, resource or PSR-7 stream without creating an
-additional response copy inside the guard.
+additional response copy inside the guard. Enforce mode refuses a URL other
+than :literal:`file://` in place of a certificate, a key or a CA bundle, and
+an FTP URL in
+:literal:`sink`: to look at such a file, PHP would connect to that server.
 
 Supported callbacks such as :literal:`on_headers`, :literal:`on_stats`
 and :literal:`progress` remain available; exceptions terminate the

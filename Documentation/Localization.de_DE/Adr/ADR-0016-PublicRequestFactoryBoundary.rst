@@ -34,8 +34,11 @@ Entscheidung
 :literal:`GuardedRequestFactory13` oder :literal:`GuardedRequestFactory14`,
 sofern noch keine fremde Registrierung vorliegt. Die Registrierung wird
 vor jedem Aufruf überprüft, auch in Disabled; ein Konflikt wird nicht
-überschrieben oder still akzeptiert. Core-Factory und PSR-Factory müssen
-dieselbe erwartete Instanz liefern.
+überschrieben oder still akzeptiert. Die Core-Factory muss die erwartete
+Instanz liefern, ebenso der PSR-17-Alias
+:php:`Psr\Http\Message\RequestFactoryInterface`, solange er zu einer Factory des
+Core gehört. Ein anderes Paket darf diesen Alias mit einer eigenen Factory
+übernehmen: Sie erzeugt nur Request-Objekte und sendet nichts.
 
 Solange TYPO3 die Dateien :file:`ext_localconf.php` lädt, kann die Registrierung
 für eine Extension noch fehlen, die TYPO3 vor HTTP Guard lädt. Die Modi

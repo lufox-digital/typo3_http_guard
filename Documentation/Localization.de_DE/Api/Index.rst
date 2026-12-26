@@ -91,12 +91,15 @@ Public Fetch
         öffentlichen Request ohne geerbte Zugangsdaten oder Body auf.
 
 Public Fetch übernimmt keine Authentifizierung, Cookies, Clientzertifikate,
-SSL-Keys, benutzerdefinierte Headers, Bodies oder Query-Defaults eines
-anderen Clients. Seine feste Headerliste besteht aus :literal:`Accept`,
-:literal:`Accept-Encoding` und :literal:`User-Agent`. Die Query einer
-zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht geloggt.
-Erlaubte öffentliche Redirects können eine andere Origin erreichen, ohne
-dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
+SSL-Keys, benutzerdefinierte Headers, Bodies oder Query-Defaults eines anderen
+Clients. In den Modi observe und disabled gelten die nativen Optionen in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['curl']` trotzdem auch hier wie für
+jeden Request von TYPO3, auch ein dort gesetztes Login. Der Modus enforce lehnt
+einen Request mit solchen Optionen ab. Seine feste Headerliste besteht aus
+:literal:`Accept`, :literal:`Accept-Encoding` und :literal:`User-Agent`. Die
+Query einer zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht
+geloggt. Erlaubte öffentliche Redirects können eine andere Origin erreichen,
+ohne dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
 
 .. literalinclude:: _PublicDocument.php
     :language: php
@@ -167,7 +170,10 @@ einschließlich null. :literal:`verify` akzeptiert Boolean oder ein lesbares
 CA-Bundle, unter Beachtung der TLS-Policy. Lesbare Clientzertifikate und
 SSL-Keys ermöglichen mTLS. :literal:`sink` kann in einen Dateipfad, eine
 Resource oder einen PSR-7-Stream schreiben, ohne eine zweite eigene
-Responsekopie im Guard anzulegen.
+Responsekopie im Guard anzulegen. Der Modus enforce verweigert jede URL außer
+:literal:`file://` an der Stelle eines Zertifikats, eines Schlüssels oder eines
+CA-Bundles und eine FTP-URL in :literal:`sink`: Um eine solche Datei anzusehen,
+würde PHP sich mit diesem Server verbinden.
 
 Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 :literal:`progress` bleiben erhalten; ihre Exceptions beenden den

@@ -40,6 +40,13 @@ declare(strict_types=1);
  *   acceptTimeout   seconds the server waits for a data connection; 5 unless given
  *   foreignService  the passive reply names the port of a second listener on 127.0.0.1 that is no
  *                   part of the FTP server. It records the first bytes a client sends to it.
+ *   refuse       command => reply: the server answers the command with this line and does not carry
+ *                it out. With RETR, STOR and NLST it also closes the data connection, without a TLS
+ *                handshake and a moment before the reply, or a moment after it when the reply opens
+ *                the transfer (1xx).
+ *   brokenData   end each data connection after its first bytes, before a command for a transfer comes
+ *   endless      command => line: the server answers the command with this line again and again, for
+ *                four seconds or until the client closes the connection
  *   user, password, files (path => contents), directories (list of paths)
  *
  * Every accepted connection on a passive listener is recorded as "data-contact" before anything
@@ -155,7 +162,23 @@ while (true) {
     $decoy      = null;
     $foreign    = null;
     $late       = ($config['lateHandshake'] ?? false) === true;
-    $accept     = static function () use (&$listener, &$decoy, &$foreign, &$protected, $record, $secure, $acceptTimeout, $late) {
+    // Ends the data connection without a TLS handshake.
+    $break = static function () use (&$listener, &$protected, $record, $acceptTimeout): void {
+        $data = @stream_socket_accept($listener, $acceptTimeout);
+        if (is_resource($data)) {
+            $record(['event' => 'data-contact']);
+            if ($protected) {
+                // Closed with an unread ClientHello, the connection ends with a reset, as with ProFTPD.
+                $read  = [$data];
+                $write = $except = null;
+                stream_select($read, $write, $except, 2);
+            }
+            fclose($data);
+        }
+        fclose($listener);
+        $listener = null;
+    };
+    $accept = static function () use (&$listener, &$decoy, &$foreign, &$protected, $record, $secure, $acceptTimeout, $late) {
         $data = false;
         if (is_resource($listener)) {
             // Wait for the client on the real listener and on the other listeners at the same time.
@@ -232,6 +255,13 @@ while (true) {
         $record(['event' => 'command', 'line' => $line, 'encrypted' => $encrypted]);
         [$verb, $argument] = array_pad(explode(' ', $line, 2), 2, '');
         $verb              = strtoupper($verb);
+        if (is_string($config['endless'][$verb] ?? null)) {
+            $lines = str_repeat($config['endless'][$verb] . "\r\n", 4096);
+            $end   = hrtime(true) + 4000000000;
+            while (hrtime(true) < $end && @fwrite($client, $lines) === strlen($lines)) {
+            }
+            break;
+        }
         if ($verb === 'AUTH') {
             if ($tls !== 'explicit' || strtoupper($argument) !== 'TLS') {
                 $reply('502 not available');
@@ -265,6 +295,21 @@ while (true) {
         }
         if (!$authorized) {
             $reply('530 not logged in');
+            continue;
+        }
+        $refusal = $config['refuse'][$verb] ?? null;
+        if (is_string($refusal)) {
+            $opens = str_starts_with($refusal, '1');
+            if ($opens) {
+                $reply($refusal);
+                // The client has to read this reply before the data connection breaks.
+                sleep(1);
+            }
+            if (in_array($verb, ['RETR', 'STOR', 'NLST'], true) && is_resource($listener)) {
+                $break();
+                usleep(200000);
+            }
+            $reply($opens ? '425 no data connection' : $refusal);
             continue;
         }
         switch ($verb) {
@@ -318,11 +363,12 @@ while (true) {
                     $bound   = (string) stream_socket_get_name($foreign, false);
                     $port    = (int) substr($bound, strrpos($bound, ':') + 1);
                 }
-                if ($verb === 'EPSV') {
-                    $reply(str_replace('PORT', (string) $port, (string) ($config['epsvReply'] ?? '229 Entering Extended Passive Mode (|||PORT|)')));
-                    break;
+                $reply($verb === 'EPSV'
+                    ? str_replace('PORT', (string) $port, (string) ($config['epsvReply'] ?? '229 Entering Extended Passive Mode (|||PORT|)'))
+                    : '227 Entering Passive Mode (' . str_replace('.', ',', $announce) . ',' . intdiv($port, 256) . ',' . $port % 256 . ')');
+                if (($config['brokenData'] ?? false) === true) {
+                    $break();
                 }
-                $reply('227 Entering Passive Mode (' . str_replace('.', ',', $announce) . ',' . intdiv($port, 256) . ',' . $port % 256 . ')');
                 break;
             case 'SIZE':
                 $target = $resolve($cwd, $argument);

@@ -4,6 +4,78 @@
 Changelog
 =========
 
+.. _changelog-021:
+
+Version 0.2.1 (2026-12-26)
+==========================
+
+This is the last release with the extension key :literal:`nr_http_guard` and the
+Composer name :literal:`netresearch/nr-http-guard`. From version 0.3.0 on, the
+extension is called :literal:`lf_http_guard` and
+:literal:`lufox/lf-http-guard`. The former names get no further versions, also no
+security fixes. The manual of version 0.3.0 will describe the switch.
+
+This release fixes faults of 0.2.0. After an update without Composer, flush all
+caches at once. See :ref:`installation-update`.
+
+On the 8.x line of Guzzle, Composer installs 8.5.5 or later. Guzzle 8.0.0 to
+8.5.4 can send a request to another host or port than an application has read
+from the URI of another PSR-7 library
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_).
+The guard is not bypassed, because it judges the finished request, but a check
+of the application itself is. Without Composer, an update of TYPO3 to 13.4.42 or
+14.3.14 brings a corrected Guzzle. See :ref:`installation-requirements`.
+
+Enforce mode refuses a URL other than :literal:`file://` in the request options
+:literal:`verify`, :literal:`cert` and :literal:`ssl_key` and an FTP URL in
+:literal:`sink` with :literal:`option_forbidden`. To look at such a file, PHP
+logs in to the server of an :literal:`ftp://` URL, and nothing had judged that
+server. An extension that takes one of these options from foreign input could
+reach an internal server that way. No such URL ever worked there: libcurl reads
+certificates from local files only, and Guzzle cannot write to an FTP server.
+
+Guarded sockets open on 32-bit PHP. :php:`openSocket()` and
+:php:`openSshSocket()` failed there with a :php:`TypeError` before the first
+connection attempt.
+
+Downloads and directory lists over :literal:`ftps` work with libcurl before
+7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with
+:literal:`transfer_failed` when the server was vsftpd or ProFTPD in its default
+setting, because this libcurl does not resume a session in TLS 1.3. These
+operations use TLS 1.2 there now. See
+:ref:`connections-operations-requirements`.
+
+In every mode, a file that the server refuses over :literal:`ftps` or
+:literal:`ftpes` is reported as :literal:`remote_not_found` or
+:literal:`remote_denied` also when the server closes the data connection
+together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0
+reported the download of a missing file as :literal:`tls_failed`, and a refused
+upload or a directory list refused with the code 550 as
+:literal:`transfer_failed`. See :ref:`connections-operations-failures`.
+
+The timeout of a file transfer holds when the server sends the lines of a reply
+without end. With libcurl before 8.6.0, such a server could hold the client in
+0.2.0 for as long as it sent, at full processor load.
+
+In every mode, the command :literal:`http-guard:doctor` reports a service
+container that comes from the files of 0.2.0 or earlier, with
+:literal:`protected: false` and :literal:`configuration_invalid`. After an
+update from 0.1.5 without Composer, 0.2.0 could answer
+:literal:`protected: true` until the flush although nothing judged the requests
+of the HTTP client in the container. This state also stayed after the flush when
+PHP-FPM built the new container from PHP files that OPcache still held.
+:ref:`installation-update` names the order of the steps after an update.
+
+Another package may take over the service
+:php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
+own. Until now TYPO3 did not start then: every page and almost every command
+ended with :literal:`configuration_invalid`, in all three modes, although such a
+factory only creates request objects. See :ref:`adr-0016-decision`.
+
+When the TYPO3 setting :literal:`HTTP.allow_redirects` is :php:`null`, no
+redirect is followed, as without the guard. Enforce mode replaced the value by a
+limit of five redirects.
+
 .. _changelog-020:
 
 Version 0.2.0 (2026-12-26)
