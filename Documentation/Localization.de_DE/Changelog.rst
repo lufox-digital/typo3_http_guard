@@ -289,6 +289,21 @@ gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
 URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die URL
 enthält. Siehe :ref:`api-raw-uri`.
 
+Downloads und Verzeichnislisten über :literal:`ftps` funktionieren auch mit
+libcurl vor 7.63.0, zum Beispiel unter RHEL 8. In 0.2.0 endete jede dieser
+Operationen mit :literal:`transfer_failed`, wenn der Server vsftpd oder ProFTPD
+in der Voreinstellung war, denn diese Version von libcurl nimmt eine Session in
+TLS 1.3 nicht wieder auf. Diese Operationen nutzen dort jetzt TLS 1.2. Siehe
+:ref:`connections-operations-requirements`.
+
+Eine Datei, die der Server über :literal:`ftps` oder :literal:`ftpes`
+verweigert, wird auch dann als :literal:`remote_not_found` oder
+:literal:`remote_denied` gemeldet, wenn der Server die Datenverbindung zusammen
+mit seiner Ablehnung schließt, wie es ProFTPD tut. Mit libcurl ab 7.87.0 meldete
+0.2.0 den Download einer fehlenden Datei als :literal:`tls_failed` und einen
+verweigerten Upload oder eine verweigerte Verzeichnisliste als
+:literal:`transfer_failed`. Siehe :ref:`connections-operations-failures`.
+
 .. _changelog-020:
 
 Version 0.2.0 (2026-12-26)
