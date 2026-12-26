@@ -196,6 +196,14 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
     7.  Den Cronjob wieder starten. Lief er in der Zwischenzeit, im
         Backend-Modul des Schedulers nach abgeschalteten Tasks suchen.
 
+    Ohne Kommandozeile oder ohne Zugriff auf PHP-FPM das Backend und das Install
+    Tool verwenden, auch auf dem Rückweg. Statt PHP-FPM neu zu laden oder neu zu
+    starten, im Cache-Menü oben im Backend :guilabel:`Alle Caches leeren`
+    wählen, das leert OPcache. An die Stelle der beiden Befehle treten
+    :guilabel:`Analyze Database Structure` und :guilabel:`Flush cache` im
+    Install Tool; wie es sich öffnen lässt, zeigt :ref:`installation-update`.
+    Die :ref:`control-center` sagt danach oben, ob Anfragen geschützt sind.
+
     Erhält das Live-System seine Dateien von einem Staging-System, auf dem der
     Umstieg erledigt ist, anstelle dieser Schritte die Dateien kopieren:
     :file:`typo3conf/ext`, :file:`typo3conf/autoload`, die Einstellungen aus den

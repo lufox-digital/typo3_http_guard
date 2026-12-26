@@ -188,6 +188,14 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
     7.  Start the cron job again. If it ran in the meantime, look in the
         :guilabel:`Scheduler` module for tasks that are switched off.
 
+    Without a command line or access to PHP-FPM, use the backend and the Install
+    Tool, also on the way back. In place of each reload or restart of PHP-FPM,
+    choose :guilabel:`Flush all caches` in the cache menu at the top of the
+    backend, which empties OPcache. In place of the two commands, use
+    :guilabel:`Analyze Database Structure` and :guilabel:`Flush cache` in the
+    Install Tool; :ref:`installation-update` shows how to open it. The
+    :ref:`control-center` then says at the top whether requests are protected.
+
     If the live system gets its files from a staging system on which the switch
     is done, copy the files in place of these steps:
     :file:`typo3conf/ext`, :file:`typo3conf/autoload`, the settings of steps 3
