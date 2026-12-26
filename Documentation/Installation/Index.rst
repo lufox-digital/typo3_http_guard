@@ -212,8 +212,7 @@ steps in this order:
 Without Composer, TYPO3 keeps its former service container until the flush, also
 after an update in the Extension Manager. After an update from 0.1.5 or 0.2.x
 the site keeps running with it, but the guard then judges the HTTP client in the
-container only as that version did, and the commands of HTTP Guard end with an
-error.
+container only as that version did.
 
 The Extension Manager can update HTTP Guard together with another extension that
 needs the new version. If that extension sends a request with the HTTP client in
@@ -228,7 +227,11 @@ the other extension.
 
 The way back to a version without the control center needs steps 1 to 3. Until
 the flush, the website and the backend answer with HTTP 500. The command
-:literal:`cache:flush` works in this state as well.
+:literal:`cache:flush` works in this state as well. Replace the whole folder
+:file:`typo3conf/ext/nr_http_guard`: delete it before you copy the former files,
+or upload the former version in the Extension Manager with the option
+:guilabel:`Overwrite`. If files of the newer version stay, TYPO3 cannot build
+its service container, and every page ends with HTTP 500 after the flush too.
 
 If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
@@ -249,8 +252,9 @@ Tool:
     HTTP 500: create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`, open
     :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
     on TYPO3 13.4 and log in with the password of the Install Tool.
-3.  Choose :guilabel:`Maintenance > Flush cache`. TYPO3 then builds its new
-    service container.
+3.  Choose :guilabel:`Maintenance > Flush cache` twice. The button empties
+    OPcache last, so the first time TYPO3 can still build its service container
+    from the former files.
 4.  In place of :literal:`extension:setup`, use
     :guilabel:`Analyze Database Structure` there.
 5.  Open a page and the :ref:`control-center`. The box at the top says whether

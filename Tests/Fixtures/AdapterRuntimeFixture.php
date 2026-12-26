@@ -149,8 +149,8 @@ final class AdapterRuntimeFixture
             fn (): PolicyRegistry => $this->policy,
             $this->clock,
             $core,
-            static fn (): KnownStatistics => new KnownStatistics(),
             self::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

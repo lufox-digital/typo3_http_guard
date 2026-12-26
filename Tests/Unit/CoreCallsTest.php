@@ -18,12 +18,13 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, TargetNormalizer};
+use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, TargetNormalizer};
 use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
 use Netresearch\NrHttpGuard\Client\EndpointClientFactory;
 use Netresearch\NrHttpGuard\Client\PublicFetchClient;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
+use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
@@ -213,6 +214,18 @@ final class CoreCallsTest extends TestCase
                 self::assertSame($reason, $refused->reasonCode());
             }
         }
+        // The HTTP client of this container has no guard while TYPO3 boots.
+        $doctor = (new DiagnosticsService(
+            $fixture->loader,
+            $fixture->boot,
+            new LegacyConfigurationInventory(),
+            static fn (): MiddlewareRegistry => $fixture->middleware,
+            static fn (): PolicyEngine => $fixture->engine,
+            static fn (): PolicyRegistry => $fixture->policy,
+            $fixture->clock,
+        ))->doctor();
+        self::assertSame([3, false, 'configuration_invalid'], [$doctor->exitCode, $doctor->payload['protected'], $doctor->payload['reasonCode']]);
+        self::assertSame(['enabled' => false, 'tableAvailable' => false], $doctor->payload['statistics']);
     }
 
     /**
@@ -235,13 +248,14 @@ final class CoreCallsTest extends TestCase
             CoreStackProvider::class . '::__construct'             => ['$coreFactory', '$registry', '$context'],
             RawRequestFactoryRegistration::class . '::__construct' => ['$factory', '$psrFactory'],
             RegisterGuardListener::class . '::__construct'         => ['$registry', '$boot'],
+            DiagnosticsService::class . '::__construct'            => ['$loader', '$boot', '$legacy', '$registry', '$engine', '$policyRegistry', '$clock'],
             EndpointClientFactory::class . '::__construct'         => ['$factory'],
             PublicFetchClient::class . '::__construct'             => ['$factory'],
         ];
-        // The process loads these classes from the new files: release 0.1.5 does not have them, or only a command uses them.
+        // The process loads these classes from the new files: release 0.1.5 does not have them.
         $added = array_map(
             static fn (string $class): string => $class . '::__construct',
-            [ContainerClientFactory::class, GuardedConnectionFactory::class, RecordingDecisionReporter::class, StatisticsRepository::class, DecisionRecorder::class, DiagnosticsService::class],
+            [ContainerClientFactory::class, GuardedConnectionFactory::class, RecordingDecisionReporter::class, StatisticsRepository::class, DecisionRecorder::class],
         );
         $found = [];
         foreach (Yaml::parseFile(dirname(__DIR__, 2) . '/Configuration/Services.yaml', Yaml::PARSE_CUSTOM_TAGS)['services'] as $id => $definition) {

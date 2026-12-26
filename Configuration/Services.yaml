@@ -109,7 +109,6 @@ services:
       $registry: !service_closure '@Netresearch\NrHttpGuard\Http\MiddlewareRegistry'
       $engine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
       $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
-      $statistics: !service_closure '@Netresearch\NrHttpGuard\Statistics\StatisticsStatus'
 
   Netresearch\NrHttpGuard\Client\EndpointClientFactory:
     public: true

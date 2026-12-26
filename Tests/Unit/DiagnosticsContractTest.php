@@ -279,8 +279,8 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->policy,
             $this->fixture->clock,
             new GuzzleClientFactory(),
-            static fn (): KnownStatistics => new KnownStatistics(),
             AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/', null, true);
         self::assertSame($exit, $result->exitCode);
