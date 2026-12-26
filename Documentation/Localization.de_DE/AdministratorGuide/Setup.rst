@@ -476,14 +476,15 @@ Extension und den Dependency-Lock gemeinsam wiederherstellen. Eine Version vor
 :php:`ConnectionClientFactoryInterface` nicht; :ref:`installation-update` nennt,
 was vorher zu ändern ist. Danach die Caches neu aufbauen, PHP-FPM und alle
 langlebigen Worker neu starten und die drei Testanfragen aus Schritt 5
-wiederholen. In einer Installation ohne Composer den ganzen Ordner der Extension
-ersetzen. Die Website antwortet dann mit HTTP 500, bis die Caches geleert sind;
-siehe :ref:`installation-update`. Auch der Wechsel des Modus auf
-:literal:`observe` oder :literal:`disabled` ist möglich, entfernt aber den
-Schutz: Das System bis zur nächsten Umstellung als ungeschützt behandeln.
-:literal:`http-guard:doctor` endet dann mit dem Exitcode 2 oder, wenn etwas
-anderes ungültig ist, mit 3. Der Modus ändert nicht die Kontrollen anderer
-Extensions, zum Beispiel die von nr-vault.
+wiederholen. In einer Installation ohne Composer den Cronjob des
+TYPO3-Schedulers anhalten und den ganzen Ordner der Extension ersetzen. Die
+Website antwortet dann mit HTTP 500, bis die Caches geleert sind; siehe
+:ref:`installation-update`. Auch der Wechsel des Modus auf :literal:`observe`
+oder :literal:`disabled` ist möglich, entfernt aber den Schutz: Das System bis
+zur nächsten Umstellung als ungeschützt behandeln. :literal:`http-guard:doctor`
+endet dann mit dem Exitcode 2 oder, wenn etwas anderes ungültig ist, mit 3. Der
+Modus ändert nicht die Kontrollen anderer Extensions, zum Beispiel die von
+nr-vault.
 
 .. _admin-setup-after:
 
