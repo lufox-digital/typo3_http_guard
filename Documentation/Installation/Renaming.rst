@@ -193,6 +193,13 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
     :literal:`cache:flush`. Without :file:`typo3conf/autoload`, every page ends
     with status 500 until the command :literal:`dumpautoload` has run.
 
+    :file:`PackageStates.php` also holds the list of active extensions. If other
+    extensions are active on the live system than on the staging system, keep
+    the file of the live system and the folders of these extensions. In this
+    file, replace only the entry :literal:`nr_http_guard` by
+    :literal:`lf_http_guard`, both the key and the path, and run
+    :literal:`dumpautoload` before the two commands.
+
     In another order, every page can end with status 500, and the Extension
     Manager no longer opens: when one of your extensions misses HTTP Guard, or
     when both versions are active, which TYPO3 does not prevent. Then remove the
@@ -242,11 +249,13 @@ activate your extensions again, run :literal:`cache:flush` and start the cron
 job again. At the end, :literal:`http-guard:config-check` must show the
 :literal:`policyRevision` from step 1.
 
-If you copy the files back instead, also copy :file:`typo3conf/autoload` and
-:file:`typo3conf/PackageStates.php`. If one of them is missing, every page ends
-with status 500. After :literal:`cache:flush`, a site without the former
-:file:`PackageStates.php` can then run without any guard. If only
-:file:`typo3conf/autoload` is missing, run the command :literal:`dumpautoload`.
+If you copy the files back instead, take them from a backup of the live system,
+because other extensions can be active on another system. Also copy
+:file:`typo3conf/autoload` and :file:`typo3conf/PackageStates.php`. If one of
+them is missing, every page ends with status 500. After :literal:`cache:flush`,
+a site without the former :file:`PackageStates.php` can then run without any
+guard. If only :file:`typo3conf/autoload` is missing, run the command
+:literal:`dumpautoload`.
 
 .. _rename-lufox-refusal:
 

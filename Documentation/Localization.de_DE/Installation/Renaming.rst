@@ -202,6 +202,13 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
     :file:`typo3conf/autoload` endet jede Seite mit dem Status 500, bis der
     Befehl :literal:`dumpautoload` gelaufen ist.
 
+    In :file:`PackageStates.php` steht auch die Liste der aktiven Extensions.
+    Sind auf dem Live-System andere Extensions aktiv als auf dem Staging-System,
+    diese Datei des Live-Systems und die Ordner dieser Extensions behalten. In
+    der Datei nur den Eintrag :literal:`nr_http_guard` durch
+    :literal:`lf_http_guard` ersetzen, den Schlüssel und den Pfad, und
+    :literal:`dumpautoload` vor den beiden Befehlen ausführen.
+
     In einer anderen Reihenfolge kann jede Seite mit dem Status 500 enden, und
     der Extension Manager öffnet sich nicht mehr: wenn einer eigenen Extension
     HTTP Guard fehlt oder wenn beide Versionen aktiv sind, was TYPO3 nicht
@@ -255,11 +262,13 @@ eigenen Extensions wieder aktivieren, :literal:`cache:flush` ausführen und den
 Cronjob wieder starten. Am Ende muss :literal:`http-guard:config-check` die
 :literal:`policyRevision` aus Schritt 1 zeigen.
 
-Werden stattdessen die Dateien zurückkopiert, auch :file:`typo3conf/autoload`
-und :file:`typo3conf/PackageStates.php` zurückkopieren. Fehlt eines davon, endet
-jede Seite mit dem Status 500. Nach :literal:`cache:flush` kann eine Website
-ohne die frühere :file:`PackageStates.php` dann ganz ohne Guard laufen. Fehlt
-nur :file:`typo3conf/autoload`, den Befehl :literal:`dumpautoload` ausführen.
+Werden stattdessen die Dateien zurückkopiert, sie aus einer Sicherung des
+Live-Systems nehmen, weil auf einem anderen System andere Extensions aktiv sein
+können. Auch :file:`typo3conf/autoload` und :file:`typo3conf/PackageStates.php`
+zurückkopieren. Fehlt eines davon, endet jede Seite mit dem Status 500. Nach
+:literal:`cache:flush` kann eine Website ohne die frühere
+:file:`PackageStates.php` dann ganz ohne Guard laufen. Fehlt nur
+:file:`typo3conf/autoload`, den Befehl :literal:`dumpautoload` ausführen.
 
 .. _rename-lufox-refusal:
 
