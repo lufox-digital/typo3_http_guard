@@ -124,7 +124,7 @@ final readonly class OptionSanitizer
             }
         }
         $verify = array_key_exists('verify', $options) ? $options['verify'] : true;
-        if (!is_bool($verify) && (!is_string($verify) || !is_readable($verify)) || $this->requireVerification && $verify === false) {
+        if (!is_bool($verify) && !$this->readableFile($verify) || $this->requireVerification && $verify === false) {
             throw new PolicyException('option_forbidden');
         }
         foreach (['cert', 'ssl_key'] as $key) {
@@ -136,7 +136,7 @@ final readonly class OptionSanitizer
                     }
                     $value = $value[0];
                 }
-                if (!is_string($value) || !is_readable($value)) {
+                if (!$this->readableFile($value)) {
                     throw new PolicyException('option_forbidden');
                 }
             }
@@ -146,7 +146,8 @@ final readonly class OptionSanitizer
                 throw new PolicyException('option_forbidden');
             }
         }
-        if (isset($options['sink']) && !is_string($options['sink']) && !is_resource($options['sink']) && !$options['sink'] instanceof StreamInterface) {
+        // Guzzle looks for the folder of this path. PHP would log in to the server of an ftp:// URL to do so.
+        if (isset($options['sink']) && !is_resource($options['sink']) && !$options['sink'] instanceof StreamInterface && (!is_string($options['sink']) || preg_match('~^ftps?://~i', $options['sink']) === 1)) {
             throw new PolicyException('option_forbidden');
         }
         if (isset($options['decode_content']) && !is_bool($options['decode_content']) && !is_string($options['decode_content'])) {
@@ -290,6 +291,16 @@ final readonly class OptionSanitizer
         if (array_key_exists('proxy', $options) && !in_array($options['proxy'], ['', null, []], true)) {
             throw new PolicyException('proxy_unsupported');
         }
+    }
+
+    /**
+     * Whether libcurl can read this file. It takes no URL, but is_readable() would log in to the server of an ftp:// URL.
+     * PHP reads a name of two or more characters before :// as the scheme of a URL, so C://ca.pem stays a path.
+     * With a null byte in the name, is_readable() answers false up to PHP 8.5 and throws a ValueError from 8.6 on.
+     */
+    private function readableFile(mixed $path): bool
+    {
+        return is_string($path) && preg_match('~^[A-Za-z0-9+.-]{2,}://~', $path) === 0 && !str_contains($path, "\0") && is_readable($path);
     }
 
     private function nonnegativeNumber(mixed $value): bool

@@ -106,6 +106,7 @@ final class OptionSanitizerContractTest extends TestCase
             yield $name . ':PSR-interface' => [[$name => new HttpFactory()]];
         }
         yield 'string sink' => [['sink' => '/synthetic/output']];
+        yield 'string sink with a protocol inside' => [['sink' => '/synthetic/ftp://output']];
         yield 'PSR stream sink' => [['sink' => Utils::streamFor('synthetic body')]];
     }
 
@@ -115,6 +116,100 @@ final class OptionSanitizerContractTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage($reason);
         (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), $input);
+    }
+
+    #[DataProvider('filesByUrl')]
+    public function testAnFtpUrlInPlaceOfAFileIsRefusedWithoutAConnection(string $name, callable $value): void
+    {
+        $timeout = ini_set('default_socket_timeout', '1');
+        $server  = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($server);
+        try {
+            $reason = null;
+            try {
+                (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), [$name => $value('ftp://' . stream_socket_get_name($server, false) . '/folder/file')]);
+            } catch (PolicyException $refused) {
+                $reason = $refused->reasonCode();
+            }
+            [$read, $write, $except] = [[$server], null, null];
+            self::assertSame(['option_forbidden', 0], [$reason, stream_select($read, $write, $except, 0)]);
+        } finally {
+            fclose($server);
+            ini_set('default_socket_timeout', (string) $timeout);
+        }
+    }
+
+    public static function filesByUrl(): iterable
+    {
+        foreach (['verify', 'cert', 'ssl_key', 'sink'] as $name) {
+            yield $name => [$name, static fn (string $url): string => $url];
+            yield $name . ' with TLS in capital letters' => [$name, static fn (string $url): string => str_replace('ftp:', 'FTPS:', $url)];
+        }
+        foreach (['cert', 'ssl_key'] as $name) {
+            yield $name . ' with a passphrase' => [$name, static fn (string $url): array => [$url, 'x']];
+        }
+    }
+
+    #[DataProvider('schemesOfOtherStreamWrappers')]
+    public function testAUrlOfAnotherStreamWrapperIsRefusedWithoutACall(string $scheme): void
+    {
+        $wrapper = new class {
+            public static int $calls = 0;
+
+            public mixed $context;
+
+            public function url_stat(): false
+            {
+                ++self::$calls;
+
+                return false;
+            }
+        };
+        $wrapper::$calls = 0;
+        self::assertTrue(stream_wrapper_register(strtolower($scheme), $wrapper::class));
+        try {
+            $reason = null;
+            try {
+                (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), ['verify' => $scheme . '://host/ca.pem']);
+            } catch (PolicyException $refused) {
+                $reason = $refused->reasonCode();
+            }
+            self::assertSame(['option_forbidden', 0], [$reason, $wrapper::$calls]);
+        } finally {
+            stream_wrapper_unregister(strtolower($scheme));
+        }
+    }
+
+    /** For PHP a scheme has at least two characters: letters, digits, plus signs, dots and hyphens. */
+    public static function schemesOfOtherStreamWrappers(): iterable
+    {
+        foreach (['sftp', 'SFTP', 'x.sftp', 'z9', 'a+b-c'] as $scheme) {
+            yield $scheme => [$scheme];
+        }
+    }
+
+    #[DataProvider('pathsThatLookLikeAUrl')]
+    public function testAPathThatOnlyLooksLikeAUrlStaysAFile(string $folder, bool $absolute): void
+    {
+        $previous = (string) getcwd();
+        $root     = sys_get_temp_dir() . '/http-guard-path-' . bin2hex(random_bytes(6));
+        self::assertTrue(mkdir($root . '/' . $folder . '/authorities', 0o700, true));
+        try {
+            self::assertTrue(chdir($root));
+            $path = ($absolute ? $root . '/' : '') . $folder . '//authorities';
+            self::assertSame($path, (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), ['verify' => $path])['verify']);
+        } finally {
+            chdir($previous);
+            rmdir($root . '/' . $folder . '/authorities');
+            rmdir($root . '/' . $folder);
+            rmdir($root);
+        }
+    }
+
+    public static function pathsThatLookLikeAUrl(): iterable
+    {
+        yield 'drive of Windows' => ['C:', false];
+        yield 'folder with the name of a scheme' => ['ftp:', true];
     }
 
     public static function invalidOptions(): iterable
@@ -144,6 +239,8 @@ final class OptionSanitizerContractTest extends TestCase
                 [__FILE__, 0],
                 [1 => __FILE__, 2 => 'x'],
                 '/nonexistent/guard-fixture',
+                __FILE__ . "\0",
+                [__FILE__ . "\0", 'x'],
             ] as $i => $value) {
                 yield $name . ':bad:' . $i => [[$name => $value], 'option_forbidden'];
             }
@@ -162,7 +259,7 @@ final class OptionSanitizerContractTest extends TestCase
         ] as $name) {
             yield $name . ':object' => [[$name => new stdClass()], 'option_forbidden'];
         }
-        foreach ([null, 0, [], new stdClass(), '/nonexistent/guard-fixture'] as $i => $value) {
+        foreach ([null, 0, [], new stdClass(), '/nonexistent/guard-fixture', __FILE__ . "\0"] as $i => $value) {
             yield 'verify:bad:' . $i => [['verify' => $value], 'option_forbidden'];
         }
         foreach ([true, 0, [], new stdClass()] as $i => $value) {

@@ -25,13 +25,20 @@ Runtime requirements
     libcurl is older than 8.9.0, for example on Ubuntu 22.04 and 24.04,
     Debian 11 and 12 and RHEL 8 and 9. Over TLS 1.3, such a libcurl closes
     the data connection too early, and a server such as vsftpd then keeps
-    only a part of the file. If the server accepts only TLS 1.3, the upload
-    ends with :literal:`tls_failed` before the login. The same happens with
-    a server that offers no TLS 1.2 for its certificate. An example is
-    vsftpd 3.0.5 on Alpine Linux 3.22 with an ECDSA certificate and without
-    the setting :literal:`ssl_ciphers`. Each of these changes solved it in a
-    test with this server: set :literal:`ssl_ciphers=HIGH`, use an RSA
-    certificate, or run PHP with a newer libcurl (tested with 8.14.1).
+    only a part of the file. A download or a directory list over
+    :literal:`ftps` uses TLS 1.2 when libcurl is older than 7.63.0, for
+    example on RHEL 8. Such a libcurl does not resume a session in TLS 1.3,
+    and by default vsftpd and ProFTPD refuse a data connection that does
+    not. If the server accepts only TLS 1.3, these operations end with
+    :literal:`tls_failed` before the login. The same happens with a server
+    that offers no TLS 1.2 for its certificate. An example is vsftpd 3.0.5
+    on Alpine Linux 3.22 with an ECDSA certificate and without the setting
+    :literal:`ssl_ciphers`. Each of these changes solved it in a test with
+    this server: set :literal:`ssl_ciphers=HIGH`, use an RSA certificate, or
+    run PHP with a newer libcurl (tested with 8.14.1).
+*   With libcurl 8.6.0, a download or a directory list over :literal:`ftps`
+    or :literal:`ftpes` can stall and end with :literal:`timeout`, for
+    example with vsftpd. That is a fault of this libcurl release alone.
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the
@@ -223,10 +230,12 @@ table lists what triggers them for connection profiles.
         :ref:`connections-usage-paths`.
       - Correct the calling code; do not relax the path.
     * - :literal:`option_forbidden`
-      - A timeout or size limit outside its range, credentials with
-        control characters or excess length, or a sink or source that is
-        not a stream.
-      - Correct the calling code.
+      - A timeout or size limit outside its range, an empty user name,
+        credentials with control characters or excess length, or a sink or
+        source that is not a stream.
+      - Correct the calling code. For an account from the environment, check
+        that its variables are set for the web or worker process: a missing
+        variable leaves the user name empty.
     * - :literal:`transport_unsupported`
       - A runtime requirement is missing, the transfer could not be
         configured, or the connected peer was not an approved address.
@@ -272,7 +281,11 @@ fixed values. The message of the exception contains nothing else.
     * - :literal:`tls_failed`
       - The TLS handshake failed, the certificate was not accepted for the
         host or address of the profile, the CA file could not be used, or
-        the server refused the required TLS upgrade.
+        the server refused the required TLS upgrade. Before the login, it can
+        also mean that the server accepts only TLS 1.3 and that libcurl is
+        too old for it; see :ref:`connections-operations-requirements`. After
+        a successful login the server may also have refused the file; see
+        below the table.
     * - :literal:`authentication_failed`
       - The server refused the login.
     * - :literal:`host_key_rejected`
@@ -304,6 +317,27 @@ the client refuses on the data connection of :literal:`ftps` or
 timing, as :literal:`transfer_failed`: libcurl may first ask the server for
 another data connection and then reports an unexpected reply to that
 request. The refused connection carries no file data in either case.
+
+Some servers, for example ProFTPD, also close the data connection of
+:literal:`ftps` and :literal:`ftpes` when they refuse a file. libcurl can then
+end with the broken handshake before it reads the refusal. A download of a file
+that exists but that the account may not read is reported as
+:literal:`tls_failed` in this case. If the same profile transfers other files,
+check the permissions of the account before the certificate. An upload that such
+a server refuses can end with the policy refusal :literal:`endpoint_mismatch`
+when the server also names another address in its reply to :literal:`PASV`. Over
+IPv6, an upload or a directory list that such a server refuses can be reported
+as :literal:`transfer_failed`. Over IPv4 the same applies to a directory list
+that ProFTPD refuses with the code 450, which can also mean a directory without
+files.
+
+If the TLS handshake of the data connection fails for another reason, two
+settings of a server can still make it look like a refused file. When the server
+refuses :literal:`SIZE` for every file, a download can be reported as
+:literal:`remote_not_found`. When it accepts :literal:`EPSV` but refuses
+:literal:`PASV`, an upload can be reported as :literal:`remote_denied` and a
+directory list as :literal:`remote_not_found`. When a profile fails in this way
+with every file, check the certificate and the TLS settings of the server first.
 
 .. _connections-operations-modes:
 
@@ -428,8 +462,10 @@ Limits to plan for
     completes a reply; the timeout of the operation does not end that loop
     (CVE-2026-92387, fixed in 8.14.3, 8.16.2, 8.20.2 and 8.23.0). The client
     does not refuse these releases, because a fixed distribution package
-    cannot be told from an affected one. Keep libcurl patched, and give
-    command-line jobs that transfer files an outer run-time limit.
+    cannot be told from an affected one. With a libcurl before 8.6.0, a server
+    that sends one line without an end at several gigabits per second can also
+    outlast the timeout. Keep libcurl patched, and give command-line jobs that
+    transfer files an outer run-time limit.
 *   After :php:`openSocket()` or :php:`openSshSocket()` returns, the
     protocol on the stream is outside the guard. For SSH the guard compares
     the server key your callback returned; the verification of the server's
