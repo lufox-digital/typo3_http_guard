@@ -221,23 +221,23 @@ HTTP-Client, den TYPO3 in seinem Container als
 anbietet, und die gebundenen Clients der Guard-Factories. Den Client des
 Containers teilen sich alle Services eines Prozesses. Er behält die Handler, die
 bei seiner Erzeugung registriert sind, schlägt die des Guards aber bei jedem
-Request nach. Fehlen die Handler des Guards, lehnt der Modus enforce einen
-Request der Factory oder dieses Clients mit :literal:`configuration_invalid` ab.
-Die Modi observe und disabled senden ihn; nach dem Boot meldet der Modus observe
-ihn als :literal:`would_deny`. Ändert sich die TYPO3-Einstellung
-:literal:`HTTP.allow_redirects`, nachdem dieser Client erzeugt wurde, zum
-Beispiel weil der Guard sie an die Policy anpasst, erhält ein Request, der den
-früheren Wert selbst übergibt, die aktuelle Einstellung. Die Policy begrenzt und
-beurteilt seine Redirects weiterhin. Der Wert :literal:`false`, den auch
-:php:`sendRequest()` übergibt, wird nie ersetzt: Ein solcher Request folgt
-keinem Redirect. Ein Client, der erzeugt wurde, als die Einstellung
-:literal:`false` war, folgt deshalb weiterhin keinem. Fügt eine andere Extension
-nach dem Boot einen Handler vor oder hinter denen des Guards hinzu, lehnt die
-Factory jeden Request in jedem Modus ab; für den Client des Containers ist das
-dasselbe wie fehlende Handler. Bei ABI- und Versionskonflikten wird der
-geschützte Pfad ausdrücklich abgelehnt. Bestehende Core-Kontextrestriktionen
-bleiben kumulativ. Eine flache Legacy-Hostliste für Vault erteilt dem
-öffentlichen Core-Client keine privaten Rechte.
+Request nach. Fehlen die Handler des Guards in :literal:`HTTP.handler`, lehnt
+der Modus enforce einen Request der Factory oder dieses Clients mit
+:literal:`configuration_invalid` ab. Die Modi observe und disabled senden ihn;
+nach dem Boot meldet der Modus observe ihn als :literal:`would_deny`. Ändert
+sich die TYPO3-Einstellung :literal:`HTTP.allow_redirects`, nachdem dieser
+Client erzeugt wurde, zum Beispiel weil der Guard sie an die Policy anpasst,
+erhält ein Request, der den früheren Wert selbst übergibt, die aktuelle
+Einstellung. Die Policy begrenzt und beurteilt seine Redirects weiterhin. Der
+Wert :literal:`false`, den auch :php:`sendRequest()` übergibt, wird nie ersetzt:
+Ein solcher Request folgt keinem Redirect. Ein Client, der erzeugt wurde, als
+die Einstellung :literal:`false` war, folgt deshalb weiterhin keinem. Fügt eine
+andere Extension nach dem Boot einen Handler vor oder hinter denen des Guards
+hinzu, lehnt die Factory jeden Request in jedem Modus ab; für den Client des
+Containers ist das dasselbe wie fehlende Handler. Bei ABI- und
+Versionskonflikten wird der geschützte Pfad ausdrücklich abgelehnt. Bestehende
+Core-Kontextrestriktionen bleiben kumulativ. Eine flache Legacy-Hostliste für
+Vault erteilt dem öffentlichen Core-Client keine privaten Rechte.
 
 Im Modus enforce sendet der letzte Handler des Guards den Request selbst, daher
 läuft ein Handler dahinter nicht. Code, der dem Stack eines Clients mit
@@ -269,6 +269,10 @@ Folgende Pfade benötigen eine eigene Integration:
   eigenen Schlüssel im Array ergänzen. Dasselbe gilt für einen Client im
   Container, den ein Projekt mit einer eigenen Factory oder mit einer Expression
   erzeugt.
+* Ein Client, aus dessen Stack Code den letzten Handler des Guards mit
+  :php:`remove('nr/http-guard-terminal')` entfernt hat. Er sendet ohne den Guard
+  und ohne Meldung, auch im Modus enforce. Beim Client des Containers betrifft
+  das jeden Service des Prozesses.
 * Eine RequestFactory der Klasse des Core. Code erhält sie von
   :php:`new RequestFactory()` und von einer eigenen Unterklasse jederzeit, von
   :php:`GeneralUtility::makeInstance()` mit einem Argument, bevor TYPO3 HTTP
