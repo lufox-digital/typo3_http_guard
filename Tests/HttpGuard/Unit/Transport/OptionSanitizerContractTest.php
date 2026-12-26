@@ -155,15 +155,14 @@ final class OptionSanitizerContractTest extends TestCase
     {
         $previous = (string) getcwd();
         $root     = sys_get_temp_dir() . '/http-guard-path-' . bin2hex(random_bytes(6));
-        self::assertTrue(mkdir($root . '/' . $folder, 0o700, true));
-        self::assertTrue(touch($root . '/' . $folder . '/ca.pem'));
+        self::assertTrue(mkdir($root . '/' . $folder . '/authorities', 0o700, true));
         try {
             self::assertTrue(chdir($root));
-            $path = ($absolute ? $root . '/' : '') . $folder . '//ca.pem';
+            $path = ($absolute ? $root . '/' : '') . $folder . '//authorities';
             self::assertSame($path, (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), ['verify' => $path])['verify']);
         } finally {
             chdir($previous);
-            unlink($root . '/' . $folder . '/ca.pem');
+            rmdir($root . '/' . $folder . '/authorities');
             rmdir($root . '/' . $folder);
             rmdir($root);
         }
