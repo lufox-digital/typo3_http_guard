@@ -222,6 +222,12 @@ einen gebundenen Client oder Public Fetch benötigen. Benötigt eine Extension
 einen davon bei jedem Start von TYPO3, betrifft das die gesamte Website. Der
 Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand.
 
+Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
+zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
+mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
+Seite und fast jeder Befehl endet dann mit :literal:`configuration_invalid`,
+auch :literal:`cache:flush`.
+
 Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
 Website mit einem Fehler antwortet. Die Datei
 :file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3

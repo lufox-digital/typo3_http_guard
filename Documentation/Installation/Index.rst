@@ -213,6 +213,12 @@ Public Fetch ends with an error. If an extension needs one of them at each start
 of TYPO3, that is the complete site. The command :literal:`cache:flush` works in
 this state as well.
 
+If the policy has :ref:`connection profiles <connections>`, remove the key
+:literal:`connections` before you return to a version before 0.2.0, with and
+without Composer. Such a version rejects the key: every page and almost every
+command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
+included.
+
 Without a command line, use the Install Tool. It also opens while the website
 answers with an error. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
 open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
