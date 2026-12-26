@@ -156,7 +156,7 @@ final class LanguageFilesTest extends TestCase
         self::assertIsArray($ui);
         $used  = [];
         $files = self::templates();
-        self::assertCount(11, $files);
+        self::assertCount(12, $files);
         foreach ($files as $file => $template) {
             preg_match_all('/\bui\.(\w+)/', $template, $matches);
             foreach ($matches[1] as $name) {
