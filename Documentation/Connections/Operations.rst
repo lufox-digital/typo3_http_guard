@@ -323,9 +323,12 @@ when the server also names another address in its reply to :literal:`PASV`. Over
 IPv6, an upload or a directory list that such a server refuses can be reported
 as :literal:`transfer_failed`.
 
-Some servers refuse the command :literal:`SIZE` for every file. If the TLS
-handshake of the data connection fails there, a download can be reported as
-:literal:`remote_not_found` although the file exists.
+If the TLS handshake of the data connection fails for another reason, two
+settings of a server can still make it look like a refused file. When the server
+refuses :literal:`SIZE` for every file, a download can be reported as
+:literal:`remote_not_found`. When it accepts :literal:`EPSV` but refuses
+:literal:`PASV`, an upload can be reported as :literal:`remote_denied` and a
+directory list as :literal:`remote_not_found`.
 
 .. _connections-operations-modes:
 

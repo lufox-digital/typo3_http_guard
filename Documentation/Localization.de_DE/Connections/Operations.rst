@@ -351,9 +351,13 @@ andere Adresse nennt. Über IPv6 wird ein Upload oder eine Verzeichnisliste, die
 ein solcher Server verweigert, unter Umständen als :literal:`transfer_failed`
 gemeldet.
 
-Manche Server verweigern den Befehl :literal:`SIZE` für jede Datei. Scheitert
-dort der TLS-Handshake der Datenverbindung, wird ein Download unter Umständen
-als :literal:`remote_not_found` gemeldet, obwohl die Datei existiert.
+Scheitert der TLS-Handshake der Datenverbindung aus einem anderen Grund, kann
+das bei zwei Einstellungen eines Servers trotzdem wie eine verweigerte Datei
+aussehen. Verweigert der Server :literal:`SIZE` für jede Datei, wird ein
+Download unter Umständen als :literal:`remote_not_found` gemeldet. Nimmt er
+:literal:`EPSV` an und verweigert :literal:`PASV`, wird ein Upload unter
+Umständen als :literal:`remote_denied` gemeldet und eine Verzeichnisliste als
+:literal:`remote_not_found`.
 
 .. _connections-operations-modes:
 
