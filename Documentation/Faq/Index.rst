@@ -423,7 +423,10 @@ remove the extension with
 :literal:`composer remove netresearch/nr-http-guard`. In a classic
 installation, delete the folder :file:`typo3conf/ext/nr_http_guard/` and run
 :literal:`php typo3/sysext/core/bin/typo3 cache:flush`: without this command,
-web requests keep the cached list of extensions and still stop.
+web requests keep the cached list of extensions and still stop. If another
+active extension requires HTTP Guard, first move the folder of that extension
+out of :file:`typo3conf/ext/` as well. TYPO3 does not start while an extension
+that another one requires is missing.
 
 A request that an extension sends before TYPO3 has booted stops TYPO3 only in
 :literal:`enforce` mode. The other modes let TYPO3 start and send this request

@@ -443,7 +443,10 @@ nicht aufrufbarer Handler stoppt TYPO3 in jedem Modus, auch das Backend und
 klassischen Installation den Ordner :file:`typo3conf/ext/nr_http_guard/`
 löschen und :literal:`php typo3/sysext/core/bin/typo3 cache:flush` ausführen:
 Ohne diesen Befehl verwenden Webaufrufe die zwischengespeicherte Liste der
-Extensions weiter und schlagen weiterhin fehl.
+Extensions weiter und schlagen weiterhin fehl. Setzt eine andere aktive
+Extension HTTP Guard voraus, vorher auch deren Ordner aus
+:file:`typo3conf/ext/` verschieben. TYPO3 startet nicht, solange eine Extension
+fehlt, die eine andere voraussetzt.
 
 Eine Anfrage, die eine Extension vor dem Ende des Starts von TYPO3 sendet,
 stoppt TYPO3 nur im Modus :literal:`enforce`. In den anderen Modi startet TYPO3
