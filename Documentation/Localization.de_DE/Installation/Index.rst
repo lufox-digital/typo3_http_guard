@@ -214,13 +214,29 @@ Reihenfolge einzuhalten:
     :literal:`protected: false` und :literal:`configuration_invalid`. Dann die
     Schritte wiederholen.
 
-Ohne Zugriff auf PHP-FPM ist :guilabel:`Flush TYPO3 and PHP Cache` im
-Wartungsmodul (:guilabel:`System > Wartung` in TYPO3 14.3,
-:guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4) zu verwenden, und zwar
-zweimal: Die Schaltfläche leert OPcache zuletzt, beim ersten Mal kann TYPO3 den
-Service-Container deshalb noch aus den bisherigen Dateien bauen. Das Cache-Menü
-in der Kopfleiste des Backends leert den Service-Container nur im
-Development-Kontext.
+Ohne Zugriff auf PHP-FPM oder ohne Kommandozeile lassen sich die Schritte
+ersetzen:
+
+*   Statt eines Neuladens im Cache-Menü oben im Backend
+    :guilabel:`Alle Caches leeren` wählen. Das leert OPcache, den
+    Service-Container aber nur im Development-Kontext.
+*   Statt :literal:`cache:flush` im Wartungsmodul zweimal
+    :guilabel:`Flush TYPO3 and PHP Cache` wählen (:guilabel:`System > Wartung`
+    in TYPO3 14.3, :guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4).
+    Die Schaltfläche leert OPcache zuletzt, beim ersten Mal kann TYPO3 den
+    Service-Container deshalb noch aus den bisherigen Dateien bauen.
+*   Antwortet das Backend mit einem Fehler, das Install Tool verwenden. Es
+    öffnet sich auch in diesem Zustand. Die Datei
+    :file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3
+    :literal:`/?__typo3_install` und in TYPO3 13.4 :literal:`/typo3/install.php`
+    öffnen, mit dem Passwort des Install Tools anmelden und zweimal
+    :guilabel:`Maintenance > Flush cache` wählen.
+*   Endet auch das mit einem Fehler, enthält OPcache noch bisherige
+    PHP-Dateien, und TYPO3 kann seinen Container daraus nicht bauen. Dann so
+    lange warten, wie :literal:`opcache.revalidate_freq` angibt, ohne eigene
+    Einstellung 2 Sekunden, und es erneut versuchen. Mit
+    :literal:`opcache.validate_timestamps=0` hilft dann nur ein Neuladen von
+    PHP.
 
 Ohne Composer behält TYPO3 den bisherigen Service-Container, bis die Caches
 geleert sind, auch nach einem Update im Extension Manager. Nach einem Update von
@@ -254,13 +270,6 @@ auch :literal:`cache:flush`. Vor dem Entfernen des Schlüssels ist jeder Service
 ändern oder abzuschalten, der :php:`ConnectionClientFactoryInterface` verwendet,
 wie das Beispiel unter :ref:`connections-usage`. Ohne sein Profil erhält ein
 Service keinen Client, und eine Version vor 0.2.0 kennt dieses Interface nicht.
-
-Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
-Website mit einem Fehler antwortet. Die Datei
-:file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3
-:literal:`/?__typo3_install` und in TYPO3 13.4 :literal:`/typo3/install.php`
-öffnen, mit dem Passwort des Install Tools anmelden und zweimal
-:guilabel:`Maintenance > Flush cache` wählen.
 
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche

@@ -18,6 +18,10 @@ wohl aber eine eigene Prüfung der Anwendung. Ohne Composer bringt ein Update vo
 TYPO3 auf 13.4.42 oder 14.3.14 ein korrigiertes Guzzle mit. Siehe
 :ref:`installation-requirements`.
 
+Geschützte Sockets lassen sich auch mit 32-Bit-PHP öffnen. :php:`openSocket()`
+und :php:`openSshSocket()` scheiterten dort mit einem :php:`TypeError`, bevor
+der erste Verbindungsversuch begann.
+
 Downloads und Verzeichnislisten über :literal:`ftps` funktionieren auch mit
 libcurl vor 7.63.0, zum Beispiel unter RHEL 8. In 0.2.0 endete jede dieser
 Operationen mit :literal:`transfer_failed`, wenn der Server vsftpd oder ProFTPD

@@ -203,12 +203,27 @@ steps in this order:
     :literal:`protected: false` and :literal:`configuration_invalid`. Then
     repeat the steps.
 
-Without access to PHP-FPM, use :guilabel:`Flush TYPO3 and PHP Cache` in the
-Maintenance module (:guilabel:`System > Maintenance` on TYPO3 14.3,
-:guilabel:`Admin Tools > Maintenance` on TYPO3 13.4), and use it twice: the
-button empties OPcache last, so the first time TYPO3 can still build the service
-container from the former files. The cache menu in the header of the backend
-flushes the service container only in the development context.
+Without access to PHP-FPM or without a command line, replace the steps:
+
+*   In place of a reload, choose :guilabel:`Flush all caches` in the cache menu
+    at the top of the backend. This empties OPcache, but the service container
+    only in the development context.
+*   In place of :literal:`cache:flush`, choose
+    :guilabel:`Flush TYPO3 and PHP Cache` in the Maintenance module twice
+    (:guilabel:`System > Maintenance` on TYPO3 14.3,
+    :guilabel:`Admin Tools > Maintenance` on TYPO3 13.4). The button empties
+    OPcache last, so the first time TYPO3 can still build the service container
+    from the former files.
+*   If the backend answers with an error, use the Install Tool. It opens in this
+    state as well. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`, open
+    :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
+    on TYPO3 13.4, log in with the password of the Install Tool and choose
+    :guilabel:`Maintenance > Flush cache` twice.
+*   If this ends with an error too, OPcache still holds former PHP files, and
+    TYPO3 cannot build its container from them. Wait as long as
+    :literal:`opcache.revalidate_freq` says, 2 seconds by default, and try
+    again. With :literal:`opcache.validate_timestamps=0`, only a reload of PHP
+    helps then.
 
 Without Composer, TYPO3 keeps its former service container until the flush, also
 after an update in the Extension Manager. After an update from 0.1.5 the site
@@ -240,12 +255,6 @@ included. Before you remove the key, change or disable each service that uses
 :php:`ConnectionClientFactoryInterface`, such as the example in
 :ref:`connections-usage`. Without its profile a service gets no client, and a
 version before 0.2.0 does not have this interface.
-
-Without a command line, use the Install Tool. It also opens while the website
-answers with an error. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
-open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
-on TYPO3 13.4, log in with the password of the Install Tool and choose
-:guilabel:`Maintenance > Flush cache` twice.
 
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the
