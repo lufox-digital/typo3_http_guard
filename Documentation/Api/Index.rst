@@ -245,8 +245,11 @@ log server gets nothing, check the profile:
         https://logs.internal.example/entries --endpoint log-server
 
 :literal:`grant_invalid` means that the profile is missing or has expired. The
-command checks a GET request, so :literal:`endpoint_mismatch` is the right
-answer for a profile that permits only :literal:`POST`.
+command checks a GET request, so it answers :literal:`endpoint_mismatch` for a
+profile that permits only :literal:`POST`. This confirms that the profile
+exists and has not expired. A wrong scheme, host or port in the profile gives
+the same answer, and the command resolves no address then. Compare the three with
+the log server, and test the writer with a real log entry.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its

@@ -167,7 +167,9 @@ Systems:
 
     vendor/bin/typo3 language:update
 
-Ab TYPO3 14.3.8 funktioniert der Task.
+Ab TYPO3 14.3.8 akzeptiert der Guard den Task. Ob der Befehl direkt oder im
+Task läuft: Die Policy bewertet seine Requests und kann den Server der
+Sprachpakete ablehnen.
 
 .. _operations-rollback:
 
