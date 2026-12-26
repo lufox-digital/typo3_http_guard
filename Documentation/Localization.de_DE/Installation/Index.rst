@@ -239,14 +239,26 @@ auch :literal:`cache:flush`. Vor dem Entfernen des Schlüssels ist jeder Service
 wie das Beispiel unter :ref:`connections-usage`. Ohne sein Profil erhält ein
 Service keinen Client, und eine Version vor 0.2.0 kennt dieses Interface nicht.
 
-Ohne Kommandozeile oder ohne Zugriff auf PHP-FPM hilft das Install Tool. Es
-öffnet sich auch, während die Website mit HTTP 500 antwortet. Die Datei
-:file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3
-:literal:`/?__typo3_install` und in TYPO3 13.4 :literal:`/typo3/install.php`
-öffnen, mit dem Passwort des Install Tools anmelden und zweimal
-:guilabel:`Maintenance > Flush cache` wählen: Die Schaltfläche leert OPcache
-zuletzt, beim ersten Mal kann TYPO3 den Service-Container deshalb noch aus den
-bisherigen Dateien bauen. Der letzte Ausweg ist, den Ordner
+Ohne Kommandozeile oder ohne Zugriff auf PHP-FPM helfen das Backend und das
+Install Tool:
+
+1.  Im Cache-Menü oben im Backend :guilabel:`Alle Caches leeren` wählen. Das
+    leert OPcache, aber nicht den Service-Container. Antwortet das Backend mit
+    HTTP 500, geht es mit Schritt 2 weiter.
+2.  Das Install Tool öffnen. Das geht auch, während die Website mit HTTP 500
+    antwortet: die Datei :file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in
+    TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
+    :literal:`/typo3/install.php` öffnen und mit dem Passwort des Install Tools
+    anmelden.
+3.  :guilabel:`Maintenance > Flush cache` wählen. TYPO3 baut dann seinen neuen
+    Service-Container.
+
+Endet Schritt 3 mit einem Fehler, hält OPcache noch bisherige PHP-Dateien, und
+TYPO3 kann den Service-Container daraus nicht bauen. Dann so lange warten, wie
+:literal:`opcache.revalidate_freq` angibt, ohne eigene Einstellung 2 Sekunden,
+und :guilabel:`Flush cache` erneut wählen. Mit
+:literal:`opcache.validate_timestamps=0` muss PHP dann neu geladen werden.
+Öffnet sich das Install Tool nicht, ist der letzte Ausweg, den Ordner
 :file:`typo3temp/var/cache/` zu löschen.
 
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
