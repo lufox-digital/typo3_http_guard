@@ -293,9 +293,9 @@ These points apply to every published version:
     calls the writer once more for the entry: when the policy refuses the log
     server, and with :literal:`logging.allowedSampleRate` above 0 also when it
     permits the server. While the writer sends, the log can miss a refusal: a
-    promise callback of the application starts a request to the same server, and
-    the policy refuses it for the same reason. The request is refused and
-    counted.
+    promise callback of the application starts a request to the server and port
+    that the entry names, and the policy refuses it for the same reason. The
+    request is refused and counted.
 *   **Diagnosis.** With an invalid policy these versions report only
     :literal:`configuration_invalid`, without the faulty option, and
     :literal:`cache:flush` fails. :literal:`config-check` and :literal:`doctor`
@@ -306,7 +306,8 @@ These points apply to every published version:
 *   **Language packs.** On TYPO3 13.4, and on 14.3 before 14.3.8, a scheduler
     task that runs :literal:`language:update` ends with
     :literal:`configuration_invalid`. Run the command directly, for example
-    from the cron table of the system.
+    from the cron table of the system. The policy judges its requests there as
+    well.
 *   **Control center.** These versions contain neither the backend module nor
     :literal:`http-guard:statistics-prune`, and they store no counters.
 

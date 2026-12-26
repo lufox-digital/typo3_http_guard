@@ -669,8 +669,8 @@ logged the permitted requests (:literal:`logging.allowedSampleRate` 1). A
 request that the writer sends later, such as from a promise callback or at the
 end of the web request, counts as one of the application. While the writer sends
 an entry, the log misses a refusal when a promise callback of the application
-starts a request to the same server and the policy refuses it for the same
-reason; the request is refused and counted. See
+starts a request to the server and port that the entry names, and the policy
+refuses it for the same reason; the request is refused and counted. See
 :ref:`api-nested-requests-send`.
 
 A proxy variable counts only when the environment of the PHP process itself

@@ -317,9 +317,9 @@ Diese Punkte gelten für jede veröffentlichte Version:
     die Policy den Log-Server ablehnt und mit
     :literal:`logging.allowedSampleRate` über 0 auch, wenn sie ihn erlaubt.
     Während der Writer sendet, kann im Log eine Ablehnung fehlen: Ein
-    Promise-Callback der Anwendung startet eine Anfrage an denselben Server, und
-    die Policy lehnt sie aus demselben Grund ab. Die Anfrage wird abgelehnt und
-    gezählt.
+    Promise-Callback der Anwendung startet eine Anfrage an den Server und Port,
+    die der Eintrag nennt, und die Policy lehnt sie aus demselben Grund ab. Die
+    Anfrage wird abgelehnt und gezählt.
 *   **Diagnose.** Bei einer ungültigen Policy melden diese Versionen nur
     :literal:`configuration_invalid`, ohne die fehlerhafte Option, und
     :literal:`cache:flush` schlägt fehl. :literal:`config-check` und
@@ -331,7 +331,8 @@ Diese Punkte gelten für jede veröffentlichte Version:
 *   **Sprachpakete.** Unter TYPO3 13.4 und unter 14.3 vor 14.3.8 endet ein
     Scheduler-Task, der :literal:`language:update` ausführt, mit
     :literal:`configuration_invalid`. Den Befehl direkt ausführen, zum Beispiel
-    über die Cron-Tabelle des Systems.
+    über die Cron-Tabelle des Systems. Auch dort bewertet die Policy seine
+    Anfragen.
 *   **Schaltzentrale.** Diese Versionen enthalten weder das Backend-Modul noch
     :literal:`http-guard:statistics-prune` und speichern keine Zähler.
 
