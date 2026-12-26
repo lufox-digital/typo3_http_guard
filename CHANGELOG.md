@@ -4,6 +4,10 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ## [Unreleased]
 
+### Security
+
+- Require Guzzle `^8.5.5` on the 8.x line in Composer projects. Guzzle 8.0.0 to 8.5.4 can send a request to another host or port than an application has read from the URI of another PSR-7 library ([GHSA-2g6w-c7gx-fxj8](https://github.com/advisories/GHSA-2g6w-c7gx-fxj8)). The guard is not bypassed, because it judges the host and port of the finished request. A check that an application makes itself is exposed. Without Composer, TYPO3 supplies Guzzle, and the runtime still accepts it from 8.2.0 on, because the archives of TYPO3 13.4.36 and 14.3.8 contain that version. An update of TYPO3 to 13.4.42 or 14.3.14 brings Guzzle 8.6.0.
+
 ### Fixed
 
 - Run the command `language:update` as a scheduler task. On TYPO3 13.4, and on 14.3 before 14.3.8, it stopped with `configuration_invalid` in all three modes, because the Core boots a second container in the same process for it and the guard refused the handlers of the first one. The guard now recognizes the handlers that the same process registered for the same policy.
@@ -32,6 +36,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Give all events that one request causes the same `correlationId` in the decision log, and likewise the events of one file transfer operation or one socket call. Every event had an ID of its own, so nobody could tell that an `allow` and a later refusal of the redirect belong to one request. A redirect that is followed is a request of its own, with an ID of its own.
 - Drive only the requests of one client while code waits for one of them. Requests that several clients send with `requestAsync()` no longer progress at the same time; use one client for requests that should run in parallel, as with Guzzle without the guard.
 - In observe mode, mark the redirect default also with `redirects.max` from 1 to 4, where enforce mode replaces it by one that follows fewer redirects: a missing, `true` or Core default `HTTP.allow_redirects`, and the default of kernel-built clients. The mark is an additional key in the setting, whose values stay.
+- The manual says that services which use `ConnectionClientFactoryInterface` have to be changed or disabled before the way back to a version before 0.2.0.
 
 ### Removed
 

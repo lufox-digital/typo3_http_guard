@@ -56,7 +56,9 @@ Guzzle, PSR-Komponenten und Symfony bereit.
 
 1. Eine unterstützte klassische TYPO3-Version installieren oder bereitstellen.
    Die geprüften offiziellen Archive 13.4.36 und 14.3.8 enthalten Guzzle
-   8.2.0, Promises 3.0.2 und PSR-7 3.1.0 innerhalb der erlaubten Bereiche.
+   8.2.0, Promises 3.0.2 und PSR-7 3.1.0. Die Laufzeitprüfung nimmt diese
+   Versionen an; der Composer-Bereich für Guzzle beginnt später, siehe
+   :ref:`installation-requirements`.
 2. Die Extension aus dem TER installieren oder das dort heruntergeladene
    ZIP im Extension Manager importieren. Für eine manuelle Installation
    aus einem GitHub-Release das Quellarchiv entpacken und den **Inhalt**
@@ -112,11 +114,18 @@ einem nativen Sendeversuch abgelehnt.
     * - :literal:`^7.15.2`
       - :literal:`^2.5.1`
       - :literal:`^2.13.0`
-    * - :literal:`^8.2`
+    * - :literal:`^8.5.5`
       - :literal:`^3.0.2`
       - :literal:`^3.1`
 
-Diese Untergrenzen stellen die benötigten Transport-APIs bereit. Composer
+Guzzle 8.0.0 bis 8.5.4 kann an einen anderen Host senden, als eine Anwendung
+aus der URI einer anderen PSR-7-Bibliothek gelesen hat
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_).
+Composer installiert deshalb 8.5.5 oder später. Der Guard beurteilt den Server,
+den Guzzle kontaktiert, wiederholt aber keine Prüfung der Anwendung. Ohne
+Composer liefert TYPO3 Guzzle mit; die Laufzeitprüfung nimmt es ab 8.2.0 an.
+
+Die übrigen Untergrenzen stellen die benötigten Transport-APIs bereit. Composer
 muss einen kompatiblen vollständigen Dependency-Graph innerhalb der
 unterstützten Hauptversionen auflösen. Jede Transfer-Lease darf höchstens
 ein natives Handle erzeugen. Verdeckte SDK-Wiederholungen können die
@@ -240,7 +249,10 @@ Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückke
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
 mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
 Seite und fast jeder Befehl endet dann mit :literal:`configuration_invalid`,
-auch :literal:`cache:flush`.
+auch :literal:`cache:flush`. Vor dem Entfernen des Schlüssels ist jeder Service zu
+ändern oder abzuschalten, der :php:`ConnectionClientFactoryInterface` verwendet,
+wie das Beispiel unter :ref:`connections-usage`. Ohne sein Profil erhält ein
+Service keinen Client, und eine Version vor 0.2.0 kennt dieses Interface nicht.
 
 Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
 Website mit einem Fehler antwortet. Die Datei
