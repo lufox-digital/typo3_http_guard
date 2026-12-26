@@ -468,10 +468,11 @@ nr-vault is a separate TYPO3 extension that stores API keys, credentials and
 other secrets. HTTP Guard does not read them and does not check the requests
 of nr-vault automatically. The historical reference patch targets its recorded
 nr-vault source revision, uses the former namespaces of HTTP Guard and requires
-deliberate integration in that project.
-Resource and OAuth token origins require their own bound clients and, where
-needed, their own profiles. A private token origin does not inherit a public
-resource permission, or vice versa.
+deliberate integration in that project. It also calls
+:php:`PolicyEngine::hostAllowed()`, which no longer exists. Resource and OAuth
+token origins require their own bound clients and, where needed, their own
+profiles. A private token origin does not inherit a public resource permission,
+or vice versa.
 
 Secret retrieval, auditing, masking, size limits and Vault's existing
 cancellation and streaming semantics remain the adapter's responsibility.
