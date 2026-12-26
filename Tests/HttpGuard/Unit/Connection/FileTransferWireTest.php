@@ -632,7 +632,7 @@ final class FileTransferWireTest extends TestCase
         [$server, $profile] = $this->tlsServer($tls, 'localhost', ['refuse' => [
             'SIZE' => '550 no such file',
             'RETR' => '550 no such file',
-            'STOR' => '550 permission denied',
+            'STOR' => '553 could not create file',
             'NLST' => '550 permission denied',
         ]]);
         $profile['target'] = $scheme . '://localhost:' . $server->port;

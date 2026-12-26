@@ -25,8 +25,15 @@ Runtime requirements
     libcurl is older than 8.9.0, for example on Ubuntu 22.04 and 24.04,
     Debian 11 and 12 and RHEL 8 and 9. Over TLS 1.3, such a libcurl closes
     the data connection too early, and a server such as vsftpd then keeps
-    only a part of the file. If the server accepts only TLS 1.3, the upload
-    ends with :literal:`tls_failed` before the login.
+    only a part of the file. A download or a directory list over
+    :literal:`ftps` uses TLS 1.2 when libcurl is older than 7.63.0, for
+    example on RHEL 8. Such a libcurl does not resume a session in TLS 1.3,
+    and by default vsftpd and ProFTPD refuse a data connection that does
+    not. If the server accepts only TLS 1.3, these operations end with
+    :literal:`tls_failed` before the login. With libcurl 8.6.0, a download
+    or a directory list over :literal:`ftps` or :literal:`ftpes` can stall
+    and end with :literal:`timeout`, for example with vsftpd. That is a
+    fault of this libcurl release alone.
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the
@@ -264,8 +271,11 @@ fixed values. The message of the exception contains nothing else.
     * - :literal:`tls_failed`
       - The TLS handshake failed, the certificate was not accepted for the
         host or address of the profile, the CA file could not be used, or
-        the server refused the required TLS upgrade. After a successful login
-        the server may also have refused the file; see below the table.
+        the server refused the required TLS upgrade. Before the login, it can
+        also mean that the server accepts only TLS 1.3 and that libcurl is
+        too old for it; see :ref:`connections-operations-requirements`. After
+        a successful login the server may also have refused the file; see
+        below the table.
     * - :literal:`authentication_failed`
       - The server refused the login.
     * - :literal:`host_key_rejected`
@@ -305,7 +315,13 @@ that exists but that the account may not read is reported as
 :literal:`tls_failed` in this case. If the same profile transfers other files,
 check the permissions of the account before the certificate. An upload that such
 a server refuses can end with the policy refusal :literal:`endpoint_mismatch`
-when the server also names another address in its reply to :literal:`PASV`.
+when the server also names another address in its reply to :literal:`PASV`. Over
+IPv6, an upload or a directory list that such a server refuses can be reported
+as :literal:`transfer_failed`.
+
+Some servers refuse the command :literal:`SIZE` for every file. If the TLS
+handshake of the data connection fails there, a download can be reported as
+:literal:`remote_not_found` although the file exists.
 
 .. _connections-operations-modes:
 
