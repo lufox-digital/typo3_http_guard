@@ -119,7 +119,8 @@ Netzwerkmaßnahme:
   :php:`file_get_contents()`, :php:`fopen()` oder :php:`copy()`. Die Methode
   :php:`GeneralUtility::getUrl()` von TYPO3 ruft :php:`file_get_contents()` für
   jede URL auf, deren Schema nicht klein geschrieben ist, etwa
-  :literal:`HTTP://`.
+  :literal:`HTTP://`, und für eine URL hinter einem Stream-Wrapper, etwa
+  :literal:`compress.zlib://http://`.
 * SOAP-Clients und andere Bibliotheken mit eigenem Transport.
 * Mit Guzzle 7 eine Anfrage mit eigener Option :literal:`handler`: Die
   Option ersetzt den gesamten Handler-Stack. Guzzle 8 lehnt diese Option

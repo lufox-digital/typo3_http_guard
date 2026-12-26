@@ -27,6 +27,7 @@ use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Netresearch\NrHttpGuard\Statistics\StatisticsStatus;
+use Psr\Container\ContainerInterface;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
@@ -49,6 +50,7 @@ final readonly class DiagnosticsService
         private \Netresearch\HttpGuard\ClockInterface $clock,
         private GuzzleClientFactory $clientFactory,
         private Closure $statistics,
+        private ContainerInterface $container,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -143,8 +145,13 @@ final readonly class DiagnosticsService
             ];
         }
         try {
-            // The request factory and the container take their clients from this service, which a project can replace.
-            $message = MiddlewareRegistry::guards($this->clientFactory->getClient()) ? '' : RegistrationMessage::clients($this->clientFactory::class);
+            $message = match (true) {
+                // Without this name, the HTTP client in the container may send without the guard while TYPO3 boots.
+                !$this->container->has('nr_http_guard.guarded_clients') => RegistrationMessage::OUTDATED_CONTAINER,
+                // The request factory and the container take their clients from this service, which a project can replace.
+                !MiddlewareRegistry::guards($this->clientFactory->getClient()) => RegistrationMessage::clients($this->clientFactory::class),
+                default                                                        => '',
+            };
         } catch (Throwable) {
             $message = 'TYPO3 cannot create an HTTP client, so every request fails in every mode.' . ($settings === [] ? '' : ' Correct these HTTP settings of TYPO3: ' . $named);
         }

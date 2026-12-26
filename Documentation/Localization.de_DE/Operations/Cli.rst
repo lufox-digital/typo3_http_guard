@@ -171,8 +171,9 @@ aller Fehler:
 
 Ist die Liste leer, ist die Policy gültig. Dann nennt :literal:`message`, was
 sonst falsch ist, zum Beispiel einen Handler in :literal:`HTTP.handler`, der
-nicht aufrufbar ist, oder die Klasse oder den Service einer anderen Extension an
-der Stelle der Request-Factory von TYPO3.
+nicht aufrufbar ist, die Klasse oder den Service einer anderen Extension an der
+Stelle der Request-Factory von TYPO3 oder einen Service-Container, den TYPO3 aus
+den Dateien von 0.2.0 oder früher gebaut hat; siehe :ref:`installation-update`.
 
 :literal:`allowedCidrs#2` ist der zweite Eintrag im Feld
 :literal:`allowedCidrs`. Auch statische Hosts, Profile mit ungültiger ID und
@@ -242,7 +243,8 @@ führt keine DNS-Abfrage aus. Die einzige Option ist
         unterstützter Laufzeitumgebung, ohne Proxy und ohne eine
         HTTP-Einstellung, mit der jede Anfrage scheitert. Die Clients der
         Client-Factory von TYPO3 müssen außerdem die Handler des Guards
-        enthalten.
+        enthalten, und TYPO3 muss seinen Service-Container aus den aktuellen
+        Dateien gebaut haben; siehe :ref:`installation-update`.
     * - :literal:`reasonCode`
       - :literal:`null`, :literal:`proxy_unsupported`,
         :literal:`transport_unsupported`, :literal:`configuration_invalid` oder,
@@ -279,6 +281,11 @@ führt keine DNS-Abfrage aus. Die einzige Option ist
       - 3
     * - Ungültige Policy oder Registrierung
       - :literal:`"registryValid":false,"protected":false,"reasonCode":"configuration_invalid"`
+        und :literal:`message`
+      - 3
+    * - Clients ohne die Handler des Guards oder ein Service-Container aus den
+        Dateien von 0.2.0 oder früher
+      - :literal:`"registryValid":true,"protected":false,"reasonCode":"configuration_invalid"`
         und :literal:`message`
       - 3
 

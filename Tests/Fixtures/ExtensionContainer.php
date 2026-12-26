@@ -84,6 +84,7 @@ final class ExtensionContainer
         );
         $container = new ContainerBuilder();
         // What the Core provides, as far as HTTP Guard needs it.
+        $container->setAlias(ContainerInterface::class, 'service_container');
         $container->register(LogManager::class);
         foreach ([ConnectionPool::class, PackageManager::class] as $id) {
             $container->register($id)->setSynthetic(true)->setPublic(true);

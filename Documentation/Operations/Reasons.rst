@@ -39,7 +39,8 @@ automatically.
     * - :literal:`authority_mismatch`
       - Host header does not match the canonical URI authority, or a
         middleware changed the origin of a request after its check.
-      - Remove host or port overrides from the calling code.
+      - Remove host or port overrides from the calling code or the
+        middleware.
     * - :literal:`address_forbidden`
       - Forbidden address class, a network in
         :literal:`deniedCidrs`, or a non-public address without a bound
@@ -107,7 +108,8 @@ automatically.
         :php:`RequestFactory`, or a request factory that code created with a
         client factory class of its own. Only from :literal:`doctor`: the client
         factory in the container creates clients without the handlers of the
-        guard, or none at all.
+        guard, or none at all, or the service container still comes from the
+        files of 0.2.0 or earlier.
       - Read the message: it names the cause; see
         :ref:`operations-invalid-configuration`. Send a request that comes too
         early after TYPO3 has booted; :ref:`security-coverage` names the entry

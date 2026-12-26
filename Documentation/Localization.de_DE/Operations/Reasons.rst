@@ -40,8 +40,8 @@ HTTP-Client senden.
       - Der Host-Header passt nicht zur kanonischen Authority der URI,
         oder eine Middleware hat den Origin einer Anfrage nach ihrer
         Prüfung geändert.
-      - Host- oder Port-Überschreibungen aus dem aufrufenden Code
-        entfernen.
+      - Host- oder Port-Überschreibungen aus dem aufrufenden Code oder
+        der Middleware entfernen.
     * - :literal:`address_forbidden`
       - Verbotene Adressklasse, ein Netz in
         :literal:`deniedCidrs` oder eine nicht öffentliche Adresse ohne
@@ -116,7 +116,8 @@ HTTP-Client senden.
         eine andere Extension, die die :php:`RequestFactory` ersetzt, oder
         eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
         erzeugt hat. Nur von :literal:`doctor`: Die Client-Factory im Container
-        erzeugt Clients ohne die Handler des Guards oder gar keine.
+        erzeugt Clients ohne die Handler des Guards oder gar keine, oder der
+        Service-Container stammt noch aus den Dateien von 0.2.0 oder früher.
       - Die Meldung lesen: Sie nennt die Ursache; siehe
         :ref:`operations-invalid-configuration`. Eine Anfrage, die zu früh
         kommt, erst nach dem Start von TYPO3 senden; :ref:`security-coverage`

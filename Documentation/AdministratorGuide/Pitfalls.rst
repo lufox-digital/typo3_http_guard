@@ -112,15 +112,15 @@ such as :php:`file_get_contents()`, SOAP clients and libraries with
 their own transport bypass the guard without any event.
 
 **getUrl() is guarded only with a lower-case scheme.** TYPO3's
-:php:`GeneralUtility::getUrl()` sends a URL that begins with
-:literal:`http` or :literal:`https` in lower-case letters through
-:php:`RequestFactory`. It passes any other spelling, such as
-:literal:`HTTP://`, to :php:`file_get_contents()`, which sends the request
-without the guard and without an event. Code that receives URLs from others
-should call :php:`RequestFactory`: it evaluates every spelling. If no
-extension needs URLs in PHP's file functions, set :literal:`allow_url_fopen`
-to :literal:`0` in the PHP configuration. This closes the gap for all of
-these functions.
+:php:`GeneralUtility::getUrl()` sends a URL that begins with :literal:`http` or
+:literal:`https` in lower-case letters through :php:`RequestFactory`. It passes
+any other spelling, such as :literal:`HTTP://`, and a URL behind a stream
+wrapper, such as :literal:`compress.zlib://http://`, to
+:php:`file_get_contents()`, which sends the request without the guard and
+without an event. Code that receives URLs from others should call
+:php:`RequestFactory`: it evaluates every spelling. If no extension needs URLs
+in PHP's file functions, set :literal:`allow_url_fopen` to :literal:`0` in the
+PHP configuration. This closes the gap for all of these functions.
 
 **Other protocols only with a connection profile.** FTP, FTPS, SFTP, SSH,
 TCP and TLS connections are checked when code opens them with the clients
@@ -344,16 +344,15 @@ Checklist for extension updates
 2.  Update on staging: in a Composer project with
     :literal:`composer update netresearch/nr-http-guard`, in a classic
     installation in the Extension Manager, from the TER or by uploading
-    the new archive with the option :guilabel:`Overwrite`. In a classic
-    installation, flush all caches right after the files have changed: until
-    then the website answers with HTTP 500. Run
-    :literal:`extension:setup`, rebuild the caches and run
-    :literal:`http-guard:config-check` and
-    :literal:`http-guard:doctor`. The constraint :literal:`^0.2` permits
-    0.2.x releases only; see :ref:`installation-update`.
+    the new archive with the option :guilabel:`Overwrite`. Then reload
+    PHP-FPM, flush all caches and run :literal:`http-guard:config-check`,
+    :literal:`http-guard:doctor` and :literal:`extension:setup`;
+    :ref:`installation-update` explains the order. In a classic
+    installation the website answers with HTTP 500 until the flush. The
+    constraint :literal:`^0.2` permits 0.2.x releases only.
 3.  Expect a new :literal:`policyRevision` when the address rules
     changed, even with an unchanged policy.
 4.  Repeat the three test requests of the go-live checklist.
-5.  Update production and restart all workers.
+5.  Update production in the same order and restart all workers.
 6.  For a rollback, restore the extension, the dependency lock and the
     policy together; see :ref:`operations-rollback`.

@@ -111,7 +111,8 @@ integration of their own or a network control:
   :php:`file_get_contents()`, :php:`fopen()` or :php:`copy()`. TYPO3's
   :php:`GeneralUtility::getUrl()` calls :php:`file_get_contents()` for every
   URL whose scheme is not written in lower-case letters, such as
-  :literal:`HTTP://`.
+  :literal:`HTTP://`, and for a URL behind a stream wrapper, such as
+  :literal:`compress.zlib://http://`.
 * SOAP clients and other libraries with their own transport.
 * With Guzzle 7, a request that passes its own :literal:`handler` option:
   the option replaces the whole handler stack. Guzzle 8 rejects this option

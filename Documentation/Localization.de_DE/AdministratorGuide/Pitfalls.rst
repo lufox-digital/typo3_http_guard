@@ -116,7 +116,8 @@ Transport umgehen den Guard ohne jedes Ereignis.
 **getUrl() ist nur mit klein geschriebenem Schema geschützt.** Die Methode
 :php:`GeneralUtility::getUrl()` von TYPO3 sendet eine URL, die mit
 :literal:`http` oder :literal:`https` in Kleinbuchstaben beginnt, über die
-:php:`RequestFactory`. Jede andere Schreibweise, etwa :literal:`HTTP://`,
+:php:`RequestFactory`. Jede andere Schreibweise, etwa :literal:`HTTP://`, und
+eine URL hinter einem Stream-Wrapper, etwa :literal:`compress.zlib://http://`,
 übergibt sie an :php:`file_get_contents()`. Diese Funktion sendet die Anfrage
 ohne den Guard und ohne Ereignis. Code, der URLs von anderen erhält, sollte die
 :php:`RequestFactory` aufrufen: Sie bewertet jede Schreibweise. Braucht keine
@@ -367,18 +368,18 @@ Checkliste für Updates der Extension
     :literal:`composer update netresearch/nr-http-guard`, in einer
     klassischen Installation im Extension Manager, aus dem TER oder durch
     Hochladen des neuen Archivs mit aktivierter Option
-    :guilabel:`Overwrite` (vorhandene Extension überschreiben). In einer
-    klassischen Installation direkt nach dem Austausch der Dateien alle Caches
-    leeren: Bis dahin antwortet die Website mit HTTP 500.
-    :literal:`extension:setup` ausführen, die Caches neu aufbauen und
-    :literal:`http-guard:config-check` sowie
-    :literal:`http-guard:doctor` ausführen. Die Versionsbedingung
-    :literal:`^0.2` erlaubt nur Releases der Reihe 0.2.x; siehe
-    :ref:`installation-update`.
+    :guilabel:`Overwrite` (vorhandene Extension überschreiben). Dann PHP-FPM
+    neu laden, alle Caches leeren und :literal:`http-guard:config-check`,
+    :literal:`http-guard:doctor` und :literal:`extension:setup` ausführen;
+    :ref:`installation-update` erklärt die Reihenfolge. In einer klassischen
+    Installation antwortet die Website mit HTTP 500, bis die Caches geleert
+    sind. Die Versionsbedingung :literal:`^0.2` erlaubt nur Releases der Reihe
+    0.2.x.
 3.  Mit einer neuen :literal:`policyRevision` rechnen, wenn sich die
     Adressregeln geändert haben, auch bei unveränderter Policy.
 4.  Die drei Testanfragen der Checkliste für die Inbetriebnahme
     wiederholen.
-5.  Die Produktion aktualisieren und alle Worker neu starten.
+5.  Die Produktion in derselben Reihenfolge aktualisieren und alle Worker neu
+    starten.
 6.  Für einen Rollback die Extension, den Dependency-Lock und die Policy
     gemeinsam wiederherstellen; siehe :ref:`operations-rollback`.

@@ -108,14 +108,14 @@ example the SDK of a payment provider.
 Hits for :php:`RequestFactory` and TYPO3's :php:`GuzzleClientFactory` are
 guarded paths. So is a client that the container injects as
 :php:`GuzzleHttp\ClientInterface` or :php:`Psr\Http\Client\ClientInterface`,
-unless the service configuration of the project assigns another client to
-these interfaces. The exception is a hit for :php:`GuzzleClientFactory` in an
-:file:`ext_localconf.php`: a client that is created there keeps the handlers
-of that moment and stays unguarded; see :ref:`security-coverage`.
+unless the service configuration of the project assigns another client to these
+interfaces. The exception is a hit for :php:`GuzzleClientFactory` in an
+:file:`ext_localconf.php`: a client that is created there keeps the handlers of
+that moment and stays unguarded; see :ref:`security-coverage`.
 :php:`GeneralUtility::getUrl()` is guarded only if the URL begins with
-:literal:`http` or :literal:`https` in lower-case letters. TYPO3 passes other
-spellings, such as :literal:`HTTP://`, to :php:`file_get_contents()`; see
-:ref:`admin-pitfalls-coverage`.
+:literal:`http` or :literal:`https` in lower-case letters. TYPO3 passes every
+other URL, such as :literal:`HTTP://` or :literal:`compress.zlib://http://`, to
+:php:`file_get_contents()`; see :ref:`admin-pitfalls-coverage`.
 
 A client created with :php:`new \GuzzleHttp\Client()`, cURL functions,
 sockets, FTP and SSH functions and :php:`SoapClient` open connections that

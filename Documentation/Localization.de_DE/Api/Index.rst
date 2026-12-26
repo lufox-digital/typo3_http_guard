@@ -112,11 +112,16 @@ Public Fetch
 
 Public Fetch übernimmt keine Authentifizierung, Cookies, Clientzertifikate,
 SSL-Schlüssel, benutzerdefinierten Header, Bodys oder Standardwerte für
-Query-Parameter eines anderen Clients. Seine feste Headerliste besteht aus
-:literal:`Accept`, :literal:`Accept-Encoding` und :literal:`User-Agent`. Die
-Query einer zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht
-geloggt. Erlaubte öffentliche Redirects können zu einem anderen Origin führen,
-ohne dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
+Query-Parameter eines anderen Clients. In den Modi :literal:`observe` und
+:literal:`disabled` gelten die nativen Optionen in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['curl']` trotzdem auch hier wie für
+jede Anfrage von TYPO3, auch eine dort gesetzte Anmeldung. Der Modus
+:literal:`enforce` lehnt eine Anfrage mit solchen Optionen ab. Seine feste
+Headerliste besteht aus :literal:`Accept`, :literal:`Accept-Encoding` und
+:literal:`User-Agent`. Die Query einer zulässigen Ziel-URI bleibt Bestandteil
+dieser URI; sie wird nicht geloggt. Erlaubte öffentliche Redirects können zu
+einem anderen Origin führen, ohne dass Secrets der ursprünglichen
+Integrationsanfrage weitergegeben werden.
 
 .. code-block:: php
     :caption: Roh-URL vor Erstellung eines PSR-7-Objekts prüfen
