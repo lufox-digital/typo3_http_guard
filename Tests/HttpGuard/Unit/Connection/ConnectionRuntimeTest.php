@@ -388,6 +388,16 @@ final class ConnectionRuntimeTest extends TestCase
         self::assertNull(ConnectionRuntime::secondsLeft(2000000000, 2000000001));
     }
 
+    /** hrtime() returns its nanoseconds as a float on 32-bit PHP. */
+    public function testATimeBudgetTakesTheFloatNanosecondsOf32BitPhp(): void
+    {
+        self::assertSame(1299307563267905.0, ConnectionRuntime::deadline(1299307553267905.0, 10));
+        self::assertSame(1.5, ConnectionRuntime::secondsLeft(3500000000.0, 2000000000.0));
+        self::assertNull(ConnectionRuntime::secondsLeft(2000000000.0, 2000000000.0));
+        self::assertTrue(ConnectionRuntime::spent(5000000000.0, 4998000000.0));
+        self::assertFalse(ConnectionRuntime::spent(5000000000.0, 4997999999.0));
+    }
+
     public function testAnAttemptWithinTwoMillisecondsOfItsDeadlineUsedUpItsBudget(): void
     {
         // PHP cuts a connect timeout to whole milliseconds, so an attempt that waited its full share can end early.

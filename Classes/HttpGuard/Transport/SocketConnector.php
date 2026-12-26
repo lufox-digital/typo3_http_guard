@@ -107,7 +107,7 @@ final readonly class SocketConnector
                 $this->close($stream);
                 // The handshake has the share of its attempt again, counted from the established connection;
                 // a silent server exhausts it, a refused certificate ends it early.
-                throw new OutboundConnectionException(ConnectionRuntime::spent($connected + (int) ($share * 1e9), hrtime(true)) ? 'timeout' : 'tls_failed');
+                throw new OutboundConnectionException(ConnectionRuntime::spent($connected + $share * 1e9, hrtime(true)) ? 'timeout' : 'tls_failed');
             }
             // No socket of an SSH profile exists before its server key was found among the pinned keys.
             $hostKey = $keyExchange instanceof Closure ? $this->hostKey($stream, $profile, $keyExchange, $context) : null;
