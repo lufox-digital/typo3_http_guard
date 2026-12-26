@@ -186,10 +186,12 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
         :guilabel:`Scheduler` module for tasks that are switched off.
 
     If the live system gets its files from a staging system on which the switch
-    is done, copy :file:`typo3conf/ext`, the settings of steps 3 and 4 and
-    :file:`typo3conf/PackageStates.php` together in place of these steps, and
-    then run both commands. Without :file:`PackageStates.php`, the site can run
-    without any guard after :literal:`cache:flush`.
+    is done, copy :file:`typo3conf/ext`, :file:`typo3conf/autoload`,
+    :file:`typo3conf/PackageStates.php` and the settings of steps 3 and 4
+    together in place of these steps, and then run both commands. Without
+    :file:`PackageStates.php`, the site can run without any guard after
+    :literal:`cache:flush`. Without :file:`typo3conf/autoload`, every page ends
+    with status 500 until the command :literal:`dumpautoload` has run.
 
     In another order, every page can end with status 500, and the Extension
     Manager no longer opens: when one of your extensions misses HTTP Guard, or
@@ -237,11 +239,14 @@ installation, stop the cron job of the scheduler and go through step 6 backwards
 in the Extension Manager: deactivate your own extensions, deactivate
 :literal:`lf_http_guard`, activate :literal:`nr_http_guard`, restore your code,
 activate your extensions again, run :literal:`cache:flush` and start the cron
-job again. If you copy the files back instead, copy
-:file:`typo3conf/PackageStates.php` with them. Without it every page ends with
-status 500, and after :literal:`cache:flush` the site can run without any guard.
-At the end, :literal:`http-guard:config-check` must show the
+job again. At the end, :literal:`http-guard:config-check` must show the
 :literal:`policyRevision` from step 1.
+
+If you copy the files back instead, also copy :file:`typo3conf/autoload` and
+:file:`typo3conf/PackageStates.php`. If one of them is missing, every page ends
+with status 500. After :literal:`cache:flush`, a site without the former
+:file:`PackageStates.php` can then run without any guard. If only
+:file:`typo3conf/autoload` is missing, run the command :literal:`dumpautoload`.
 
 .. _rename-lufox-refusal:
 

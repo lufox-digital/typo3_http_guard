@@ -194,11 +194,13 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
         Backend-Modul des Schedulers nach abgeschalteten Tasks suchen.
 
     Erhält das Live-System seine Dateien von einem Staging-System, auf dem der
-    Umstieg erledigt ist, anstelle dieser Schritte :file:`typo3conf/ext`, die
-    Einstellungen aus den Schritten 3 und 4 und
-    :file:`typo3conf/PackageStates.php` gemeinsam kopieren und danach beide
+    Umstieg erledigt ist, anstelle dieser Schritte :file:`typo3conf/ext`,
+    :file:`typo3conf/autoload`, :file:`typo3conf/PackageStates.php` und die
+    Einstellungen aus den Schritten 3 und 4 gemeinsam kopieren und danach beide
     Befehle ausführen. Ohne :file:`PackageStates.php` kann die Website nach
-    :literal:`cache:flush` ganz ohne Guard laufen.
+    :literal:`cache:flush` ganz ohne Guard laufen. Ohne
+    :file:`typo3conf/autoload` endet jede Seite mit dem Status 500, bis der
+    Befehl :literal:`dumpautoload` gelaufen ist.
 
     In einer anderen Reihenfolge kann jede Seite mit dem Status 500 enden, und
     der Extension Manager öffnet sich nicht mehr: wenn einer eigenen Extension
@@ -250,11 +252,14 @@ Schedulers anhalten und Schritt 6 im Extension Manager rückwärts durchführen:
 die eigenen Extensions deaktivieren, :literal:`lf_http_guard` deaktivieren,
 :literal:`nr_http_guard` aktivieren, den eigenen Code wiederherstellen, die
 eigenen Extensions wieder aktivieren, :literal:`cache:flush` ausführen und den
-Cronjob wieder starten. Werden stattdessen die Dateien zurückkopiert, auch
-:file:`typo3conf/PackageStates.php` zurückkopieren. Ohne diese Datei endet jede
-Seite mit dem Status 500, und nach :literal:`cache:flush` kann die Website ganz
-ohne Guard laufen. Am Ende muss :literal:`http-guard:config-check` die
+Cronjob wieder starten. Am Ende muss :literal:`http-guard:config-check` die
 :literal:`policyRevision` aus Schritt 1 zeigen.
+
+Werden stattdessen die Dateien zurückkopiert, auch :file:`typo3conf/autoload`
+und :file:`typo3conf/PackageStates.php` zurückkopieren. Fehlt eines davon, endet
+jede Seite mit dem Status 500. Nach :literal:`cache:flush` kann eine Website
+ohne die frühere :file:`PackageStates.php` dann ganz ohne Guard laufen. Fehlt
+nur :file:`typo3conf/autoload`, den Befehl :literal:`dumpautoload` ausführen.
 
 .. _rename-lufox-refusal:
 

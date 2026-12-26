@@ -38,7 +38,9 @@ Verify a downloaded release
 
 Download the payloads and bundles, then verify signatures before trusting
 the checksum file. Cosign and GitHub CLI are external verification tools;
-these commands do not install or execute the extension archive.
+these commands do not install or execute the extension archive. The file names
+of the versions before 0.3.0 begin with :literal:`nr-http-guard`, those of
+later versions with :literal:`lf-http-guard`.
 
 .. code-block:: bash
     :caption: Download the assets of v0.1.5
