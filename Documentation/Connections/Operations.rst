@@ -31,9 +31,9 @@ Runtime requirements
     and by default vsftpd and ProFTPD refuse a data connection that does
     not. If the server accepts only TLS 1.3, these operations end with
     :literal:`tls_failed` before the login. With libcurl 8.6.0, a download
-    or a directory list over TLS 1.3 can stall and end with
-    :literal:`timeout`, for example with vsftpd. That is a fault of this
-    libcurl release alone.
+    or a directory list over :literal:`ftps` or :literal:`ftpes` can stall
+    and end with :literal:`timeout`, for example with vsftpd. That is a
+    fault of this libcurl release alone.
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the

@@ -320,7 +320,8 @@ ein geordnetes Ende an die Stelle des Lesens:
     stream_get_contents($stream);
 
 Alles Geschriebene kommt dann beim Server an, solange die Verbindung hält. Ob er
-die Nachricht verarbeitet hat, zeigt das nicht.
+die Nachricht verarbeitet hat, zeigt das nicht. Hält der Server die Verbindung
+offen, wartet der letzte Aufruf bis zum Zeitlimit für das Lesen.
 
 .. php:class:: Netresearch\HttpGuard\GuardedSocket
 

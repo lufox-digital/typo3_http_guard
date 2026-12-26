@@ -34,9 +34,9 @@ Laufzeitvoraussetzungen
     eine Datenverbindung ohne Wiederaufnahme in der Voreinstellung ab.
     Nimmt der Server nur TLS 1.3 an, enden diese Operationen vor der
     Anmeldung mit :literal:`tls_failed`. Mit libcurl 8.6.0 kann ein Download
-    oder eine Verzeichnisliste über TLS 1.3 stehen bleiben und mit
-    :literal:`timeout` enden, zum Beispiel mit vsftpd. Das ist ein Fehler
-    allein dieser Version von libcurl.
+    oder eine Verzeichnisliste über :literal:`ftps` oder :literal:`ftpes`
+    stehen bleiben und mit :literal:`timeout` enden, zum Beispiel mit
+    vsftpd. Das ist ein Fehler allein dieser Version von libcurl.
 *   Ein Profil, zu dessen freigegebenen Adressen eine IPv6-Adresse gehört,
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden

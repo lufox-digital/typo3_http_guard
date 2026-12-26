@@ -238,7 +238,8 @@ the answer by an orderly end:
     stream_get_contents($stream);
 
 Everything that was written then reaches the server as long as the connection
-holds. It does not show whether the server has processed the message.
+holds. It does not show whether the server has processed the message. If the
+server keeps the connection open, the last call waits until the read timeout.
 
 .. php:class:: Netresearch\HttpGuard\GuardedSocket
 
