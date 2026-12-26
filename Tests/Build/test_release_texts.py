@@ -37,13 +37,15 @@ class ReleaseTextsTest(unittest.TestCase):
         client = (ROOT / 'Classes/HttpGuard/Client/PublicFetchClient.php').read_text()
         self.assertIn(f"'HTTP-Guard-PublicFetch/{self.line}'", client)
 
-    def test_the_edit_links_of_the_manual_lead_to_the_repository(self):
+    def test_the_links_of_the_manual_lead_to_the_repository(self):
         for manual in MANUALS:
             guides = (manual / 'guides.xml').read_text()
             with self.subTest(manual=str(manual.relative_to(ROOT))):
                 repository = re.search(r'project-repository="https://github\.com/([^"]+)"', guides)
                 self.assertIsNotNone(repository)
                 self.assertIn(f'edit-on-github="{repository.group(1)}"', guides)
+                changelog = (manual / 'Changelog.rst').read_text()
+                self.assertIn(f'<https://github.com/{repository.group(1)}/blob/main/CHANGELOG.md>', changelog)
 
     def test_the_release_waits_longer_than_the_longest_required_job(self):
         workflows = ROOT / '.github/workflows'
