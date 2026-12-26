@@ -734,29 +734,31 @@ final class FileTransferWireTest extends TestCase
      * The code 55x also answers a passive command that the server does not permit. It says nothing about
      * the file then, which exists here.
      *
-     * @param array<string,mixed>          $options
-     * @param array{0:string,1:string|int} $expected
+     * @param array<string,mixed>                $options
+     * @param list<array{0:string,1:string|int}> $expected
      */
     #[DataProvider('refusedPassiveCommands')]
-    public function testARefusedPassiveCommandIsNoRefusalOfTheFile(string $scheme, string $tls, array $options, array $expected): void
+    public function testARefusedPassiveCommandIsNoRefusalOfTheFile(string $operation, string $scheme, string $tls, array $options, array $expected): void
     {
         [$server, $profile] = $this->tlsServer($tls, 'files.fixture.test', $options);
         $client             = $this->client($server, $scheme, $profile);
-        foreach ([
-            'download' => static fn () => $client->download('/export/report.csv', 100),
-            'upload'   => static fn () => $client->upload('/export/new.csv', 'x'),
-            'list'     => static fn () => $client->listDirectory('/export'),
-        ] as $operation => $run) {
-            self::assertSame($expected, self::outcome($run), $operation . ' ' . self::transcript($server->events()));
-        }
-        self::assertSame(array_fill(0, 3, ['allow', null]), $this->harness()->outcomes());
+        $outcome            = self::outcome(static fn () => match ($operation) {
+            'download' => $client->download('/export/report.csv', 100),
+            'upload'   => $client->upload('/export/new.csv', 'x'),
+            'list'     => $client->listDirectory('/export'),
+        });
+        self::assertContains($outcome, $expected, self::transcript($server->events()));
+        self::assertSame([['allow', null]], $this->harness()->outcomes());
     }
 
     public static function refusedPassiveCommands(): iterable
     {
-        yield 'EPSV, and the data port breaks the handshake' => ['ftps', 'implicit', ['refuse' => ['EPSV' => '550 permission denied'], 'brokenData' => true], ['tls_failed', 35]];
-        yield 'EPSV and PASV' => ['ftp', 'none', ['refuse' => ['EPSV' => '550 permission denied', 'PASV' => '550 permission denied']], ['transfer_failed', 13]];
-        yield 'PASV, after EPSV named a closed port' => ['ftp', 'none', ['refuse' => ['PASV' => '550 permission denied'], 'epsvReply' => '229 Entering Extended Passive Mode (|||65535|)'], ['transfer_failed', 13]];
+        foreach (['download', 'upload', 'list'] as $operation) {
+            // When libcurl notices the broken handshake only after the reply to TYPE, it asks for PASV again and takes the next reply for the one to PASV.
+            yield $operation . ', EPSV refused, and the data port breaks the handshake' => [$operation, 'ftps', 'implicit', ['refuse' => ['EPSV' => '550 permission denied'], 'brokenData' => true], [['tls_failed', 35], ['transfer_failed', 13]]];
+            yield $operation . ', EPSV and PASV refused' => [$operation, 'ftp', 'none', ['refuse' => ['EPSV' => '550 permission denied', 'PASV' => '550 permission denied']], [['transfer_failed', 13]]];
+            yield $operation . ', PASV refused, after EPSV named a closed port' => [$operation, 'ftp', 'none', ['refuse' => ['PASV' => '550 permission denied'], 'epsvReply' => '229 Entering Extended Passive Mode (|||65535|)'], [['transfer_failed', 13]]];
+        }
     }
 
     /** The data port breaks the handshake before a download gets as far as its file, and PASV is refused. */
