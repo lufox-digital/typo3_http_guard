@@ -2,6 +2,7 @@
   "name": "netresearch/nr-http-guard",
   "description": "HTTP Guard (continued as lufox/lf-http-guard) - Controlled outbound HTTP protection for qualified TYPO3 client combinations - by Lufox",
   "type": "typo3-cms-extension",
+  "abandoned": "lufox/lf-http-guard",
   "license": "GPL-2.0-or-later",
   "require": {
     "php": "^8.2",

@@ -9,6 +9,14 @@
 
 <h1 align="center">HTTP Guard for TYPO3</h1>
 
+> [!IMPORTANT]
+> This repository holds the releases 0.1 and 0.2 with the former name
+> `netresearch/nr-http-guard` (extension key `nr_http_guard`). They get no
+> further versions, also no security fixes. From version 0.3.0 on, the
+> extension is called `lufox/lf-http-guard` (`lf_http_guard`). Its repository
+> is [lufox-digital/typo3_http_guard](https://github.com/lufox-digital/typo3_http_guard),
+> also for issues and security reports.
+
 <p align="center">
   Default SSRF protection for TYPO3's HTTP client.<br>
   Install, activate and protect existing RequestFactory calls.
