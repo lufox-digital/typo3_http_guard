@@ -111,7 +111,7 @@ final class FileTransferOptions
             $options[CURLOPT_SSL_VERIFYPEER] = true;
             $options[CURLOPT_SSL_VERIFYHOST] = 2;
             $options[CURLOPT_SSLVERSION]     = CURL_SSLVERSION_TLSv1_2;
-            if ($operation === 'upload' && ConnectionRuntime::losesUploadsOverTls13()) {
+            if (ConnectionRuntime::failsOverTls13($operation)) {
                 $options[CURLOPT_SSLVERSION] |= CURL_SSLVERSION_MAX_TLSv1_2;
             }
             if ($profile->caFile !== null) {

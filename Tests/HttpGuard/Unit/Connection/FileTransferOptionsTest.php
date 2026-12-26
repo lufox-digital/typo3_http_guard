@@ -89,36 +89,48 @@ final class FileTransferOptionsTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    /** The value an upload has with the libcurl of this PHP; the test of the limit below fixes it for each version. */
-    private static function uploadTlsVersions(): int
+    /**
+     * The value an operation has with the libcurl of this PHP; the test of the limit below fixes it for each version.
+     *
+     * @return array<int,int>
+     */
+    private static function tlsVersions(string $operation): array
     {
-        return ConnectionRuntime::losesUploadsOverTls13() ? CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2 : CURL_SSLVERSION_TLSv1_2;
+        return [CURLOPT_SSLVERSION => ConnectionRuntime::failsOverTls13($operation) ? CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2 : CURL_SSLVERSION_TLSv1_2];
     }
 
-    /** Only an upload over TLS stays below TLS 1.3, and only with a libcurl that would lose its end. */
+    /**
+     * An operation over TLS stays below TLS 1.3 only with a libcurl with which it would fail there.
+     *
+     * @param list<string> $limited
+     */
     #[DataProvider('limitedTlsVersions')]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function testOnlyAnUploadWithAnOlderLibcurlIsLimitedToTls12(string $scheme, int $libcurl, ?int $upload): void
+    public function testOnlyAnOperationThatWouldFailOverTls13IsLimitedToTls12(string $scheme, int $libcurl, array $limited): void
     {
         require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
         RuntimeCapabilityProbe::$overrides = ['curl_version' => ['version_number' => $libcurl, 'features' => CURL_VERSION_SSL, 'ssl_version' => 'OpenSSL/3.0.13']];
+        $other                             = $scheme === 'ftp' ? null : CURL_SSLVERSION_TLSv1_2;
+        $expected                          = [];
         $versions                          = [];
         foreach (['download', 'list', 'delete', 'upload'] as $operation) {
             $path                 = $operation === 'list' ? RemotePath::directory('/export') : RemotePath::file('/export/report.csv');
             $versions[$operation] = FileTransferOptions::build($operation, self::profile($scheme, 'files.erp.test', 21), ['10.23.5.12'], $path, self::credentials(), 2500, 60000, 10)[CURLOPT_SSLVERSION] ?? null;
+            $expected[$operation] = in_array($operation, $limited, true) ? CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2 : $other;
         }
-        $other = $scheme === 'ftp' ? null : CURL_SSLVERSION_TLSv1_2;
-        self::assertSame(['download' => $other, 'list' => $other, 'delete' => $other, 'upload' => $upload], $versions);
+        self::assertSame($expected, $versions);
     }
 
     public static function limitedTlsVersions(): iterable
     {
         foreach (['ftps', 'ftpes'] as $scheme) {
-            yield $scheme . ' with libcurl 8.8.0' => [$scheme, 0x080800, CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2];
-            yield $scheme . ' with libcurl 8.9.0' => [$scheme, 0x080900, CURL_SSLVERSION_TLSv1_2];
+            yield $scheme . ' with libcurl 8.8.0' => [$scheme, 0x080800, ['upload']];
+            yield $scheme . ' with libcurl 8.9.0' => [$scheme, 0x080900, []];
         }
-        yield 'ftp with libcurl 8.8.0' => ['ftp', 0x080800, null];
+        yield 'ftps with libcurl 7.61.1' => ['ftps', 0x073D01, ['download', 'list', 'upload']];
+        yield 'ftps with libcurl 7.63.0' => ['ftps', 0x073F00, ['upload']];
+        yield 'ftp with libcurl 7.61.1' => ['ftp', 0x073D01, []];
     }
 
     public function testACleartextDownloadIsPinnedToEveryApprovedAddress(): void
@@ -163,7 +175,7 @@ final class FileTransferOptionsTest extends TestCase
             70000,
         );
         self::assertOptions(
-            self::INVARIANT + [CURLOPT_SSLVERSION => self::uploadTlsVersions()] + self::TLS + [
+            self::INVARIANT + self::tlsVersions('upload') + self::TLS + [
                 CURLOPT_URL                   => 'ftp://files.erp.test:21//export/annual%20report.csv',
                 CURLOPT_PROTOCOLS             => CURLPROTO_FTP,
                 CURLOPT_UPLOAD                => true,
@@ -191,7 +203,7 @@ final class FileTransferOptionsTest extends TestCase
             4096,
         );
         self::assertOptions(
-            self::INVARIANT + self::TLS + [
+            self::INVARIANT + self::tlsVersions('list') + self::TLS + [
                 CURLOPT_URL                   => 'ftps://files.erp.test:990//export/',
                 CURLOPT_PROTOCOLS             => CURLPROTO_FTPS,
                 CURLOPT_UPLOAD                => false,

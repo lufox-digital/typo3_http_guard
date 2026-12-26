@@ -278,10 +278,11 @@ Diese Punkte gelten für jede veröffentlichte Version:
 *   **Beobachtungsmodus.** Diese Versionen kündigen nicht alles an, was der
     Durchsetzungsmodus ablehnt. Eine Anfrage, die eine Extension sendet, bevor
     der Guard registriert ist, zum Beispiel in ihrer
-    :file:`ext_localconf.php`, hinterlässt kein Ereignis, ebenso wenig eine
-    Anfrage, die eine Middleware zwischen den beiden Guard-Handlern an ein
-    anderes erlaubtes Ziel oder mit völlig neuen Optionen sendet. Fügt eine
-    solche Middleware eine verbotene Option hinzu, meldet das Ereignis nur
+    :file:`ext_localconf.php`, hinterlässt kein Ereignis. Sendet eine Middleware
+    zwischen den beiden Guard-Handlern eine Anfrage an ein anderes erlaubtes
+    Ziel oder mit völlig neuen Optionen, gilt sie in diesen Versionen als
+    erlaubt, und mit den Standardeinstellungen steht davon nichts im Log. Fügt
+    eine solche Middleware eine verbotene Option hinzu, meldet das Ereignis nur
     :literal:`unverifiable`. Mit :literal:`redirects.max` von 1 bis 4 melden
     diese Versionen außerdem jede RequestFactory-Anfrage, die den TYPO3-Standard
     behält, als :literal:`unverifiable` mit :literal:`redirect_forbidden`,
@@ -423,9 +424,11 @@ Diese Punkte behebt Version 0.2.0.
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     aufruft, endet in jedem Modus mit einem :php:`ArgumentCountError`.
 *   **Log-Writer, die über HTTP senden.** Ein solcher Log-Writer ruft sich für
-    jede seiner Anfragen selbst wieder auf: bis zu 60-mal in der Minute, wenn
-    die Policy den Logserver ablehnt, und ohne Ende, wenn der Guard auch
-    erlaubte Anfragen protokolliert.
+    jede seiner Anfragen selbst wieder auf. Im Durchsetzungsmodus führt eine
+    abgelehnte Anfrage der Anwendung zu bis zu 60 Aufrufen in der Minute, auch
+    wenn die Policy den Logserver erlaubt. Im Beobachtungsmodus geschieht das
+    nur, wenn sie ihn nicht erlaubt. Protokolliert der Guard auch erlaubte
+    Anfragen, enden die Aufrufe nicht.
 *   **Neue Projekte.** :literal:`typo3 setup` scheitert, solange die Extension
     installiert ist; siehe
     :ref:`developer-troubleshooting-configuration-invalid`.

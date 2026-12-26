@@ -258,14 +258,15 @@ These points apply to every published version:
     changes this.
 *   **Observe mode.** These versions do not announce everything that enforce mode
     refuses. A request that an extension sends before the guard is registered,
-    for example in its :file:`ext_localconf.php`, causes no event. Neither does
-    a request that a middleware between the two guard handlers sends to another
-    permitted target or with a completely new set of options. If such a
-    middleware adds a forbidden option, the event only says
-    :literal:`unverifiable`. With :literal:`redirects.max` from 1 to 4 these
-    versions also report every RequestFactory request that keeps TYPO3's default
-    as :literal:`unverifiable` with :literal:`redirect_forbidden`, although
-    enforce mode sends it.
+    for example in its :file:`ext_localconf.php`, causes no event. If a
+    middleware between the two guard handlers sends a request to another
+    permitted target or with a completely new set of options, these versions
+    count it as permitted, and with the default settings the log does not
+    mention it. If such a middleware adds a forbidden option, the event only
+    says :literal:`unverifiable`. With :literal:`redirects.max` from 1 to 4
+    these versions also report every RequestFactory request that keeps TYPO3's
+    default as :literal:`unverifiable` with :literal:`redirect_forbidden`,
+    although enforce mode sends it.
 *   **Request factories of other packages.** If an extension points the service
     :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
     such as :php:`GuzzleHttp\Psr7\HttpFactory`, TYPO3 does not start: every page
@@ -394,8 +395,10 @@ Version 0.2.0 repairs these points.
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     ends with an :php:`ArgumentCountError`, in every mode.
 *   **Log writers that send over HTTP.** Such a log writer calls itself again for
-    each of its own requests: up to 60 times a minute when the policy refuses
-    the log server, and without end when the guard also logs permitted requests.
+    each of its own requests. In enforce mode one refused request of the
+    application leads to up to 60 calls a minute, even if the policy permits the
+    log server. In observe mode this happens only if the policy does not permit
+    it. When the guard also logs permitted requests, the calls do not end.
 *   **New projects.** :literal:`typo3 setup` fails while the extension is
     installed; see :ref:`developer-troubleshooting-configuration-invalid`.
 

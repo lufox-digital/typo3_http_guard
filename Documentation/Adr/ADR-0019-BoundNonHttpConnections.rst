@@ -128,6 +128,9 @@ Two transports consume that plan:
   opening reply. An upload over TLS stays at TLS 1.2 with libcurl before 8.9.0:
   such a release closes a data connection in TLS 1.3 before the session tickets
   of the server have arrived, and the reset that follows can cut the file.
+  Downloads and listings stay at TLS 1.2 with libcurl before 7.63.0: such a
+  release does not resume a session in TLS 1.3, which many servers demand of a
+  data connection.
 * **A guarded socket** for :literal:`tcp`, :literal:`tls`, :literal:`ssh` and
   :literal:`sftp` profiles. In enforce mode the connector dials approved IP
   literals only and accepts the stream only when the connected peer is the
