@@ -226,10 +226,11 @@ Without access to PHP-FPM or without a command line, replace the steps:
     helps then.
 
 If you replace the folder :file:`typo3conf/ext/nr_http_guard` by hand, stop the
-cron job of the TYPO3 scheduler first. Run no command and do not use the Install
-Tool until the new folder is complete. Otherwise TYPO3 can remove the extension
-from :file:`typo3conf/PackageStates.php` for good, and the site then runs
-without the guard. Step 4 shows this, because the command
+cron job of the TYPO3 scheduler first. If you have just flushed the caches, open
+a page before you remove the old folder. Run no command and do not use the
+Install Tool until the new folder is complete. Otherwise TYPO3 can remove the
+extension from :file:`typo3conf/PackageStates.php` for good, and the site then
+runs without the guard. Step 4 shows this, because the command
 :literal:`http-guard:doctor` does not exist then. The Extension Manager lists
 the extension as inactive in this state.
 
