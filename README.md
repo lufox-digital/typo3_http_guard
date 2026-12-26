@@ -253,9 +253,11 @@ verified the existing signatures and archive provenance without republishing.
 See [release provenance](Documentation/Development/ReleaseProvenance.rst) for
 verification commands and scope; this is no SLSA level 3 certification.
 
-The guard covers the documented registered TYPO3 path and factory-created
-clients. Direct cURL calls, custom sockets, early bootstrap requests and unrelated
-SDK clients require separate integration. The optional nr-vault migration is
+The guard covers the TYPO3 RequestFactory, the HTTP client in the TYPO3 container
+and the clients of its own factories. While TYPO3 boots, enforce mode refuses the
+requests of the first two, and the other modes send them. Direct cURL calls, custom
+sockets, other clients that code creates while TYPO3 boots and unrelated SDK
+clients require separate integration. The optional nr-vault migration is
 documented in the [API guide](Documentation/Api/Index.rst) with an immutable
 reference patch; the extension does not automatically protect Vault. Policy snapshots are immutable,
 so changes require rebuilding clients and restarting long-lived workers.

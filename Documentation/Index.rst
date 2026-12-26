@@ -128,10 +128,12 @@ Scope
 =====
 
 The extension does not replace a network firewall. It controls the
-documented TYPO3 HTTP path after registration and the clients created by its
-factories. Incoming PSR-15 middleware, early bootstrap requests, third-party
-SDK clients, direct cURL calls and custom socket connections require
-separate integration. See :ref:`security-coverage` for the complete scope.
+RequestFactory of TYPO3, the HTTP client in the container of TYPO3 and the
+clients created by its own factories. While TYPO3 boots, enforce mode refuses
+the requests of the first two, and the other modes send them. Incoming PSR-15
+middleware, other clients that code creates while TYPO3 boots, third-party SDK
+clients, direct cURL calls and custom socket connections require separate
+integration. See :ref:`security-coverage` for the complete scope.
 
 The optional nr-vault adaptation is a separate migration. The global
 extension does not protect Vault automatically. The API chapter links the

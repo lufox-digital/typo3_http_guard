@@ -171,13 +171,47 @@ beliebigen SDK-Pfad.
 Updates und Deinstallation
 =========================
 
-Der Dependency-Lock des Projekts wird innerhalb der unterstützten Bereiche
-aktualisiert. Ein kompatibles Patch- oder Minor-Update benötigt keine neue
-Extension-Version. Änderungen an Extension und Adressregeln werden geprüft,
-wenn diese Komponenten aktualisiert werden.
+Welche Versionen der Extension Composer installiert, entscheidet die
+Versionsbedingung. Mit :literal:`^0.1`, das dieses Handbuch bis Version 0.1.5
+nannte, bleibt :literal:`composer update` bei dieser Version und nennt keine
+spätere; :literal:`composer outdated netresearch/nr-http-guard` nennt sie.
+Zuerst den :ref:`changelog` lesen, dann die Versionsbedingung ändern:
+
+.. code-block:: bash
+    :caption: Von 0.1.x auf 0.2.x wechseln
+
+    composer require netresearch/nr-http-guard:^0.2
+
+Die anderen Pakete im Dependency-Lock des Projekts werden innerhalb der
+unterstützten Bereiche aktualisiert. Ein kompatibles Patch- oder Minor-Update
+benötigt keine neue Extension-Version. Änderungen an Extension und Adressregeln
+werden geprüft, wenn diese Komponenten aktualisiert werden.
 Nach jeder Policy- oder Paketänderung sind Caches neu aufzubauen und
 langlebige Worker neu zu starten. Bereits erzeugte Clients behalten ihren
 unveränderlichen Konfigurationsstand bis zum Austausch.
+
+Ohne Composer behält TYPO3 nach einem Update der Extension den bisherigen
+Service-Container, auch nach einem Update im Extension Manager. Nach einem
+Update von 0.1.5 läuft die Website damit weiter, aber der Guard prüft den
+HTTP-Client im Container dann nur wie 0.1.5. Alle Caches sind deshalb direkt
+nach dem Update zu leeren, mit dem Befehl :literal:`cache:flush` oder mit
+:guilabel:`Flush TYPO3 and PHP Cache` im Wartungsmodul
+(:guilabel:`System > Wartung` in TYPO3 14.3,
+:guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4). Das Cache-Menü in der
+Kopfleiste des Backends leert den Service-Container nur im Development-Kontext.
+
+Der Weg zurück zu einer früheren Version braucht dasselbe. Bis dahin endet jede
+Seite und jeder Befehl mit einem Fehler, wenn sie den HTTP-Client im Container,
+einen gebundenen Client oder Public Fetch benötigen. Benötigt eine Extension
+einen davon bei jedem Start von TYPO3, betrifft das die gesamte Website. Der
+Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand.
+
+Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
+Website mit einem Fehler antwortet. Die Datei
+:file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3
+:literal:`/?__typo3_install` und in TYPO3 13.4 :literal:`/typo3/install.php`
+öffnen, mit dem Passwort des Install Tools anmelden und
+:guilabel:`Maintenance > Flush cache` wählen.
 
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche

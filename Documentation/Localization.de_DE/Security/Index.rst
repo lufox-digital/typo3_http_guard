@@ -227,14 +227,15 @@ ihn als :literal:`would_deny`. Ändert sich die TYPO3-Einstellung
 Beispiel weil der Guard sie an die Policy anpasst, erhält ein Request, der den
 früheren Wert selbst übergibt, die aktuelle Einstellung. Die Policy begrenzt und
 beurteilt seine Redirects weiterhin. Der Wert :literal:`false`, den auch
-:php:`sendRequest()` übergibt, wird nie ersetzt: Ein solcher Request folgt keinem
-Redirect. Ein Client, der erzeugt wurde, als die Einstellung :literal:`false`
-war, folgt deshalb weiterhin keinem.
-Bei widersprüchlichen Middlewarepositionen oder
-ABI-/Versionskonflikten wird der geschützte Pfad ausdrücklich abgelehnt.
-Bestehende Core-Kontextrestriktionen bleiben kumulativ.
-Eine flache Legacy-Hostliste für Vault erteilt dem öffentlichen Core-Client
-keine privaten Rechte.
+:php:`sendRequest()` übergibt, wird nie ersetzt: Ein solcher Request folgt
+keinem Redirect. Ein Client, der erzeugt wurde, als die Einstellung
+:literal:`false` war, folgt deshalb weiterhin keinem. Fügt eine andere Extension
+nach dem Boot einen Handler vor oder hinter denen des Guards hinzu, lehnt die
+Factory jeden Request in jedem Modus ab; für den Client des Containers ist das
+dasselbe wie fehlende Handler. Bei ABI- und Versionskonflikten wird der
+geschützte Pfad ausdrücklich abgelehnt. Bestehende Core-Kontextrestriktionen
+bleiben kumulativ. Eine flache Legacy-Hostliste für Vault erteilt dem
+öffentlichen Core-Client keine privaten Rechte.
 
 Im Modus enforce sendet der letzte Handler des Guards den Request selbst, daher
 läuft ein Handler dahinter nicht. Code, der dem Stack eines Clients mit
@@ -266,13 +267,28 @@ Folgende Pfade benötigen eine eigene Integration:
   eigenen Schlüssel im Array ergänzen. Dasselbe gilt für einen Client im
   Container, den ein Projekt mit einer eigenen Factory oder mit einer Expression
   erzeugt.
-* Eine RequestFactory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP
-  Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Sie ist die
-  Klasse des Core. In jedem Modus sendet sie ohne den Guard, bis die Handler
-  registriert sind. Danach tut sie es weiterhin, wenn eine andere Extension das
-  ganze Array :literal:`HTTP.handler` ersetzt hat oder wenn ihre Client-Factory
+* Eine RequestFactory der Klasse des Core. Code erhält sie von
+  :php:`new RequestFactory()` und von einer eigenen Unterklasse jederzeit, von
+  :php:`GeneralUtility::makeInstance()` mit einem Argument, bevor TYPO3 HTTP
+  Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Nur die
+  registrierten Handler schützen sie. In jedem Modus sendet sie ohne den Guard
+  vor der Registrierung, nachdem eine Extension das ganze Array
+  :literal:`HTTP.handler` ersetzt hat, und immer mit einer Client-Factory, die
   die Handler auslässt.
+* Eine Klasse, die ein Projekt im Container an die Stelle der
+  :php:`GuzzleClientFactory` des Core setzt. Der Guard vertraut ihr. Lassen ihre
+  Clients die Handler aus, die TYPO3 konfiguriert, prüft in keinem Modus etwas
+  die Requests der RequestFactory und des Clients im Container;
+  :literal:`http-guard:doctor` meldet dann :literal:`configuration_invalid`.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
+* PHP-Funktionen, die selbst eine URL öffnen, etwa :php:`file_get_contents()`.
+  :php:`GeneralUtility::getUrl()` von TYPO3 ruft diese Funktion für jede URL
+  auf, deren Schema nicht kleingeschrieben ist, zum Beispiel :literal:`HTTP://`.
+  Ein solcher Request wird weder geprüft noch geloggt. Code, der URLs von
+  anderen erhält, ruft stattdessen die RequestFactory auf, die jede Schreibweise
+  prüft. Braucht keine Extension URLs in den Dateifunktionen von PHP, in der
+  PHP-Konfiguration :literal:`allow_url_fopen = 0` setzen, was alle diese
+  Requests unterbindet.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.
 * Eingehende PSR-15-Middleware und sonstige nicht ausgehende HTTP-Verarbeitung.

@@ -142,7 +142,9 @@ der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
 Fehlerseiten-Handler des Core antwortet mit seiner eigenen Meldung und Status
 404, wenn die konfigurierte Fehlerseite abgelehnt wird. Wer eine Ablehnung von
 anderen Fehlern unterscheiden will, fängt
-:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
+:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle. Von
+:php:`getUrl()` prüft der Guard nur URLs, deren Schema kleingeschrieben ist;
+siehe :ref:`security-coverage`.
 
 Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
 üblicherweise wiederholt, und keine :php:`RequestException`. Code, der nur diese
@@ -192,21 +194,21 @@ einem seiner Callbacks, wie unten beschrieben.
 Ein Log-Writer von TYPO3, der jeden Eintrag mit einem solchen Client sendet,
 wird noch einmal aufgerufen, für die Entscheidung über seinen eigenen Request,
 aber nicht für die Entscheidung über den Request, mit dem er diesen zweiten
-Eintrag sendet. Ob der Writer auf die Antworten wartet, spielt dabei keine
-Rolle. Ein Request, den er später sendet, etwa aus einem Promise-Callback oder
-am Ende des Web-Requests, zählt als Request der Anwendung, sodass jede geloggte
-Entscheidung darüber den nächsten Eintrag auslöst. Für einen solchen Writer muss
-die Policy den Log-Server erlauben, einen internen mit einem Endpoint-Profil,
-und :literal:`logging.allowedSampleRate` muss 0 bleiben.
+Eintrag sendet, auch wenn er nicht auf die Antworten wartet. Ein Request, den er
+später sendet, etwa aus einem Promise-Callback oder am Ende des Web-Requests,
+zählt als Request der Anwendung, sodass jede geloggte Entscheidung darüber den
+nächsten Eintrag auslöst. Für einen solchen Writer muss die Policy den
+Log-Server erlauben, einen internen mit einem Endpoint-Profil, und
+:literal:`logging.allowedSampleRate` muss 0 bleiben.
 
-Während ein solcher Writer einen Eintrag sendet, können wartende
-Promise-Callbacks der Anwendung laufen. Startet ein solcher Callback einen
-Request an denselben Server wie den im Eintrag und lehnt die Policy ihn aus
-demselben Grund ab, fehlt diese Ablehnung im Log, auch wenn der Guard erst
-entscheidet, nachdem der Writer zurückgekehrt ist. Ein einzelner Request genügt;
-der übliche Fall ist ein Pool, der viele Requests an einen Server sendet. Kein
-Log-Writer erhält den fehlenden Eintrag, auch kein File-Writer daneben. Der
-Request wird wie üblich abgelehnt und gezählt.
+Während ein Log-Writer mit einem beliebigen Guzzle-Client einen Eintrag sendet,
+können wartende Promise-Callbacks der Anwendung laufen. Startet ein solcher
+Callback einen Request an denselben Server und Port wie den im Eintrag und lehnt
+die Policy ihn aus demselben Grund ab, fehlt diese Ablehnung im Log, auch wenn
+der Guard erst entscheidet, nachdem der Writer zurückgekehrt ist. Ein einzelner
+Request genügt; der übliche Fall ist ein Pool, der viele Requests an einen
+Server sendet. Kein Log-Writer erhält den fehlenden Eintrag, auch kein
+File-Writer daneben. Der Request wird wie üblich abgelehnt und gezählt.
 
 Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
 braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
@@ -253,15 +255,42 @@ Deshalb sind die Exceptions beider Aufrufe zu fangen:
                     (string) $record,
                 ));
             } catch (Throwable) {
-                // TYPO3 bootet noch, oder der Log-Server ist nicht erreichbar.
+                // TYPO3 bootet noch, das Profil fehlt oder ist abgelaufen,
+                // oder der Log-Server ist nicht erreichbar.
             }
 
             return $this;
         }
     }
 
+Ein solcher Writer eignet sich für wenige Einträge. Jeder Eintrag wartet auf die
+Antwort des Log-Servers, mehrere Einträge einer Seite summieren sich, und die
+wartenden PHP-Prozesse fehlen allen anderen Besuchern. Mehr Einträge sind besser
+in eine Datei zu schreiben, die ein Log-Shipper sendet.
+
+Seine Zeitlimits bezieht der Client nur aus den HTTP-Einstellungen von TYPO3,
+und der Standard von :literal:`HTTP.timeout` ist kein Limit. Ein Log-Server, der
+die Verbindung annimmt, aber nicht antwortet, kann dann die ganze Website
+anhalten. :literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout` sind auf
+ein bis zwei Sekunden zu setzen. Diese Werte gelten für jeden HTTP-Client von
+TYPO3, der keine eigenen setzt.
+
 Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
-die der Guard schreibt, die aber den Log-Server nicht erreichen.
+die der Guard schreibt, die aber den Log-Server nicht erreichen. Die Ursache
+nennt er nicht, wenn das Profil fehlt oder im Modus enforce abgelaufen ist:
+:php:`forEndpoint()` lehnt es ab, bevor es einen Request gibt, also gibt es
+keine Entscheidung zu loggen. Kommt beim Log-Server nichts an, ist das Profil zu
+prüfen:
+
+.. code-block:: bash
+    :caption: In einer klassischen Installation den Pfad des Befehls ersetzen
+
+    vendor/bin/typo3 http-guard:policy-check \
+        https://logs.internal.example/entries --endpoint log-server
+
+:literal:`grant_invalid` bedeutet, dass das Profil fehlt oder abgelaufen ist.
+Der Befehl prüft einen GET-Request, daher ist :literal:`endpoint_mismatch` die
+richtige Antwort für ein Profil, das nur :literal:`POST` erlaubt.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange

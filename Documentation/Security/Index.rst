@@ -226,10 +226,12 @@ to the policy, a request that passes the former value itself gets the current
 setting; the policy still limits and judges its redirects. The value
 :literal:`false`, which :php:`sendRequest()` passes too, is never replaced: such
 a request follows no redirect. A client that was created while the setting was
-:literal:`false` therefore keeps following none. Inconsistent middleware positions or ABI and version
-conflicts explicitly reject the protected path. Existing Core context
-restrictions remain cumulative. A flat legacy Vault host list does not grant
-private access to the public Core client.
+:literal:`false` therefore keeps following none. When another extension adds a
+handler before or behind those of the guard after TYPO3 has booted, the factory
+refuses each request in every mode; for the client of the container, this is the
+same as missing handlers. ABI and version conflicts explicitly reject the
+protected path. Existing Core context restrictions remain cumulative. A flat
+legacy Vault host list does not grant private access to the public Core client.
 
 In enforce mode the last handler of the guard sends the request itself, so a
 handler behind it does not run. Code that adds a handler to the stack of a
@@ -258,13 +260,28 @@ paths require their own integration:
   array :literal:`HTTP.handler`. An extension has to add its own key to the
   array instead. The same applies to a client in the container that a project
   creates with a factory of its own or with an expression.
-* A RequestFactory that code creates with an argument before TYPO3 loads HTTP
-  Guard, for example in an :file:`ext_localconf.php`. It is the class of the
-  Core. In every mode it sends without the guard until the handlers are
-  registered. Afterwards it still does so when another extension has replaced
-  the whole array :literal:`HTTP.handler`, or with a client factory that leaves
-  the handlers out.
+* A RequestFactory of the Core's own class. Code gets it from
+  :php:`new RequestFactory()` and from a subclass of its own at any time, and
+  from :php:`GeneralUtility::makeInstance()` with an argument before TYPO3 loads
+  HTTP Guard, for example in an :file:`ext_localconf.php`. Only the registered
+  handlers guard it. In every mode it sends without the guard before the
+  registration, after an extension has replaced the whole array
+  :literal:`HTTP.handler`, and always with a client factory that leaves the
+  handlers out.
+* A class that a project puts in place of the Core's
+  :php:`GuzzleClientFactory` in the container. The guard trusts it. When its
+  clients leave out the handlers that TYPO3 configures, nothing judges the
+  requests of the RequestFactory and of the client in the container, in any
+  mode; :literal:`http-guard:doctor` then reports
+  :literal:`configuration_invalid`.
 * Independent Guzzle clients, external SDKs and direct cURL or socket calls.
+* PHP functions that open a URL themselves, such as :php:`file_get_contents()`.
+  TYPO3's :php:`GeneralUtility::getUrl()` calls this function for every URL
+  whose scheme is not written in lower case, such as :literal:`HTTP://`. Such a
+  request is neither judged nor logged. Code that receives URLs from others
+  calls the RequestFactory instead, which judges every spelling. If no extension
+  needs URLs in the file functions of PHP, set :literal:`allow_url_fopen = 0` in
+  the PHP configuration, which stops all of these requests.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.
 * Incoming PSR-15 middleware and other processing unrelated to outbound HTTP.

@@ -34,7 +34,8 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
-        Enforce-Modus ohne Proxykonflikt.
+        Enforce-Modus ohne Proxykonflikt und nur, wenn die Client-Factory von
+        TYPO3 Clients erzeugt, die die Handler des Guards enthalten.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.
@@ -174,8 +175,9 @@ Rollback
 ========
 
 Für einen bewussten Rollback werden vorherige Policy, Extension und
-Dependency-Lock gemeinsam wiederhergestellt; danach Caches neu aufbauen,
-Worker neu starten und Funktions-/Auditprüfungen wiederholen.
+Dependency-Lock gemeinsam wiederhergestellt; danach Caches neu aufbauen (ohne
+Composer wie unter :ref:`installation-update` beschrieben), Worker neu starten
+und Funktions-/Auditprüfungen wiederholen.
 Alternativ kann ausdrücklich :literal:`observe` oder :literal:`disabled`
 deployt werden. Beide reduzieren den zusätzlichen Schutz und müssen im
 Betrieb als ungeschützt ausgewiesen werden. :literal:`doctor` meldet den
