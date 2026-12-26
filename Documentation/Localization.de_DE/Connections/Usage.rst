@@ -168,7 +168,7 @@ erzeugen und die Exception dort fangen.
         meldet. Die Liste kann auch leer sein, weil das Konto das
         Verzeichnis zwar betreten, aber nicht lesen darf: vsftpd und
         ProFTPD zum Beispiel melden dann keinen Fehler. Leer ist sie auch,
-        wenn der Server sie mit dem Code 450 verweigert, wie es ProFTPD tut,
+        wenn der Server sie mit dem Code 450 ablehnt, wie es ProFTPD tut,
         wenn seine Konfiguration die Liste verbietet; mit TLS kann das
         stattdessen mit :literal:`transfer_failed` enden. Ein Verzeichnis, das
         das Konto nicht betreten darf, endet mit :literal:`remote_denied`.

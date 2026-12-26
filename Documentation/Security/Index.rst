@@ -256,17 +256,17 @@ These points apply to every published version:
     every time. They send a DNS question only once, so that one lost packet can
     cost the request, and they refuse aliases with an underscore. No setting
     changes this.
-*   **Observe mode.** These versions do not announce everything that enforce mode
-    refuses. A request that an extension sends before the guard is registered,
-    for example in its :file:`ext_localconf.php`, causes no event. If a
-    middleware between the two guard handlers sends a request to another
+*   **Observe mode.** These versions do not announce everything that enforce
+    mode refuses. A request that an extension sends before the guard is
+    registered, for example in its :file:`ext_localconf.php`, causes no event.
+    If a middleware between the two guard handlers sends a request to another
     permitted target or with a completely new set of options, these versions
     count it as permitted, and with the default settings the log does not
-    mention it. If such a middleware adds a forbidden option, the event only
-    says :literal:`unverifiable`. With :literal:`redirects.max` from 1 to 4
-    these versions also report every RequestFactory request that keeps TYPO3's
-    default as :literal:`unverifiable` with :literal:`redirect_forbidden`,
-    although enforce mode sends it.
+    mention it. If such a middleware sets an option that is reserved for the
+    guard, the event only says :literal:`unverifiable`. With
+    :literal:`redirects.max` from 1 to 4 these versions also report every
+    RequestFactory request that keeps TYPO3's default as :literal:`unverifiable`
+    with :literal:`redirect_forbidden`, although enforce mode sends it.
 *   **Request factories of other packages.** If an extension points the service
     :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
     such as :php:`GuzzleHttp\Psr7\HttpFactory`, TYPO3 does not start: every page
@@ -504,16 +504,17 @@ Records outside the chain are not used. The length of a chain and the
 number of addresses are limited. Names in DNS records may contain an
 underscore, the host of a URL must not.
 
-The default deadline is one second per nameserver and query. With
-three nameservers, nine names in a maximum-length CNAME chain and
-two record types, sequential resolution can theoretically take up
-to 54 seconds plus local overhead. This is not a guaranteed total
-deadline for the application and HTTP. The options :literal:`timeout` and
-:literal:`connect_timeout` do not limit the name resolution, and a signal that
-the process handles does not end the wait. A lookup during a running transfer
-counts against its timeouts; see :ref:`api-concurrency`. A custom resolver is a
-trusted internal extension and must preserve the same complete, bounded and
-verifiable response semantics.
+The default deadline is one second per nameserver and query. With three
+nameservers, nine names in a maximum-length CNAME chain and two record types,
+sequential resolution can theoretically take up to 54 seconds plus local
+overhead. This is not a guaranteed total deadline for the application and HTTP.
+The options :literal:`timeout` and :literal:`connect_timeout` do not limit the
+name resolution, and a signal that the process handles does not end the wait.
+Observe mode resolves every name as well, also for a request through a proxy, so
+name servers that do not answer delay its requests by the same time. A lookup
+during a running transfer counts against its timeouts; see
+:ref:`api-concurrency`. A custom resolver is a trusted internal extension and
+must preserve the same complete, bounded and verifiable response semantics.
 
 Positive entries in the DNS cache last at most five seconds and never longer
 than the smallest remaining TTL in the chains. A cache hit still passes
