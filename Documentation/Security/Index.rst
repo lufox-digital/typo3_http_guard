@@ -289,6 +289,9 @@ paths require their own integration:
   extension needs URLs in the file functions of PHP, set
   :literal:`allow_url_fopen = 0` in the PHP configuration, which stops all of
   these requests.
+* The request option :literal:`sink` with the URL of another stream wrapper, for
+  example :literal:`sftp://` of phpseclib or :literal:`ssh2.sftp://`. Guzzle
+  opens it like a file. In enforce mode the guard refuses only FTP URLs there.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.
 * Incoming PSR-15 middleware and other processing unrelated to outbound HTTP.

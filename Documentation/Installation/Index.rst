@@ -209,6 +209,14 @@ steps in this order:
 5.  Run :literal:`extension:setup`. It creates the table of the
     :ref:`control-center`.
 
+If you replace the folder :file:`typo3conf/ext/nr_http_guard` by hand, stop the
+cron job of the TYPO3 scheduler first. Run no command and do not use the Install
+Tool until the new folder is complete. Otherwise TYPO3 can remove the extension
+from :file:`typo3conf/PackageStates.php` for good, and the site then runs
+without the guard. Step 4 shows this, because the command
+:literal:`http-guard:doctor` does not exist then. The Extension Manager lists
+the extension as inactive in this state.
+
 Without Composer, TYPO3 keeps its former service container until the flush, also
 after an update in the Extension Manager. After an update from 0.1.5 or 0.2.x
 the site keeps running with it, but the guard then judges the HTTP client in the
@@ -225,14 +233,14 @@ activate it again, together with the extensions that depend on it. The command
 the error, update HTTP Guard on its own first, flush the caches and then install
 the other extension.
 
-The way back to a version without the control center needs steps 1 to 3. Until
+The way back to a version without the control center needs steps 1 to 4. Until
 the flush, the website and the backend answer with HTTP 500. The command
 :literal:`cache:flush` works in this state as well. Replace the whole folder
-:file:`typo3conf/ext/nr_http_guard`: delete it before you copy the former files,
-or upload the former version in the Extension Manager with the option
-:guilabel:`Overwrite`. If files of the newer version stay, the module of the
-control center and its command stay as well, although no decision is counted any
-more.
+:file:`typo3conf/ext/nr_http_guard`: upload the former version in the Extension
+Manager with the option :guilabel:`Overwrite`, or delete the folder and copy the
+former files. If files of the newer version stay, the module of the control
+center and its command stay as well. They then count no decision any more or end
+with an error.
 
 If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
