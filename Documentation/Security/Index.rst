@@ -260,11 +260,12 @@ These points apply to every published version:
     refuses. A request that an extension sends before the guard is registered,
     for example in its :file:`ext_localconf.php`, causes no event. Neither does
     a request that a middleware between the two guard handlers sends to another
-    permitted server. If such a middleware changes an option, the event only
-    says :literal:`unverifiable`. With :literal:`redirects.max` from 1 to 4
-    these versions also report every RequestFactory request that keeps TYPO3's
-    default as :literal:`unverifiable` with :literal:`redirect_forbidden`,
-    although enforce mode sends it.
+    permitted target or with a completely new set of options. If such a
+    middleware adds a forbidden option, the event only says
+    :literal:`unverifiable`. With :literal:`redirects.max` from 1 to 4 these
+    versions also report every RequestFactory request that keeps TYPO3's default
+    as :literal:`unverifiable` with :literal:`redirect_forbidden`, although
+    enforce mode sends it.
 *   **Request factories of other packages.** If an extension points the service
     :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
     such as :php:`GuzzleHttp\Psr7\HttpFactory`, TYPO3 does not start: every page
@@ -286,9 +287,11 @@ These points apply to every published version:
     server, and the event for an expired endpoint profile names no profile. For
     a name with several addresses, :literal:`addressClass` and the reason code
     can depend on the order of the DNS answer.
-*   **Log writers that send over HTTP.** The guard logs its decision on the
-    request with which a log writer sends an entry, so it calls the writer once
-    more for each entry. While the writer sends, the log can miss a refusal: a
+*   **Log writers that send over HTTP.** The guard also decides about the
+    request with which a log writer sends an entry. If it logs this decision, it
+    calls the writer once more for the entry: when the policy refuses the log
+    server, and with :literal:`logging.allowedSampleRate` above 0 also when it
+    permits the server. While the writer sends, the log can miss a refusal: a
     promise callback of the application starts a request to the same server, and
     the policy refuses it for the same reason. The request is refused and
     counted.

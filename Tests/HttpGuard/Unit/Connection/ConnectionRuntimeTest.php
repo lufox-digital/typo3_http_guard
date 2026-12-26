@@ -58,6 +58,32 @@ final class ConnectionRuntimeTest extends TestCase
         self::assertSame($supported ? null : 'transport_unsupported', $reason);
     }
 
+    /** @param array<string,mixed> $overrides */
+    #[DataProvider('uploadVersions')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAnUploadAvoidsTls13WhereLibcurlWouldLoseItsEnd(array $overrides, bool $avoided): void
+    {
+        require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
+        RuntimeCapabilityProbe::$overrides = $overrides;
+        self::assertSame($avoided, ConnectionRuntime::losesUploadsOverTls13());
+    }
+
+    public static function uploadVersions(): iterable
+    {
+        $curl = static fn (int $version, array $backend = ['ssl_version' => 'OpenSSL/3.0.13']): array => ['curl_version' => ['version_number' => $version] + $backend];
+        yield 'file-transfer floor' => [$curl(0x073C00), true];
+        yield '8.5.0' => [$curl(0x080500), true];
+        yield 'last patch before 8.9.0' => [$curl(0x0808FF), true];
+        yield '8.9.0' => [$curl(0x080900), false];
+        yield '8.18.0' => [$curl(0x081200), false];
+        yield '8.5.0, TLS library not named' => [$curl(0x080500, []), true];
+        // libcurl cannot limit the TLS version of wolfSSL. The option would end every upload.
+        yield '8.5.0 with wolfSSL' => [$curl(0x080500, ['ssl_version' => 'wolfSSL/5.6.4']), false];
+        yield '8.5.0 with wolfSSL in another spelling' => [$curl(0x080500, ['ssl_version' => 'WolfSSL/5.6.4']), false];
+        yield 'no libcurl metadata' => [['curl_version' => false], false];
+    }
+
     public static function certificateChecks(): iterable
     {
         $curl = static fn (int $version, mixed $backend): array => [
@@ -136,6 +162,7 @@ final class ConnectionRuntimeTest extends TestCase
             'CURLFTPMETHOD_MULTICWD',
             'CURL_NETRC_IGNORED',
             'CURL_SSLVERSION_TLSv1_2',
+            'CURL_SSLVERSION_MAX_TLSv1_2',
             'CURL_VERSION_SSL',
         ] as $constant) {
             yield 'missing ' . $constant => [['defined:' . $constant => false], 'ftp', false];
