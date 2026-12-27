@@ -16,6 +16,17 @@
 > extension is called `lufox/lf-http-guard` (`lf_http_guard`). Its repository
 > is [lufox-digital/t3x-lf-http-guard](https://github.com/lufox-digital/t3x-lf-http-guard),
 > also for issues and security reports.
+>
+> To switch a Composer project, first store the policy under the new key, as
+> [the manual](https://github.com/lufox-digital/t3x-lf-http-guard/blob/main/Documentation/Installation/Renaming.rst)
+> describes, and then run these commands. Always name the version: without it,
+> Composer installs 0.2.1 under the new name and ends with an error.
+>
+> ```bash
+> composer remove --no-update netresearch/nr-http-guard
+> composer require --no-update lufox/lf-http-guard:^0.3
+> composer update lufox/lf-http-guard
+> ```
 
 <p align="center">
   Default SSRF protection for TYPO3's HTTP client.<br>
