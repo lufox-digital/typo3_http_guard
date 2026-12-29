@@ -60,6 +60,7 @@ attestation of such a release and the ID of the organisation instead:
     file=nr-http-guard-0.1.1.zip
     digest=$(sha256sum "$file" | cut -d' ' -f1)
     gh attestation download "$file" --owner lufox-digital
+    # On Windows, the name of the bundle has a dash in place of the colon.
     gh attestation verify "$file" \
         --bundle "sha256:$digest.jsonl" \
         --owner netresearch \
@@ -69,7 +70,9 @@ attestation of such a release and the ID of the organisation instead:
 
 The last command must end with exit code 0 and print ``151247``, the
 immutable ID of our organisation. Without ``--bundle`` the command does not
-find the attestation.
+find the attestation. The same steps work for the TAR. ``checksums.txt`` and
+the SBOMs of such a release have no attestation, so these steps do not verify
+them.
 
 For a release from after the rename, use these commands with its file names:
 
