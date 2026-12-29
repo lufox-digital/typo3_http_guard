@@ -48,7 +48,33 @@ these commands do not install or execute the extension archive.
         --dir http-guard-0.1.1
     cd http-guard-0.1.1
 
-Releases published before the organisation rename on 2026-12-04, such as v0.1.1, carry the old signer identity ``https://github.com/netresearch/...``, so the identity below rejects them. Do not widen it to the old name: ``netresearch`` is now another organisation. Verify such a release with ``gh attestation verify <file> --owner netresearch --format json`` and check that ``.[].verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier`` is ``151247``, the immutable ID of our organisation.
+Releases published before the organisation rename on 2026-12-04, such as
+v0.1.1, carry the old signer identity
+``https://github.com/netresearch/...``, so the identity in the ``cosign``
+commands rejects them. Do not widen it to the old name. Verify the
+attestation of such a release and the ID of the organisation instead:
+
+.. code-block:: bash
+    :caption: Verify the ZIP of a release from before the rename
+
+    file=nr-http-guard-0.1.1.zip
+    digest=$(sha256sum "$file" | cut -d' ' -f1)
+    gh attestation download "$file" --owner lufox-digital
+    # On Windows, the name of the bundle has a dash in place of the colon.
+    gh attestation verify "$file" \
+        --bundle "sha256:$digest.jsonl" \
+        --owner netresearch \
+        --signer-workflow netresearch/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml \
+        --format json \
+        --jq '.[].verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier'
+
+The last command must end with exit code 0 and print ``151247``, the
+immutable ID of our organisation. Without ``--bundle`` the command does not
+find the attestation. The same steps work for the TAR. ``checksums.txt`` and
+the SBOMs of such a release have no attestation, so these steps do not verify
+them.
+
+For a release from after the rename, use these commands with its file names:
 
 .. code-block:: bash
     :caption: Verify the ZIP and signed checksum manifest

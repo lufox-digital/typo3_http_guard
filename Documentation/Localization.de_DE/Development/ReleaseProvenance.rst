@@ -47,7 +47,34 @@ installieren und starten keine Extension-Dateien.
         --dir http-guard-0.1.1
     cd http-guard-0.1.1
 
-Releases vor der Umbenennung der Organisation am 2026-12-04, etwa v0.1.1, tragen die alte Signatur-Identität ``https://github.com/netresearch/...``; die Identität unten lehnt sie ab. Nicht auf den alten Namen erweitern: ``netresearch`` gehört jetzt einer anderen Organisation. Ein solches Release mit ``gh attestation verify <datei> --owner netresearch --format json`` prüfen und kontrollieren, dass ``.[].verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier`` gleich ``151247`` ist, die unveränderliche ID unserer Organisation.
+Releases vor der Umbenennung der Organisation am 2026-12-04, etwa v0.1.1,
+tragen die alte Signatur-Identität ``https://github.com/netresearch/...``.
+Die Identität in den ``cosign``-Befehlen lehnt sie deshalb ab. Diese
+Identität nicht auf den alten Namen erweitern. Bei einem solchen Release
+stattdessen die Attestation und die ID der Organisation prüfen:
+
+.. code-block:: bash
+    :caption: Das ZIP eines Release aus der Zeit vor der Umbenennung prüfen
+
+    file=nr-http-guard-0.1.1.zip
+    digest=$(sha256sum "$file" | cut -d' ' -f1)
+    gh attestation download "$file" --owner lufox-digital
+    # Unter Windows steht im Namen des Bundles ein Bindestrich statt des Doppelpunkts.
+    gh attestation verify "$file" \
+        --bundle "sha256:$digest.jsonl" \
+        --owner netresearch \
+        --signer-workflow netresearch/typo3-ci-workflows/.github/workflows/release-typo3-extension.yml \
+        --format json \
+        --jq '.[].verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier'
+
+Der letzte Befehl muss mit dem Exitcode 0 enden und ``151247`` ausgeben,
+die unveränderliche ID unserer Organisation. Ohne ``--bundle`` findet er die
+Attestation nicht. Dieselben Schritte gelten für das TAR. Für
+``checksums.txt`` und die SBOMs eines solchen Release gibt es keine
+Attestation, diese Schritte prüfen sie also nicht.
+
+Für ein Release aus der Zeit nach der Umbenennung diese Befehle mit dessen
+Dateinamen verwenden:
 
 .. code-block:: bash
     :caption: ZIP-Signatur und signiertes Checksum-Manifest prüfen
